@@ -12,6 +12,7 @@ import {
   Menu,
   X,
   Zap,
+  ShieldCheck,
 } from "lucide-react";
 import { useState } from "react";
 import { signOut } from "next-auth/react";
@@ -29,6 +30,13 @@ const hrLinks = [
   { href: "/hr/jobs", label: "Jobs", icon: Briefcase },
 ];
 
+const adminLinks = [
+  { href: "/hr/dashboard", label: "Dashboard", icon: LayoutDashboard },
+  { href: "/hr/candidates", label: "Candidates", icon: User },
+  { href: "/hr/jobs", label: "Jobs", icon: Briefcase },
+  { href: "/admin/users", label: "User Roles", icon: ShieldCheck },
+];
+
 interface SidebarProps {
   role?: string;
   user?: {
@@ -41,7 +49,10 @@ interface SidebarProps {
 export function Sidebar({ role, user }: SidebarProps) {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const links = role === "hr" || role === "admin" ? hrLinks : devLinks;
+  const links =
+    role === "admin" ? adminLinks :
+    role === "hr" ? hrLinks :
+    devLinks;
 
   const navContent = (
     <>
@@ -53,9 +64,14 @@ export function Sidebar({ role, user }: SidebarProps) {
         <span className="text-lg font-bold tracking-tight text-white">
           Crew
         </span>
-        {(role === "hr" || role === "admin") && (
+        {(role === "hr") && (
           <span className="ml-auto text-xs px-1.5 py-0.5 rounded bg-purple-500/20 text-purple-400 border border-purple-500/20 font-medium">
             HR
+          </span>
+        )}
+        {role === "admin" && (
+          <span className="ml-auto text-xs px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-400 border border-amber-500/20 font-medium">
+            ADMIN
           </span>
         )}
       </div>

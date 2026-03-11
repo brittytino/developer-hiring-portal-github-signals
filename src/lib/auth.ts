@@ -23,6 +23,30 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     strategy: "database",
   },
   callbacks: {
+    async signIn({ user, account, profile }) {
+      // Bootstrap: auto-promote GitHub usernames listed in ADMIN_GITHUB_USERNAMES to admin.
+      // This runs on every sign-in so admins are always correctly promoted.
+      if (account?.provider === "github" && user.id) {
+        const githubLogin = (profile as { login?: string })?.login?.toLowerCase();
+        const adminList = (process.env.ADMIN_GITHUB_USERNAMES ?? "")
+          .split(",")
+          .map((s) => s.trim().toLowerCase())
+          .filter(Boolean);
+        if (githubLogin && adminList.includes(githubLogin)) {
+          const current = await prisma.user.findUnique({
+            where: { id: user.id },
+            select: { role: true },
+          });
+          if (current && current.role !== "admin") {
+            await prisma.user.update({
+              where: { id: user.id },
+              data: { role: "admin" },
+            });
+          }
+        }
+      }
+      return true;
+    },
     async session({ session, user }) {
       if (session.user) {
         session.user.id = user.id;
