@@ -35,21 +35,25 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   events: {
     async createUser({ user }) {
       if (!user.id || !user.name) return;
-      const translator = ShortUniqueId.generate();
-      const raw = slugify(user.name, { lower: true, strict: true });
-      const slug = `${raw}-${translator.slice(0, 8)}`;
-      await Promise.all([
-        prisma.user.update({
-          where: { id: user.id },
-          data: { slug },
-        }),
-        prisma.candidateProfile.create({
-          data: {
-            userId: user.id,
-            githubUsername: user.email?.split("@")[0] ?? undefined,
-          },
-        }),
-      ]);
+      try {
+        const translator = ShortUniqueId.generate();
+        const raw = slugify(user.name, { lower: true, strict: true });
+        const slug = `${raw}-${translator.slice(0, 8)}`;
+        await Promise.all([
+          prisma.user.update({
+            where: { id: user.id },
+            data: { slug },
+          }),
+          prisma.candidateProfile.create({
+            data: {
+              userId: user.id,
+              githubUsername: user.email?.split("@")[0] ?? undefined,
+            },
+          }),
+        ]);
+      } catch (err) {
+        console.error("[auth] createUser event failed:", err);
+      }
     },
   },
   pages: {
