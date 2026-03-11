@@ -42,31 +42,36 @@ export async function refreshGitHubStats() {
   });
 
   if (!profile?.githubUsername) {
-    throw new Error("No GitHub username set. Update your profile first.");
+    console.error("[refreshGitHubStats] no githubUsername for user", session.user.id);
+    return;
   }
 
-  const { getGitHubStats } = await import("@/lib/github");
-  const ghStats = await getGitHubStats(profile.githubUsername);
+  try {
+    const { getGitHubStats } = await import("@/lib/github");
+    const ghStats = await getGitHubStats(profile.githubUsername);
 
-  const reputationScore = calcReputationScore({
-    stars: ghStats.stars,
-    repoCount: ghStats.repoCount,
-    followers: ghStats.followers,
-    mergedPRs: profile.mergedPRs ?? 0,
-  });
-
-  await prisma.candidateProfile.update({
-    where: { userId: session.user.id },
-    data: {
-      repoCount: ghStats.repoCount,
+    const reputationScore = calcReputationScore({
       stars: ghStats.stars,
+      repoCount: ghStats.repoCount,
       followers: ghStats.followers,
-      topLanguages: ghStats.topLanguages,
-      topRepo: ghStats.topRepo,
-      reputationScore,
-    },
-  });
+      mergedPRs: profile.mergedPRs ?? 0,
+    });
 
-  revalidatePath("/dev");
-  revalidatePath("/profile");
+    await prisma.candidateProfile.update({
+      where: { userId: session.user.id },
+      data: {
+        repoCount: ghStats.repoCount,
+        stars: ghStats.stars,
+        followers: ghStats.followers,
+        topLanguages: ghStats.topLanguages,
+        topRepo: ghStats.topRepo,
+        reputationScore,
+      },
+    });
+
+    revalidatePath("/dev");
+    revalidatePath("/profile");
+  } catch (err) {
+    console.error("[refreshGitHubStats] failed:", err);
+  }
 }

@@ -6,6 +6,13 @@ import type { UserRole } from "@prisma/client";
 import slugify from "slugify";
 import ShortUniqueId from "short-uuid";
 
+function getAdminList() {
+  return (process.env.ADMIN_GITHUB_USERNAMES ?? "")
+    .split(",")
+    .map((s) => s.trim().toLowerCase())
+    .filter(Boolean);
+}
+
 export const { handlers, auth, signIn, signOut } = NextAuth({
   adapter: PrismaAdapter(prisma),
   providers: [
@@ -24,24 +31,20 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   },
   callbacks: {
     async signIn({ user, account, profile }) {
-      // Bootstrap: auto-promote GitHub usernames listed in ADMIN_GITHUB_USERNAMES to admin.
-      // This runs on every sign-in so admins are always correctly promoted.
-      if (account?.provider === "github" && user.id) {
+      // For RETURNING users (user.id is the DB cuid), promote to admin if in list.
+      // For NEW users this runs before the DB row exists — handled by linkAccount event.
+      if (account?.provider === "github") {
         const githubLogin = (profile as { login?: string })?.login?.toLowerCase();
-        const adminList = (process.env.ADMIN_GITHUB_USERNAMES ?? "")
-          .split(",")
-          .map((s) => s.trim().toLowerCase())
-          .filter(Boolean);
-        if (githubLogin && adminList.includes(githubLogin)) {
-          const current = await prisma.user.findUnique({
-            where: { id: user.id },
-            select: { role: true },
-          });
-          if (current && current.role !== "admin") {
-            await prisma.user.update({
-              where: { id: user.id },
+        const adminList = getAdminList();
+        if (githubLogin && adminList.includes(githubLogin) && user.email) {
+          try {
+            // updateMany is safe: 0 rows affected if user doesn't exist yet
+            await prisma.user.updateMany({
+              where: { email: user.email, role: { not: "admin" } },
               data: { role: "admin" },
             });
+          } catch (err) {
+            console.error("[auth] signIn admin promotion failed:", err);
           }
         }
       }
@@ -57,6 +60,24 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     },
   },
   events: {
+    // linkAccount fires after user creation when an OAuth account is linked for the first time.
+    // This catches brand-new admin users signing up for the first time.
+    async linkAccount({ user, account, profile }) {
+      if (account.provider === "github") {
+        const githubLogin = (profile as { login?: string })?.login?.toLowerCase();
+        const adminList = getAdminList();
+        if (githubLogin && adminList.includes(githubLogin)) {
+          try {
+            await prisma.user.update({
+              where: { id: user.id },
+              data: { role: "admin" },
+            });
+          } catch (err) {
+            console.error("[auth] linkAccount admin promotion failed:", err);
+          }
+        }
+      }
+    },
     async createUser({ user }) {
       if (!user.id || !user.name) return;
       try {

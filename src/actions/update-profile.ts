@@ -38,7 +38,8 @@ export async function updateProfile(formData: FormData) {
   const raw = Object.fromEntries(formData.entries());
   const parsed = profileSchema.safeParse(raw);
   if (!parsed.success) {
-    throw new Error(parsed.error.issues[0]?.message ?? "Validation failed");
+    console.error("[updateProfile] validation:", parsed.error.issues[0]?.message);
+    return;
   }
 
   const data = parsed.data;
@@ -54,11 +55,16 @@ export async function updateProfile(formData: FormData) {
     remotePreference: data.remotePreference as RemotePreference | undefined,
   };
 
-  await prisma.candidateProfile.upsert({
-    where: { userId: session.user.id },
-    create: { userId: session.user.id, ...cleanData },
-    update: cleanData,
-  });
+  try {
+    await prisma.candidateProfile.upsert({
+      where: { userId: session.user.id },
+      create: { userId: session.user.id, ...cleanData },
+      update: cleanData,
+    });
+  } catch (err) {
+    console.error("[updateProfile] db error:", err);
+    return;
+  }
 
   revalidatePath("/profile");
   revalidatePath("/dev");
@@ -81,13 +87,18 @@ export async function updateSkills(formData: FormData) {
   if (!session?.user?.id) redirect("/login");
 
   const parsed = skillsSchema.safeParse({ skills: formData.get("skills") });
-  if (!parsed.success) throw new Error("Invalid skills format");
+  if (!parsed.success) return;
 
-  await prisma.candidateProfile.upsert({
-    where: { userId: session.user.id },
-    create: { userId: session.user.id, skills: parsed.data.skills },
-    update: { skills: parsed.data.skills },
-  });
+  try {
+    await prisma.candidateProfile.upsert({
+      where: { userId: session.user.id },
+      create: { userId: session.user.id, skills: parsed.data.skills },
+      update: { skills: parsed.data.skills },
+    });
+  } catch (err) {
+    console.error("[updateSkills] db error:", err);
+    return;
+  }
 
   revalidatePath("/profile");
 }
