@@ -71,8 +71,9 @@ export default async function LoginPage({
           <form
             action={async () => {
               "use server";
+              // Root page redirects to /hr/dashboard or /dev based on role
               await signIn("github", {
-                redirectTo: "/dev",
+                redirectTo: "/",
               });
             }}
           >
@@ -88,6 +89,11 @@ export default async function LoginPage({
           <p className="mt-6 text-xs text-gray-600">
             By signing in, you agree to our Terms of Service and Privacy Policy.
             We only request read access to your public GitHub profile.
+          </p>
+
+          <p className="mt-3 text-[11px] text-[#374151]">
+            HR &amp; admins use the same sign-in — you&rsquo;ll be redirected
+            to the recruiter dashboard automatically.
           </p>
         </div>
 
