@@ -25,11 +25,36 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const user = await prisma.user.findUnique({ where: { slug } });
+  const user = await prisma.user.findUnique({
+    where: { slug },
+    include: { profile: { select: { primaryRole: true, stars: true, topLanguages: true, reputationScore: true } } },
+  });
   if (!user) return { title: "Profile Not Found" };
+
+  const role = user.profile?.primaryRole ?? "Developer";
+  const stars = user.profile?.stars ?? 0;
+  const langs = user.profile?.topLanguages?.slice(0, 3).join(", ") ?? "";
+  const title = `${user.name} — ${role}`;
+  const description = `${user.name} is a ${role} on Crew with ${stars.toLocaleString()} GitHub stars${langs ? `. Top languages: ${langs}` : ""}.`;
+  const url = `https://crew.tinobritty.me/dev/${slug}`;
+
   return {
-    title: `${user.name} — Developer Profile`,
-    description: `View ${user.name}'s developer profile on Crew.`,
+    title,
+    description,
+    openGraph: {
+      title: `${title} | Crew`,
+      description,
+      url,
+      images: user.image ? [{ url: user.image, width: 400, height: 400, alt: user.name ?? "Developer" }] : undefined,
+      type: "profile",
+    },
+    twitter: {
+      card: "summary",
+      title: `${title} | Crew`,
+      description,
+      images: user.image ? [user.image] : undefined,
+    },
+    alternates: { canonical: url },
   };
 }
 

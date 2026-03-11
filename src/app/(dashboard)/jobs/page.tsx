@@ -5,7 +5,23 @@ import { Badge } from "@/components/ui/badge";
 import { Search, Filter, Zap, Briefcase } from "lucide-react";
 import type { Metadata } from "next";
 
-export const metadata: Metadata = { title: "Jobs Feed" };
+export const metadata: Metadata = {
+  title: "Browse Developer Jobs",
+  description:
+    "Explore developer jobs filtered by skill, seniority, and remote preference. Code-first hiring — GitHub signals visible upfront.",
+  openGraph: {
+    title: "Browse Developer Jobs | Crew",
+    description:
+      "Explore developer jobs filtered by skill, seniority, and remote preference.",
+    url: "https://crew.tinobritty.me/jobs",
+  },
+  twitter: {
+    title: "Browse Developer Jobs | Crew",
+    description:
+      "Explore developer jobs filtered by skill, seniority, and remote preference.",
+  },
+  alternates: { canonical: "https://crew.tinobritty.me/jobs" },
+};
 export const revalidate = 60;
 
 interface SearchParams {

@@ -7,7 +7,11 @@ import { Briefcase, Plus, Users, ToggleLeft } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { Metadata } from "next";
 
-export const metadata: Metadata = { title: "Manage Jobs" };
+export const metadata: Metadata = {
+  title: "Manage Jobs",
+  description: "View and manage all your posted job listings.",
+  robots: { index: false, follow: false },
+};
 
 export default async function HRJobsPage() {
   const session = await auth();

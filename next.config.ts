@@ -1,6 +1,9 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // Prevent pg and prisma from being bundled — use native Node.js modules
+  serverExternalPackages: ["@prisma/client", "@prisma/adapter-pg", "pg"],
+
   images: {
     remotePatterns: [
       {

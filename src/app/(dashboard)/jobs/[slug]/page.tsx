@@ -32,7 +32,27 @@ export async function generateMetadata({
   const { slug } = await params;
   const job = await prisma.job.findUnique({ where: { slug } });
   if (!job) return { title: "Job Not Found" };
-  return { title: `${job.title} at ${job.company}` };
+
+  const title = `${job.title} at ${job.company}`;
+  const description = `${job.difficulty} ${job.workType.replace("_", "-")} role at ${job.company}${job.location ? ` in ${job.location}` : ""}. ${job.skills.slice(0, 4).join(", ")} and more.`;
+  const url = `https://crew.tinobritty.me/jobs/${slug}`;
+
+  return {
+    title,
+    description,
+    openGraph: {
+      title: `${title} | Crew`,
+      description,
+      url,
+      type: "article",
+    },
+    twitter: {
+      card: "summary",
+      title: `${title} | Crew`,
+      description,
+    },
+    alternates: { canonical: url },
+  };
 }
 
 export default async function JobDetailPage({

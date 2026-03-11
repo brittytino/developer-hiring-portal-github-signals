@@ -16,7 +16,11 @@ import {
 import { cn, statusColor } from "@/lib/utils";
 import type { Metadata } from "next";
 
-export const metadata: Metadata = { title: "HR Dashboard" };
+export const metadata: Metadata = {
+  title: "HR Dashboard",
+  description: "Discover and evaluate developer candidates using real GitHub signals.",
+  robots: { index: false, follow: false },
+};
 
 interface SearchParams {
   lang?: string;

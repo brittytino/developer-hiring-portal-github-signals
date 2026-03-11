@@ -2,12 +2,49 @@ import { auth } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { Github, Code2, Users, Zap, Shield, Star, BarChart3, ArrowRight } from "lucide-react";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = {
+  title: "Crew — Code-First Developer Hiring",
+  description:
+    "The hiring portal that surfaces GitHub signals before resumes. Developers get hired on code, not keywords. Browse jobs, build your reputation score.",
+  alternates: { canonical: "https://crew.tinobritty.me" },
+  openGraph: {
+    title: "Crew — Code-First Developer Hiring",
+    description:
+      "The hiring portal that surfaces GitHub signals before resumes. Developers get hired on code, not keywords.",
+    url: "https://crew.tinobritty.me",
+    type: "website",
+  },
+};
+
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  name: "Crew",
+  url: "https://crew.tinobritty.me",
+  description:
+    "Code-first developer hiring portal. GitHub signals surface before resumes.",
+  potentialAction: {
+    "@type": "SearchAction",
+    target: {
+      "@type": "EntryPoint",
+      urlTemplate: "https://crew.tinobritty.me/jobs?q={search_term_string}",
+    },
+    "query-input": "required name=search_term_string",
+  },
+};
 
 export default async function LandingPage() {
   const session = await auth();
   if (session?.user) redirect("/dev");
 
   return (
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
     <div className="min-h-screen bg-[#0B0F1A] text-white">
       {/* Nav */}
       <nav className="border-b border-white/[0.06] px-6 py-4 flex items-center justify-between max-w-7xl mx-auto">
@@ -168,6 +205,7 @@ export default async function LandingPage() {
         </div>
       </footer>
     </div>
+    </>
   );
 }
 

@@ -3,7 +3,17 @@ import { redirect } from "next/navigation";
 import { Zap, GitBranch, Star, Users } from "lucide-react";
 import type { Metadata } from "next";
 
-export const metadata: Metadata = { title: "Sign In" };
+export const metadata: Metadata = {
+  title: "Sign In with GitHub",
+  description:
+    "Sign in to Crew with your GitHub account. Your repos, stars, and languages become your profile instantly.",
+  robots: { index: false, follow: false },
+  openGraph: {
+    title: "Sign In to Crew",
+    description: "Connect your GitHub and get hired for your code.",
+    url: "https://crew.tinobritty.me/login",
+  },
+};
 
 export default async function LoginPage({
   searchParams,

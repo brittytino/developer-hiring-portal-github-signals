@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
 
@@ -8,13 +8,94 @@ const inter = Inter({
   display: "swap",
 });
 
+const BASE_URL = "https://crew.tinobritty.me";
+
+export const viewport: Viewport = {
+  themeColor: "#2563EB",
+  colorScheme: "dark",
+  width: "device-width",
+  initialScale: 1,
+};
+
 export const metadata: Metadata = {
+  metadataBase: new URL(BASE_URL),
   title: {
-    default: "Crew - Code-First Developer Hiring",
+    default: "Crew — Code-First Developer Hiring",
     template: "%s | Crew",
   },
-  description: "The modern hiring portal where developers are evaluated on their code, not their resume.",
-  keywords: ["hiring", "developers", "jobs", "github", "open source"],
+  description:
+    "The hiring portal that surfaces GitHub signals before resumes. Developers get hired on code, not keywords.",
+  keywords: [
+    "developer hiring",
+    "github jobs",
+    "software engineer jobs",
+    "code-first hiring",
+    "open source jobs",
+    "developer jobs",
+    "tech hiring",
+    "software jobs",
+    "next.js jobs",
+    "typescript jobs",
+  ],
+  authors: [{ name: "Crew", url: BASE_URL }],
+  creator: "Crew",
+  publisher: "Crew",
+  category: "Technology",
+  applicationName: "Crew",
+  generator: "Next.js",
+  referrer: "origin-when-cross-origin",
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-video-preview": -1,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+    },
+  },
+  openGraph: {
+    type: "website",
+    locale: "en_US",
+    url: BASE_URL,
+    siteName: "Crew",
+    title: "Crew — Code-First Developer Hiring",
+    description:
+      "The hiring portal that surfaces GitHub signals before resumes. Developers get hired on code, not keywords.",
+    images: [
+      {
+        url: "/og.png",
+        width: 1200,
+        height: 630,
+        alt: "Crew — Code-First Developer Hiring",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    site: "@crew_hire",
+    creator: "@crew_hire",
+    title: "Crew — Code-First Developer Hiring",
+    description:
+      "The hiring portal that surfaces GitHub signals before resumes.",
+    images: ["/og.png"],
+  },
+  icons: {
+    icon: [
+      { url: "/icon.png", type: "image/png" },
+      { url: "/favicon.ico", sizes: "any" },
+    ],
+    apple: [{ url: "/apple-icon.png", type: "image/png" }],
+    shortcut: "/icon.png",
+  },
+  manifest: "/manifest.json",
+  alternates: {
+    canonical: BASE_URL,
+  },
+  verification: {
+    // google: "your-google-site-verification-token",
+  },
 };
 
 export default function RootLayout({
