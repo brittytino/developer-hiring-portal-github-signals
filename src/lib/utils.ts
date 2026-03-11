@@ -1,0 +1,57 @@
+import { clsx, type ClassValue } from "clsx";
+import { twMerge } from "tailwind-merge";
+import slugify from "slugify";
+import ShortUniqueId from "short-uuid";
+
+export function cn(...inputs: ClassValue[]) {
+  return twMerge(clsx(inputs));
+}
+
+export function generateSlug(name: string): string {
+  const translator = ShortUniqueId.generate();
+  const base = slugify(name, { lower: true, strict: true });
+  return `${base}-${translator.slice(0, 8)}`;
+}
+
+export function generateJobSlug(title: string): string {
+  const translator = ShortUniqueId.generate();
+  const base = slugify(title, { lower: true, strict: true });
+  return `${base}-${translator.slice(0, 6)}`;
+}
+
+export function formatNumber(n: number): string {
+  if (n >= 1000) return `${(n / 1000).toFixed(1)}k`;
+  return String(n);
+}
+
+export function experienceLevelLabel(level: string): string {
+  const map: Record<string, string> = {
+    junior: "Junior",
+    mid: "Mid-Level",
+    senior: "Senior",
+    staff: "Staff",
+    principal: "Principal",
+  };
+  return map[level] ?? level;
+}
+
+export function difficultyColor(level: string): string {
+  const map: Record<string, string> = {
+    entry: "text-green-400 border-green-400/30 bg-green-400/10",
+    mid: "text-blue-400 border-blue-400/30 bg-blue-400/10",
+    senior: "text-orange-400 border-orange-400/30 bg-orange-400/10",
+    staff: "text-red-400 border-red-400/30 bg-red-400/10",
+  };
+  return map[level] ?? "text-gray-400 border-gray-400/30 bg-gray-400/10";
+}
+
+export function statusColor(status: string): string {
+  const map: Record<string, string> = {
+    applied: "text-blue-400 bg-blue-400/10",
+    reviewing: "text-yellow-400 bg-yellow-400/10",
+    interview: "text-purple-400 bg-purple-400/10",
+    offer: "text-green-400 bg-green-400/10",
+    rejected: "text-red-400 bg-red-400/10",
+  };
+  return map[status] ?? "text-gray-400 bg-gray-400/10";
+}

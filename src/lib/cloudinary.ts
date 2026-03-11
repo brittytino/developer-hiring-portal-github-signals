@@ -1,0 +1,46 @@
+import { v2 as cloudinary } from "cloudinary";
+
+cloudinary.config({
+  cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
+  api_key: process.env.CLOUDINARY_API_KEY,
+  api_secret: process.env.CLOUDINARY_API_SECRET,
+  secure: true,
+});
+
+const ALLOWED_MIME_TYPES = [
+  "application/pdf",
+  "image/png",
+  "image/jpeg",
+  "image/jpg",
+];
+const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024; // 5MB
+
+export async function uploadResume(file: File): Promise<string> {
+  if (!ALLOWED_MIME_TYPES.includes(file.type)) {
+    throw new Error("Invalid file type. Only PDF, PNG, JPG/JPEG allowed.");
+  }
+  if (file.size > MAX_FILE_SIZE_BYTES) {
+    throw new Error("File too large. Maximum size is 5MB.");
+  }
+
+  const arrayBuffer = await file.arrayBuffer();
+  const buffer = Buffer.from(arrayBuffer);
+
+  return new Promise((resolve, reject) => {
+    const stream = cloudinary.uploader.upload_stream(
+      {
+        folder: "resumes",
+        resource_type: "auto",
+        allowed_formats: ["pdf", "png", "jpg", "jpeg"],
+        max_bytes: MAX_FILE_SIZE_BYTES,
+      },
+      (error, result) => {
+        if (error) return reject(new Error(error.message));
+        if (!result?.secure_url)
+          return reject(new Error("Upload failed: no URL returned"));
+        resolve(result.secure_url);
+      }
+    );
+    stream.end(buffer);
+  });
+}

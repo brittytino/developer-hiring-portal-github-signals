@@ -1,1 +1,156 @@
-# crew
+# Crew — Code-First Developer Hiring Portal
+
+A modern developer hiring platform where GitHub signals surface before resumes. Built with Next.js 16, Prisma 7, NextAuth v5, and Tailwind CSS.
+
+## Stack
+
+| Layer | Tech |
+|---|---|
+| Framework | Next.js 16 (App Router, Server Components, Server Actions) |
+| Auth | NextAuth v5 beta — GitHub OAuth + PrismaAdapter |
+| Database | PostgreSQL via [Neon](https://neon.tech) |
+| ORM | Prisma 7 + `@prisma/adapter-pg` |
+| Storage | Cloudinary (resume uploads) |
+| Rate Limiting | Upstash Redis + `@upstash/ratelimit` |
+| Styling | Tailwind CSS 4 + Radix UI primitives |
+| Validation | Zod |
+| Runtime | [Bun](https://bun.sh) |
+
+## Features
+
+- **Developer Dashboard** — GitHub stats, reputation score, application pipeline, job recommendations
+- **Jobs Feed** — Searchable/filterable job listings with skill-chip filters
+- **Candidate Profiles** — Public profile with GitHub contribution graph and reputation score
+- **HR Dashboard** — Candidate discovery grid, application pipeline, filter by language/experience/stars
+- **HR Job Management** — Post jobs, manage applicants, update application status
+- **Reputation Score** — `stars x 4 + repos x 2 + followers x 3 + mergedPRs`
+- **Role-based access** — `candidate`, `hr`, `admin` roles enforced via proxy
+- **Rate limiting** — Login (5/15m), API (30/1m), Upload (5/1h)
+
+## Getting Started
+
+### 1. Prerequisites
+
+Install [Bun](https://bun.sh):
+```bash
+npm install -g bun
+```
+
+### 2. Clone and install dependencies
+
+```bash
+git clone https://github.com/your-username/crew.git
+cd crew
+bun install
+```
+
+### 3. Environment variables
+
+Copy the example env file and fill in your values:
+
+```bash
+cp .env.example .env
+```
+
+| Variable | Description |
+|---|---|
+| `DATABASE_URL` | Neon PostgreSQL connection string |
+| `AUTH_SECRET` | Random secret for NextAuth (run `openssl rand -base64 32`) |
+| `AUTH_URL` | Your app URL (e.g. `http://localhost:3000`) |
+| `AUTH_GITHUB_ID` | GitHub OAuth App Client ID |
+| `AUTH_GITHUB_SECRET` | GitHub OAuth App Client Secret |
+| `CLOUDINARY_CLOUD_NAME` | Cloudinary cloud name |
+| `CLOUDINARY_API_KEY` | Cloudinary API key |
+| `CLOUDINARY_API_SECRET` | Cloudinary API secret |
+| `UPSTASH_REDIS_REST_URL` | Upstash Redis REST URL |
+| `UPSTASH_REDIS_REST_TOKEN` | Upstash Redis REST token |
+
+### 4. Set up the database
+
+```bash
+bunx prisma migrate dev --name init
+bunx prisma generate
+```
+
+### 5. Run locally
+
+```bash
+bun run dev
+```
+
+Open [http://localhost:3000](http://localhost:3000).
+
+## Available Scripts
+
+```bash
+bun run dev            # Start dev server
+bun run build          # Production build
+bun run start          # Start production server
+bun run lint           # ESLint
+bunx prisma studio     # Open Prisma Studio (DB GUI)
+bunx prisma migrate dev # Run DB migrations
+bunx prisma generate   # Regenerate Prisma Client
+```
+
+## Project Structure
+
+```
+src/
+├── actions/          # Server Actions
+│   ├── apply-job.ts
+│   ├── hr-actions.ts
+│   ├── update-profile.ts
+│   └── upload-resume.ts
+├── app/
+│   ├── (dashboard)/  # Authenticated route group
+│   │   ├── dev/      # Developer dashboard + profile view
+│   │   ├── hr/       # HR dashboard, jobs, candidates
+│   │   ├── jobs/     # Jobs feed + detail
+│   │   ├── applications/
+│   │   └── profile/
+│   ├── api/
+│   │   ├── auth/[...nextauth]/
+│   │   └── upload-resume/
+│   ├── login/
+│   └── page.tsx      # Landing page
+├── components/
+│   ├── dashboard/    # StatCard
+│   ├── job/          # JobCard
+│   ├── layout/       # Sidebar
+│   ├── profile/      # CandidateCard
+│   └── ui/           # Badge, Button, Card
+├── lib/
+│   ├── auth.ts       # NextAuth config
+│   ├── cloudinary.ts # Resume upload
+│   ├── db.ts         # Prisma singleton with pg adapter
+│   ├── github.ts     # GitHub API + reputation score
+│   ├── rate-limit.ts # Upstash ratelimiters
+│   └── utils.ts      # Shared utilities
+├── proxy.ts          # Route protection (Next.js 16)
+└── types/
+    └── next-auth.d.ts
+```
+
+## Reputation Score Formula
+
+```
+reputationScore = (stars x 4) + (repos x 2) + (followers x 3) + mergedPRs
+```
+
+Refreshed on demand via "Sync GitHub" in the profile page.
+
+## Deployment
+
+Deploy to Vercel:
+
+1. Push to GitHub
+2. Connect the repo on [vercel.com](https://vercel.com)
+3. Set all env vars in Vercel project settings
+4. Deploy
+
+## GitHub OAuth Setup
+
+1. Go to GitHub Settings > Developer Settings > OAuth Apps > New OAuth App
+2. Set **Homepage URL** to your app URL
+3. Set **Authorization callback URL** to `{YOUR_URL}/api/auth/callback/github`
+4. Copy Client ID and Secret to `.env`
