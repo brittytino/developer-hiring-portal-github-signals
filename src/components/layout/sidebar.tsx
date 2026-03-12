@@ -7,34 +7,34 @@ import {
   LayoutDashboard,
   Briefcase,
   User,
-  GitBranch,
   LogOut,
   Menu,
   X,
-  Zap,
   ShieldCheck,
+  Users,
+  FileText,
 } from "lucide-react";
 import { useState } from "react";
 import { signOut } from "next-auth/react";
 
 const devLinks = [
   { href: "/dev", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/jobs", label: "Jobs", icon: Briefcase },
-  { href: "/applications", label: "Applications", icon: GitBranch },
+  { href: "/jobs", label: "Browse Jobs", icon: Briefcase },
+  { href: "/applications", label: "My Applications", icon: FileText },
   { href: "/profile", label: "Profile", icon: User },
 ];
 
 const hrLinks = [
-  { href: "/hr/dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/hr/candidates", label: "Candidates", icon: User },
-  { href: "/hr/jobs", label: "Jobs", icon: Briefcase },
+  { href: "/hr/dashboard", label: "Overview", icon: LayoutDashboard },
+  { href: "/hr/candidates", label: "Candidates", icon: Users },
+  { href: "/hr/jobs", label: "My Postings", icon: Briefcase },
 ];
 
 const adminLinks = [
-  { href: "/hr/dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/hr/candidates", label: "Candidates", icon: User },
-  { href: "/hr/jobs", label: "Jobs", icon: Briefcase },
-  { href: "/admin/users", label: "User Roles", icon: ShieldCheck },
+  { href: "/hr/dashboard", label: "Overview", icon: LayoutDashboard },
+  { href: "/hr/candidates", label: "Candidates", icon: Users },
+  { href: "/hr/jobs", label: "My Postings", icon: Briefcase },
+  { href: "/admin/users", label: "User Management", icon: ShieldCheck },
 ];
 
 interface SidebarProps {
@@ -46,97 +46,150 @@ interface SidebarProps {
   };
 }
 
+function LogoutDialog({ onClose }: { onClose: () => void }) {
+  return (
+    <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
+      <div
+        className="absolute inset-0 bg-black/60 backdrop-blur-sm"
+        onClick={onClose}
+      />
+      <div
+        className="relative panel p-6 w-full max-w-sm shadow-2xl"
+        style={{ borderColor: "var(--border-2)" }}
+      >
+        <h3 className="text-base font-semibold mb-1" style={{ color: "var(--text)" }}>
+          Sign out?
+        </h3>
+        <p className="text-sm mb-5" style={{ color: "var(--muted-2)" }}>
+          You&apos;ll be redirected to the login page.
+        </p>
+        <div className="flex gap-3">
+          <button
+            className="btn btn-danger flex-1"
+            onClick={() => signOut({ callbackUrl: "/login" })}
+          >
+            Sign out
+          </button>
+          <button className="btn btn-ghost flex-1" onClick={onClose}>
+            Cancel
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function Sidebar({ role, user }: SidebarProps) {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [logoutOpen, setLogoutOpen] = useState(false);
+
   const links =
     role === "admin" ? adminLinks :
     role === "hr" ? hrLinks :
     devLinks;
 
+  const roleLabel =
+    role === "admin" ? "Admin" :
+    role === "hr" ? "Recruiter" :
+    "Developer";
+
+  const roleBadgeStyle =
+    role === "admin"
+      ? { background: "rgba(251,191,36,0.1)", color: "#fbbf24", border: "1px solid rgba(251,191,36,0.2)" }
+      : role === "hr"
+      ? { background: "rgba(139,92,246,0.1)", color: "#a78bfa", border: "1px solid rgba(139,92,246,0.2)" }
+      : { background: "rgba(37,99,235,0.1)", color: "var(--blue-light)", border: "1px solid rgba(37,99,235,0.2)" };
+
   const navContent = (
     <>
-      {/* Logo */}
-      <div className="flex items-center gap-2.5 px-4 py-5 border-b border-white/[0.06]">
-        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#2563EB] glow-blue">
-          <Zap className="h-4 w-4 text-white" />
-        </div>
-        <span className="text-lg font-bold tracking-tight text-white">
-          Crew
+      {/* Wordmark */}
+      <div
+        className="flex items-center justify-between px-4 py-[14px]"
+        style={{ borderBottom: "1px solid var(--border)" }}
+      >
+        <span
+          className="text-[15px] font-bold"
+          style={{ color: "var(--text)", letterSpacing: "-0.03em" }}
+        >
+          crew
         </span>
-        {(role === "hr") && (
-          <span className="ml-auto text-xs px-1.5 py-0.5 rounded bg-purple-500/20 text-purple-400 border border-purple-500/20 font-medium">
-            HR
-          </span>
-        )}
-        {role === "admin" && (
-          <span className="ml-auto text-xs px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-400 border border-amber-500/20 font-medium">
-            ADMIN
-          </span>
-        )}
+        <span
+          className="text-[10px] font-semibold uppercase tracking-widest px-1.5 py-0.5 rounded"
+          style={roleBadgeStyle}
+        >
+          {roleLabel}
+        </span>
       </div>
 
       {/* Nav links */}
-      <nav className="flex-1 overflow-y-auto p-3 space-y-1 mt-2">
+      <nav className="flex-1 overflow-y-auto py-3 px-2 space-y-0.5">
         {links.map(({ href, label, icon: Icon }) => {
-          const active = pathname === href || pathname.startsWith(href + "/");
+          const active =
+            href === "/dev"
+              ? pathname === href
+              : pathname === href || pathname.startsWith(href + "/");
           return (
             <Link
               key={href}
               href={href}
               onClick={() => setMobileOpen(false)}
               className={cn(
-                "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-all duration-150",
-                active
-                  ? "bg-[#2563EB]/15 text-[#60A5FA] border border-[#2563EB]/25"
-                  : "text-gray-400 hover:text-white hover:bg-white/5 border border-transparent"
+                "flex items-center gap-2.5 rounded-md px-3 py-2 text-[13px] font-medium transition-colors"
               )}
+              style={{
+                background: active ? "rgba(37,99,235,0.12)" : undefined,
+                color: active ? "var(--text)" : "var(--muted-2)",
+              }}
             >
               <Icon
-                className={cn(
-                  "h-4 w-4 flex-shrink-0",
-                  active ? "text-[#60A5FA]" : "text-gray-500"
-                )}
+                className="h-4 w-4 flex-shrink-0"
+                style={{ color: active ? "var(--blue-light)" : "currentColor" }}
               />
               {label}
-              {active && (
-                <span className="ml-auto h-1.5 w-1.5 rounded-full bg-[#60A5FA]" />
-              )}
             </Link>
           );
         })}
       </nav>
 
-      {/* User footer */}
+      {/* User section */}
       {user && (
-        <div className="border-t border-white/[0.06] p-3">
-          <div className="flex items-center gap-3 rounded-lg px-3 py-2.5">
+        <div className="p-3" style={{ borderTop: "1px solid var(--border)" }}>
+          <div className="flex items-center gap-2.5 px-2 py-1.5 rounded-md">
             {user.image ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={user.image}
                 alt={user.name ?? "avatar"}
-                className="h-8 w-8 rounded-full ring-2 ring-[#2563EB]/30"
+                className="h-7 w-7 rounded-full flex-shrink-0"
+                style={{ boxShadow: "0 0 0 1px rgba(255,255,255,0.1)" }}
               />
             ) : (
-              <div className="h-8 w-8 rounded-full bg-[#2563EB] flex items-center justify-center text-white text-sm font-bold">
+              <div
+                className="h-7 w-7 rounded-full flex items-center justify-center text-white text-xs font-bold flex-shrink-0"
+                style={{ background: "var(--blue)" }}
+              >
                 {user.name?.[0]?.toUpperCase() ?? "?"}
               </div>
             )}
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium text-white truncate">
+              <p
+                className="text-[13px] font-medium truncate"
+                style={{ color: "var(--text)" }}
+              >
                 {user.name}
               </p>
-              <p className="text-xs text-gray-500 truncate">
+              <p className="text-[11px] truncate" style={{ color: "var(--muted)" }}>
                 @{user.slug ?? "—"}
               </p>
             </div>
             <button
-              onClick={() => signOut({ callbackUrl: "/" })}
-              className="text-gray-500 hover:text-red-400 transition-colors"
+              onClick={() => setLogoutOpen(true)}
+              className="flex-shrink-0 p-1.5 rounded-md transition-colors"
+              style={{ color: "var(--muted)" }}
               title="Sign out"
             >
-              <LogOut className="h-4 w-4" />
+              <LogOut className="h-3.5 w-3.5" />
             </button>
           </div>
         </div>
@@ -146,35 +199,51 @@ export function Sidebar({ role, user }: SidebarProps) {
 
   return (
     <>
+      {logoutOpen && <LogoutDialog onClose={() => setLogoutOpen(false)} />}
+
       {/* Mobile hamburger */}
       <button
-        className="fixed top-4 left-4 z-50 lg:hidden glass rounded-lg p-2 text-gray-400 hover:text-white"
+        className="fixed top-4 left-4 z-50 lg:hidden rounded-md p-2"
+        style={{
+          color: "var(--muted-2)",
+          background: "var(--surface)",
+          border: "1px solid var(--border)",
+        }}
         onClick={() => setMobileOpen(!mobileOpen)}
       >
-        {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+        {mobileOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
       </button>
 
       {/* Mobile overlay */}
       {mobileOpen && (
         <div
-          className="fixed inset-0 z-40 bg-black/60 lg:hidden"
+          className="fixed inset-0 z-40 lg:hidden"
+          style={{ background: "rgba(0,0,0,0.5)" }}
           onClick={() => setMobileOpen(false)}
         />
       )}
 
       {/* Mobile sidebar */}
       <aside
-        className={cn(
-          "fixed inset-y-0 left-0 z-40 w-64 flex flex-col border-r transition-transform duration-300 lg:hidden",
-          mobileOpen ? "translate-x-0" : "-translate-x-full"
-        )}
-        style={{ background: 'var(--surface)', borderColor: 'var(--border)' }}
+        className="fixed inset-y-0 left-0 z-40 w-56 flex flex-col lg:hidden"
+        style={{
+          background: "var(--surface)",
+          borderRight: "1px solid var(--border)",
+          transform: mobileOpen ? "translateX(0)" : "translateX(-100%)",
+          transition: "transform 0.2s ease",
+        }}
       >
         {navContent}
       </aside>
 
       {/* Desktop sidebar */}
-      <aside className="hidden lg:flex fixed inset-y-0 left-0 w-64 flex-col border-r" style={{ background: 'var(--surface)', borderColor: 'var(--border)' }}>
+      <aside
+        className="hidden lg:flex fixed inset-y-0 left-0 w-56 flex-col"
+        style={{
+          background: "var(--surface)",
+          borderRight: "1px solid var(--border)",
+        }}
+      >
         {navContent}
       </aside>
     </>

@@ -20,7 +20,7 @@ export default async function DashboardLayout({
           slug: session.user.slug,
         }}
       />
-      <main className="lg:pl-64 h-full overflow-y-auto">
+      <main className="lg:pl-56 h-full overflow-y-auto">
         <div className="page-root py-8">{children}</div>
       </main>
     </div>
