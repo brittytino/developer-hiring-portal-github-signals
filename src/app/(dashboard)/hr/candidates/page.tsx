@@ -54,7 +54,14 @@ export default async function HRCandidatesPage({
 
   if (params.lang) profileWhere.topLanguages = { has: params.lang };
   if (params.exp) profileWhere.experienceLevel = params.exp;
-  if (params.stars) profileWhere.stars = { gte: parseInt(params.stars, 10) };
+  
+  if (params.stars) {
+    const stars = parseInt(params.stars, 10);
+    if (!isNaN(stars)) {
+      profileWhere.stars = { gte: stars };
+    }
+  }
+
   if (params.loc) profileWhere.location = { contains: params.loc, mode: "insensitive" };
   if (params.avail) profileWhere.availability = { contains: params.avail, mode: "insensitive" };
 

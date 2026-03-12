@@ -4,6 +4,7 @@ import { createJob } from "@/actions/hr-actions";
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
 import { Plus, X, Briefcase, ArrowLeft } from "lucide-react";
+import { MarkdownEditor } from "@/components/ui/markdown-editor";
 
 // ── Enums must match Prisma schema exactly ──────────────────
 const WORK_TYPES = [
@@ -266,12 +267,12 @@ export default function NewJobPage() {
         {/* ── Description */}
         <Section title="Description">
           <Field label="Description" required>
-            <textarea
+            <MarkdownEditor
               name="description"
               required
               rows={6}
               placeholder={descriptionPlaceholder}
-              className="field-area"
+              className="field-area bg-transparent border-0 p-0"
             />
           </Field>
 

@@ -2,21 +2,13 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { redirect, notFound } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
-import { updateApplicationStatus } from "@/actions/hr-actions";
+import { ApplicationStatusChanger } from "@/components/application-status-changer";
 import { statusColor, difficultyColor } from "@/lib/utils";
 import { Star, GitBranch, Users, MapPin, ExternalLink, Award, FileText } from "lucide-react";
 import type { Metadata } from "next";
 import type { ApplicationStatus } from "@prisma/client";
 
 type Props = { params: Promise<{ slug: string }> };
-
-const STATUS_OPTIONS: ApplicationStatus[] = [
-  "applied",
-  "reviewing",
-  "interview",
-  "offer",
-  "rejected",
-];
 
 function labelStatus(s: ApplicationStatus) {
   return s.charAt(0).toUpperCase() + s.slice(1);
@@ -196,23 +188,11 @@ export default async function HRCandidatePage({ params }: Props) {
                     </Badge>
 
                     {/* Status changer */}
-                    <form action={updateApplicationStatus}>
-                      <input type="hidden" name="applicationId" value={app.id} />
-                      <input type="hidden" name="jobId" value={app.job.id} />
-                      <select
-                        name="status"
-                        defaultValue={app.status}
-                        onChange={(e) => {
-                          const form = e.currentTarget.form;
-                          if (form) form.requestSubmit();
-                        }}
-                        className="field text-xs py-1.5"
-                      >
-                        {STATUS_OPTIONS.map((s) => (
-                          <option key={s} value={s}>{labelStatus(s)}</option>
-                        ))}
-                      </select>
-                    </form>
+                    <ApplicationStatusChanger 
+                      applicationId={app.id} 
+                      jobId={app.job.id} 
+                      currentStatus={app.status} 
+                    />
                     <p className="text-xs" style={{ color: 'var(--muted)' }}>
                       Applied {new Date(app.createdAt).toLocaleDateString()}
                     </p>

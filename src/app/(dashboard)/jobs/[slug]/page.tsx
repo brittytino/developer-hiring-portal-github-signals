@@ -13,7 +13,7 @@ import {
   CheckCircle,
 } from "lucide-react";
 import { cn, difficultyColor } from "@/lib/utils";
-import { applyToJob } from "@/actions/apply-job";
+import { ApplyButton } from "@/components/apply-button";
 import type { Metadata } from "next";
 
 export const revalidate = 60;
@@ -156,26 +156,13 @@ export default async function JobDetailPage({
                   <CheckCircle className="h-5 w-5" />
                   Applied
                 </div>
-              ) : session?.user ? (
-                <form action={applyToJob}>
-                  <input type="hidden" name="jobId" value={job.id} />
-                  <button
-                    type="submit"
-                    className="flex items-center gap-2 px-6 py-3 rounded-xl text-white font-semibold transition-all active:scale-[0.98]"
-                    style={{ background: 'var(--blue)', boxShadow: 'var(--shadow-lg)' }}
-                  >
-                    <GitBranch className="h-4 w-4" />
-                    Apply Now
-                  </button>
-                </form>
               ) : (
-                <Link
-                  href="/login"
-                  className="flex items-center gap-2 px-6 py-3 rounded-xl text-white font-semibold transition-all"
-                  style={{ background: 'var(--blue)' }}
-                >
-                  Sign in to Apply
-                </Link>
+                <ApplyButton
+                  jobId={job.id}
+                  isLoggedIn={!!session?.user}
+                  jobTitle={job.title}
+                  companyName={job.company}
+                />
               )}
             </div>
           </div>
