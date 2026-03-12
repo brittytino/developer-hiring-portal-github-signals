@@ -3,8 +3,7 @@ import { prisma } from "@/lib/db";
 import { redirect } from "next/navigation";
 import { updateProfile, updateSkills } from "@/actions/update-profile";
 import { refreshGitHubStats } from "@/actions/upload-resume";
-import { Badge } from "@/components/ui/badge";
-import { RefreshCw, User, Code2, Briefcase, Globe } from "lucide-react";
+import { RefreshCw, User, Code2, Briefcase, Globe, Star, GitBranch, Users, MapPin, Calendar } from "lucide-react";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = { title: "Edit Profile" };
@@ -13,7 +12,6 @@ export default async function ProfilePage() {
   const session = await auth();
   if (!session?.user) redirect("/login");
 
-  // Admin and HR don't have candidate profiles
   if (session.user.role === "admin" || session.user.role === "hr") {
     redirect("/hr/dashboard");
   }
@@ -26,32 +24,99 @@ export default async function ProfilePage() {
     ? (profile.skills as string[]).join(", ")
     : "";
 
+  const hasGitHub = !!profile?.githubUsername;
+  const hasGitHubStats = hasGitHub && (profile?.repoCount != null || profile?.stars != null);
+
   return (
-    <div className="space-y-8">
+    <div className="space-y-5 fade-in">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
           <h1 className="page-title">Edit Profile</h1>
-          <p className="page-sub">Keep your profile up to date to attract the right opportunities.</p>
+          <p className="page-sub">Keep your profile current to attract the right opportunities.</p>
         </div>
         <form action={refreshGitHubStats}>
           <button type="submit" className="btn btn-ghost">
-            <RefreshCw className="h-4 w-4" />
+            <RefreshCw className="h-3.5 w-3.5" />
             Sync GitHub
           </button>
         </form>
       </div>
 
+      {/* GitHub summary card (shown if synced) */}
+      {hasGitHubStats && (
+        <div
+          className="rounded-xl p-4 flex flex-wrap items-center gap-4"
+          style={{
+            background: "var(--blue-dim)",
+            border: "1px solid rgba(37,99,235,0.2)",
+          }}
+        >
+          <div className="flex items-center gap-3 flex-1 min-w-0">
+            <Code2 className="h-4 w-4 flex-shrink-0" style={{ color: "var(--blue-light)" }} />
+            <div className="min-w-0">
+              <p className="text-[13px] font-semibold truncate" style={{ color: "var(--text)" }}>
+                @{profile.githubUsername}
+              </p>
+              {profile.bio && (
+                <p className="text-[12px] truncate" style={{ color: "var(--muted-2)" }}>
+                  {profile.bio}
+                </p>
+              )}
+            </div>
+          </div>
+          <div className="flex items-center gap-4 flex-wrap">
+            {profile.stars != null && (
+              <span className="stat-chip">
+                <Star className="h-3 w-3" />
+                {profile.stars.toLocaleString()} stars
+              </span>
+            )}
+            {profile.repoCount != null && (
+              <span className="stat-chip">
+                <GitBranch className="h-3 w-3" />
+                {profile.repoCount} repos
+              </span>
+            )}
+            {profile.followers != null && (
+              <span className="stat-chip">
+                <Users className="h-3 w-3" />
+                {profile.followers} followers
+              </span>
+            )}
+            {profile.location && (
+              <span className="stat-chip">
+                <MapPin className="h-3 w-3" />
+                {profile.location}
+              </span>
+            )}
+            {profile.githubCreatedAt && (
+              <span className="stat-chip">
+                <Calendar className="h-3 w-3" />
+                Since {new Date(profile.githubCreatedAt).getFullYear()}
+              </span>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* Identity */}
       <Section icon={User} title="Identity">
         <form action={updateProfile} className="space-y-4">
           <div className="grid sm:grid-cols-2 gap-4">
-            <Field
-              name="githubUsername"
-              label="GitHub Username"
-              defaultValue={profile?.githubUsername ?? ""}
-              placeholder="your-username"
-            />
+            <div>
+              <label className="label">GitHub Username</label>
+              <input
+                type="text"
+                name="githubUsername"
+                defaultValue={profile?.githubUsername ?? ""}
+                placeholder="your-username"
+                className="field"
+              />
+              <p className="text-[11px] mt-1" style={{ color: "var(--muted)" }}>
+                Saving will auto-sync your GitHub stats.
+              </p>
+            </div>
             <Field
               name="location"
               label="Location"
@@ -70,20 +135,17 @@ export default async function ProfilePage() {
               defaultValue={profile?.primaryRole ?? ""}
               placeholder="Full-stack Engineer"
             />
-          </div>
-
-          <div className="grid sm:grid-cols-2 gap-4">
             <SelectField
               name="experienceLevel"
               label="Experience Level"
               defaultValue={profile?.experienceLevel ?? ""}
               options={[
                 { value: "", label: "Select level" },
-                { value: "junior", label: "Junior" },
-                { value: "mid", label: "Mid-Level" },
-                { value: "senior", label: "Senior" },
-                { value: "staff", label: "Staff" },
-                { value: "principal", label: "Principal" },
+                { value: "junior", label: "Junior (0–2 yrs)" },
+                { value: "mid", label: "Mid-Level (2–5 yrs)" },
+                { value: "senior", label: "Senior (5–8 yrs)" },
+                { value: "staff", label: "Staff (8–12 yrs)" },
+                { value: "principal", label: "Principal (12+ yrs)" },
               ]}
             />
             <Field
@@ -95,25 +157,26 @@ export default async function ProfilePage() {
             />
           </div>
 
-          <div className="flex items-center gap-3">
+          <label className="flex items-center gap-2.5 cursor-pointer w-fit">
             <input
               type="checkbox"
               id="isOpenSource"
               name="isOpenSource"
               value="true"
               defaultChecked={profile?.isOpenSource}
-              className="h-4 w-4 rounded border-gray-600 bg-[#111827] accent-[#2563EB]"
+              className="h-4 w-4 rounded"
+              style={{ accentColor: "var(--blue)" }}
             />
-            <label htmlFor="isOpenSource" className="text-sm text-gray-300">
+            <span className="text-[13px]" style={{ color: "var(--text-2)" }}>
               Open Source Contributor
-            </label>
-          </div>
+            </span>
+          </label>
 
           <SubmitButton label="Save Identity" />
         </form>
       </Section>
 
-      {/* Dev / Work Preferences */}
+      {/* Work Preferences */}
       <Section icon={Briefcase} title="Work Preferences">
         <form action={updateProfile} className="space-y-4">
           <div className="grid sm:grid-cols-2 gap-4">
@@ -153,7 +216,7 @@ export default async function ProfilePage() {
         </form>
       </Section>
 
-      {/* Portfolio / Links */}
+      {/* Portfolio & Links */}
       <Section icon={Globe} title="Portfolio & Links">
         <form action={updateProfile} className="space-y-4">
           <div className="grid sm:grid-cols-2 gap-4">
@@ -190,9 +253,7 @@ export default async function ProfilePage() {
       <Section icon={Code2} title="Skills">
         <form action={updateSkills} className="space-y-4">
           <div>
-            <label className="label">
-              Skills (comma-separated)
-            </label>
+            <label className="label">Skills (comma-separated, max 30)</label>
             <textarea
               name="skills"
               defaultValue={skills}
@@ -201,8 +262,6 @@ export default async function ProfilePage() {
               className="field-area"
             />
           </div>
-
-          {/* Preview */}
           {skills && (
             <div className="flex flex-wrap gap-1.5">
               {skills
@@ -210,16 +269,15 @@ export default async function ProfilePage() {
                 .map((s) => s.trim())
                 .filter(Boolean)
                 .map((s) => (
-                  <Badge key={s} variant="default">{s}</Badge>
+                  <span key={s} className="stat-chip">{s}</span>
                 ))}
             </div>
           )}
-
           <SubmitButton label="Save Skills" />
         </form>
       </Section>
 
-      {/* Resume upload */}
+      {/* Resume */}
       <Section icon={Briefcase} title="Resume">
         <form
           action="/api/upload-resume"
@@ -228,24 +286,29 @@ export default async function ProfilePage() {
           className="space-y-4"
         >
           <div>
-            <label className="block text-sm font-medium text-gray-300 mb-2">
-              Upload Resume (PDF, PNG, JPG — max 5MB)
-            </label>
+            <label className="label">Upload Resume (PDF, PNG, JPG — max 5 MB)</label>
             <input
               type="file"
               name="resume"
               accept=".pdf,.png,.jpg,.jpeg"
-              className="block w-full text-sm text-gray-400 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-[#2563EB]/10 file:text-[#60A5FA] file:font-medium hover:file:bg-[#2563EB]/20 file:transition-colors cursor-pointer"
+              className="block w-full text-[13px] cursor-pointer"
+              style={{
+                color: "var(--muted-2)",
+              }}
             />
           </div>
           {profile?.resumeUrl && (
-            <p className="text-xs text-green-400">
+            <p
+              className="text-[12px] flex items-center gap-1.5"
+              style={{ color: "var(--green)" }}
+            >
               ✓ Resume uploaded —{" "}
               <a
                 href={profile.resumeUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="underline hover:text-green-300"
+                className="underline"
+                style={{ color: "var(--green)" }}
               >
                 View current
               </a>
@@ -263,14 +326,17 @@ function Section({
   title,
   children,
 }: {
-  icon: React.ComponentType<{ className?: string }>;
+  icon: React.ComponentType<{ className?: string; style?: React.CSSProperties }>;
   title: string;
   children: React.ReactNode;
 }) {
   return (
-    <div className="panel p-6">
-      <h2 className="flex items-center gap-2 text-base font-bold text-white mb-5">
-        <Icon className="h-4 w-4 text-[#60A5FA]" />
+    <div className="panel p-5">
+      <h2
+        className="flex items-center gap-2 text-[15px] font-bold mb-4"
+        style={{ color: "var(--text)" }}
+      >
+        <Icon className="h-4 w-4" style={{ color: "var(--blue-light)" }} />
         {title}
       </h2>
       {children}
@@ -293,9 +359,7 @@ function Field({
 }) {
   return (
     <div>
-      <label className="label">
-        {label}
-      </label>
+      <label className="label">{label}</label>
       <input
         type={type}
         name={name}
@@ -320,14 +384,8 @@ function SelectField({
 }) {
   return (
     <div>
-      <label className="label">
-        {label}
-      </label>
-      <select
-        name={name}
-        defaultValue={defaultValue}
-        className="field cursor-pointer"
-      >
+      <label className="label">{label}</label>
+      <select name={name} defaultValue={defaultValue} className="field cursor-pointer">
         {options.map((o) => (
           <option key={o.value} value={o.value}>
             {o.label}
@@ -345,3 +403,4 @@ function SubmitButton({ label }: { label: string }) {
     </button>
   );
 }
+

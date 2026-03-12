@@ -105,6 +105,8 @@ model CandidateProfile {
   id               String            @id @default(cuid())
   userId           String            @unique
   githubUsername   String?
+  bio              String?           @db.Text
+  company          String?
   location         String?
   timezone         String?
   primaryRole      String?
@@ -117,20 +119,27 @@ model CandidateProfile {
   repoCount        Int?
   stars            Int?
   followers        Int?
+  following        Int?
   topLanguages     String[]
+  languageBreakdown Json?
   contributionData Json?
+  pinnedRepos      Json?
   resumeUrl        String?
   portfolioUrl     String?
   websiteUrl       String?
   linkedinUrl      String?
   twitterUrl       String?
+  githubBlog       String?
   availability     String?
   hourlyRate       Float?
   monthlySalary    Float?
   remotePreference RemotePreference?
   reputationScore  Float?
   topRepo          String?
+  topRepoUrl       String?
+  topRepoStars     Int?
   mergedPRs        Int?
+  githubCreatedAt  String?
   updatedAt        DateTime          @updatedAt
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)

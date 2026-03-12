@@ -56,11 +56,61 @@ export async function updateProfile(formData: FormData) {
   };
 
   try {
+    const existing = await prisma.candidateProfile.findUnique({
+      where: { userId: session.user.id },
+      select: { githubUsername: true },
+    });
+
     await prisma.candidateProfile.upsert({
       where: { userId: session.user.id },
       create: { userId: session.user.id, ...cleanData },
       update: cleanData,
     });
+
+    // Auto-sync GitHub when username is set or changed
+    const newUsername = cleanData.githubUsername;
+    if (newUsername && newUsername !== existing?.githubUsername) {
+      try {
+        const { getGitHubStats } = await import("@/lib/github");
+        const { calcReputationScore } = await import("@/lib/github");
+        const ghStats = await getGitHubStats(newUsername);
+        const profile = await prisma.candidateProfile.findUnique({
+          where: { userId: session.user.id },
+          select: { mergedPRs: true },
+        });
+        const reputationScore = calcReputationScore({
+          stars: ghStats.stars,
+          repoCount: ghStats.repoCount,
+          followers: ghStats.followers,
+          mergedPRs: profile?.mergedPRs ?? 0,
+        });
+        await prisma.candidateProfile.update({
+          where: { userId: session.user.id },
+          data: {
+            repoCount: ghStats.repoCount,
+            stars: ghStats.stars,
+            followers: ghStats.followers,
+            following: ghStats.following,
+            topLanguages: ghStats.topLanguages,
+            languageBreakdown: ghStats.languageBreakdown as object,
+            topRepo: ghStats.topRepo,
+            topRepoUrl: ghStats.topRepoUrl,
+            topRepoStars: ghStats.topRepoStars,
+            pinnedRepos: ghStats.pinnedRepos as object[],
+            reputationScore,
+            bio: ghStats.bio ?? undefined,
+            company: ghStats.company ?? undefined,
+            githubBlog: ghStats.blog ?? undefined,
+            twitterUrl: ghStats.twitterUsername
+              ? `https://twitter.com/${ghStats.twitterUsername}`
+              : undefined,
+            githubCreatedAt: ghStats.createdAt ?? undefined,
+          },
+        });
+      } catch (ghErr) {
+        console.error("[updateProfile] github sync failed:", ghErr);
+      }
+    }
   } catch (err) {
     console.error("[updateProfile] db error:", err);
     return;

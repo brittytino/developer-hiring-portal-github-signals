@@ -1,9 +1,7 @@
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { redirect } from "next/navigation";
-import { StatCard } from "@/components/dashboard/stat-card";
 import { JobCard } from "@/components/job/job-card";
-import { Badge } from "@/components/ui/badge";
 import {
   Star,
   GitBranch,
@@ -15,10 +13,16 @@ import {
   Clock,
   CheckCircle,
   XCircle,
+  MapPin,
+  Globe,
+  Twitter,
+  ExternalLink,
+  GitFork,
 } from "lucide-react";
 import { formatNumber, experienceLevelLabel, statusColor } from "@/lib/utils";
 import { cn } from "@/lib/utils";
 import type { Metadata } from "next";
+import Link from "next/link";
 
 export const metadata: Metadata = { title: "Developer Dashboard" };
 
@@ -29,6 +33,15 @@ const statusIcon: Record<string, React.ComponentType<{ className?: string }>> = 
   offer: CheckCircle,
   rejected: XCircle,
 };
+
+interface PinnedRepo {
+  name: string;
+  url: string;
+  description?: string;
+  stargazerCount: number;
+  forkCount: number;
+  primaryLanguage?: { name: string; color: string } | null;
+}
 
 export default async function DevDashboardPage() {
   const session = await auth();
@@ -49,11 +62,14 @@ export default async function DevDashboardPage() {
   if (!user) redirect("/login");
 
   const profile = user.profile;
-  const skills = Array.isArray(profile?.skills)
-    ? (profile.skills as string[])
-    : [];
+  const skills = Array.isArray(profile?.skills) ? (profile.skills as string[]) : [];
+  const pinnedRepos = Array.isArray(profile?.pinnedRepos) ? (profile.pinnedRepos as unknown as PinnedRepo[]) : [];
+  const languageBreakdown = (profile?.languageBreakdown as unknown as Record<string, number> | null) ?? {};
+  const topLangs = Object.entries(languageBreakdown)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 5);
+  const totalLangBytes = topLangs.reduce((s, [, v]) => s + v, 0);
 
-  // Fetch recent jobs
   const recentJobs = await prisma.job.findMany({
     where: { isActive: true },
     orderBy: { createdAt: "desc" },
@@ -63,137 +79,208 @@ export default async function DevDashboardPage() {
 
   const appliedJobIds = new Set(user.applications.map((a) => a.jobId));
 
+  const stats = [
+    { label: "Stars", value: profile?.stars ?? 0, icon: Star, accent: "#f59e0b" },
+    { label: "Repos", value: profile?.repoCount ?? 0, icon: GitBranch, accent: "#2563eb" },
+    { label: "Followers", value: profile?.followers ?? 0, icon: Users, accent: "#8b5cf6" },
+    { label: "Applied", value: user.applications.length, icon: Briefcase, accent: "#22c55e" },
+  ];
+
   return (
-    <div className="space-y-8">
+    <div className="space-y-6 fade-in">
       {/* Welcome header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="page-title">
-            Good morning,{" "}
-            <span className="gradient-text">
-              {user.name?.split(" ")[0] ?? "Dev"}
-            </span>{" "}
-            👋
+            Welcome back,{" "}
+            <span className="gradient-text">{user.name?.split(" ")[0] ?? "Dev"}</span>
           </h1>
-          <p className="page-sub">
-            Here&rsquo;s what&rsquo;s happening with your profile today.
-          </p>
+          <p className="page-sub">Here&rsquo;s your developer profile overview.</p>
         </div>
-        {profile?.reputationScore && (
-          <div className="glass-blue rounded-xl px-5 py-3 flex items-center gap-3">
+        {profile?.reputationScore != null && (
+          <div
+            className="flex items-center gap-3 px-5 py-3 rounded-xl"
+            style={{
+              background: "var(--blue-dim)",
+              border: "1px solid rgba(37,99,235,0.2)",
+            }}
+          >
             <div>
-              <p className="text-xs text-gray-400 font-medium">Reputation Score</p>
-              <p className="text-2xl font-bold text-white">
+              <p className="text-[11px] font-medium" style={{ color: "var(--muted-2)" }}>
+                Reputation Score
+              </p>
+              <p className="text-2xl font-bold leading-none mt-0.5" style={{ color: "var(--text)" }}>
                 {Math.round(profile.reputationScore)}
               </p>
             </div>
-            <div className="h-10 w-10 rounded-full bg-[#2563EB]/20 flex items-center justify-center">
-              <TrendingUp className="h-5 w-5 text-[#60A5FA]" />
+            <div
+              className="h-10 w-10 rounded-full flex items-center justify-center"
+              style={{ background: "rgba(37,99,235,0.15)" }}
+            >
+              <TrendingUp className="h-5 w-5" style={{ color: "var(--blue-light)" }} />
             </div>
           </div>
         )}
       </div>
 
-      {/* GitHub Stats */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard
-          label="GitHub Stars"
-          value={profile?.stars ?? 0}
-          icon={Star}
-          color="orange"
-        />
-        <StatCard
-          label="Repositories"
-          value={profile?.repoCount ?? 0}
-          icon={GitBranch}
-          color="blue"
-        />
-        <StatCard
-          label="Followers"
-          value={profile?.followers ?? 0}
-          icon={Users}
-          color="purple"
-        />
-        <StatCard
-          label="Applications"
-          value={user.applications.length}
-          icon={Briefcase}
-          color="green"
-        />
+      {/* Stat row */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        {stats.map(({ label, value, icon: Icon, accent }) => (
+          <div key={label} className="panel p-4 flex items-center gap-3">
+            <div
+              className="h-9 w-9 rounded-lg flex items-center justify-center flex-shrink-0"
+              style={{ background: `${accent}18`, border: `1px solid ${accent}28` }}
+            >
+              <Icon className="h-4 w-4" style={{ color: accent }} />
+            </div>
+            <div>
+              <p className="text-xl font-bold leading-none" style={{ color: "var(--text)" }}>
+                {formatNumber(value)}
+              </p>
+              <p className="text-[11px] mt-0.5" style={{ color: "var(--muted-2)" }}>
+                {label}
+              </p>
+            </div>
+          </div>
+        ))}
       </div>
 
-      <div className="grid lg:grid-cols-3 gap-6">
-        {/* Profile overview */}
+      <div className="grid lg:grid-cols-3 gap-5">
+        {/* Left: Profile card */}
         <div className="lg:col-span-1 space-y-4">
-          {/* Profile card */}
-          <div className="panel p-6">
-            {/* Avatar */}
-            <div className="flex items-center gap-4 mb-6">
+          <div className="panel p-5">
+            {/* Avatar + basic info */}
+            <div className="flex items-center gap-3 mb-4">
               {user.image ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
                   src={user.image}
                   alt={user.name ?? "avatar"}
-                  className="h-16 w-16 rounded-full ring-2 ring-[#2563EB]/40"
+                  className="h-14 w-14 rounded-full flex-shrink-0"
+                  style={{ boxShadow: "0 0 0 2px var(--blue), 0 0 0 4px var(--blue-dim)" }}
                 />
               ) : (
-                <div className="h-16 w-16 rounded-full bg-gradient-to-br from-[#2563EB] to-[#818CF8] flex items-center justify-center text-white font-bold text-2xl">
+                <div
+                  className="h-14 w-14 rounded-full flex items-center justify-center text-white font-bold text-xl flex-shrink-0"
+                  style={{ background: "linear-gradient(135deg, var(--blue) 0%, #818cf8 100%)" }}
+                >
                   {user.name?.[0]?.toUpperCase() ?? "?"}
                 </div>
               )}
-              <div>
-                <h2 className="text-lg font-bold text-white">{user.name}</h2>
-                <p className="text-sm text-gray-400">
+              <div className="min-w-0">
+                <h2 className="text-[15px] font-bold truncate" style={{ color: "var(--text)" }}>
+                  {user.name}
+                </h2>
+                <p className="text-[13px] truncate" style={{ color: "var(--muted-2)" }}>
                   {profile?.primaryRole ?? "Developer"}
                 </p>
                 {profile?.experienceLevel && (
-                  <Badge variant="secondary" className="mt-1">
+                  <span
+                    className="inline-block mt-1 text-[10px] font-semibold px-2 py-0.5 rounded"
+                    style={{
+                      background: "var(--blue-dim)",
+                      color: "var(--blue-light)",
+                      border: "1px solid rgba(37,99,235,0.2)",
+                    }}
+                  >
                     {experienceLevelLabel(profile.experienceLevel)}
-                  </Badge>
+                  </span>
                 )}
               </div>
             </div>
 
-            {/* GitHub username */}
-            {profile?.githubUsername && (
-              <a
-                href={`https://github.com/${profile.githubUsername}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center gap-2 text-sm text-gray-400 hover:text-[#60A5FA] transition-colors mb-4"
-              >
-                <Code2 className="h-4 w-4" />
-                @{profile.githubUsername}
-              </a>
+            {/* Bio */}
+            {profile?.bio && (
+              <p className="text-[13px] mb-4 leading-relaxed" style={{ color: "var(--text-2)" }}>
+                {profile.bio}
+              </p>
             )}
 
-            {/* Top languages */}
-            {profile?.topLanguages && profile.topLanguages.length > 0 && (
+            {/* Meta links */}
+            <div className="space-y-1.5 mb-4">
+              {profile?.location && (
+                <div className="flex items-center gap-2">
+                  <MapPin className="h-3.5 w-3.5 flex-shrink-0" style={{ color: "var(--muted-2)" }} />
+                  <span className="text-[13px]" style={{ color: "var(--muted-2)" }}>
+                    {profile.location}
+                  </span>
+                </div>
+              )}
+              {profile?.githubUsername && (
+                <a
+                  href={`https://github.com/${profile.githubUsername}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center gap-2 transition-colors"
+                  style={{ color: "var(--muted-2)" }}
+                >
+                  <Code2 className="h-3.5 w-3.5 flex-shrink-0" />
+                  <span className="text-[13px] hover:underline">@{profile.githubUsername}</span>
+                </a>
+              )}
+              {(profile?.websiteUrl || profile?.githubBlog) && (
+                <a
+                  href={profile.websiteUrl ?? profile.githubBlog ?? "#"}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center gap-2 transition-colors"
+                  style={{ color: "var(--muted-2)" }}
+                >
+                  <Globe className="h-3.5 w-3.5 flex-shrink-0" />
+                  <span className="text-[13px] truncate hover:underline">
+                    {(profile.websiteUrl ?? profile.githubBlog ?? "").replace(/^https?:\/\//, "")}
+                  </span>
+                </a>
+              )}
+              {profile?.twitterUrl && (
+                <a
+                  href={profile.twitterUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center gap-2 transition-colors"
+                  style={{ color: "var(--muted-2)" }}
+                >
+                  <Twitter className="h-3.5 w-3.5 flex-shrink-0" />
+                  <span className="text-[13px] hover:underline">
+                    {profile.twitterUrl.split("/").pop()}
+                  </span>
+                </a>
+              )}
+            </div>
+
+            {/* Divider */}
+            <hr className="divider mb-4" />
+
+            {/* Language breakdown */}
+            {topLangs.length > 0 && (
               <div className="mb-4">
-                <p className="text-xs font-medium text-gray-500 uppercase tracking-wider mb-2">
-                  Top Languages
-                </p>
-                <div className="flex flex-wrap gap-1.5">
-                  {profile.topLanguages.map((lang) => (
-                    <Badge key={lang} variant="secondary">
-                      {lang}
-                    </Badge>
-                  ))}
+                <p className="section-title">Languages</p>
+                <div className="space-y-2">
+                  {topLangs.map(([lang, bytes]) => {
+                    const pct = totalLangBytes > 0 ? Math.round((bytes / totalLangBytes) * 100) : 0;
+                    return (
+                      <div key={lang}>
+                        <div className="flex justify-between mb-1">
+                          <span className="text-[12px]" style={{ color: "var(--text-2)" }}>{lang}</span>
+                          <span className="text-[11px]" style={{ color: "var(--muted-2)" }}>{pct}%</span>
+                        </div>
+                        <div className="progress-bar">
+                          <div className="progress-fill" style={{ width: `${pct}%` }} />
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
             )}
 
             {/* Skills */}
             {skills.length > 0 && (
-              <div>
-                <p className="text-xs font-medium text-gray-500 uppercase tracking-wider mb-2">
-                  Skills
-                </p>
+              <div className="mb-4">
+                <p className="section-title">Skills</p>
                 <div className="flex flex-wrap gap-1.5">
-                  {skills.slice(0, 8).map((s) => (
-                    <Badge key={s} variant="default">
-                      {s}
-                    </Badge>
+                  {skills.slice(0, 10).map((s) => (
+                    <span key={s} className="stat-chip">{s}</span>
                   ))}
                 </div>
               </div>
@@ -201,76 +288,112 @@ export default async function DevDashboardPage() {
 
             {/* Top repo */}
             {profile?.topRepo && (
-              <div className="mt-4 pt-4 border-t border-white/[0.06]">
-                <p className="text-xs font-medium text-gray-500 uppercase tracking-wider mb-2">
-                  Top Repository
-                </p>
-                <div className="flex items-center gap-2 rounded-lg bg-white/[0.03] px-3 py-2">
-                  <GitBranch className="h-4 w-4 text-[#60A5FA]" />
-                  <span className="font-mono text-sm text-white truncate">
-                    {profile.topRepo}
+              <a
+                href={profile.topRepoUrl ?? `https://github.com/${profile.githubUsername}/${profile.topRepo}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center gap-2 rounded-lg px-3 py-2.5 mt-1 transition-colors"
+                style={{
+                  background: "var(--surface-2)",
+                  border: "1px solid var(--border)",
+                }}
+              >
+                <GitBranch className="h-4 w-4 flex-shrink-0" style={{ color: "var(--blue-light)" }} />
+                <span className="font-mono text-[13px] flex-1 truncate" style={{ color: "var(--text)" }}>
+                  {profile.topRepo}
+                </span>
+                {profile.topRepoStars != null && (
+                  <span className="flex items-center gap-1 text-[11px]" style={{ color: "var(--muted-2)" }}>
+                    <Star className="h-3 w-3" />
+                    {formatNumber(profile.topRepoStars)}
                   </span>
-                </div>
-              </div>
+                )}
+              </a>
             )}
+
+            {/* Edit profile link */}
+            <Link
+              href="/profile"
+              className="btn btn-ghost w-full mt-4 btn-sm"
+              style={{ justifyContent: "center" }}
+            >
+              Edit Profile
+            </Link>
           </div>
 
-          {/* Contribution graph placeholder */}
-          <div className="panel p-6">
-            <p className="text-xs font-medium text-gray-500 uppercase tracking-wider mb-3">
-              Contribution Activity
-            </p>
-            <ContributionGraph username={profile?.githubUsername} />
-          </div>
+          {/* Contribution graph */}
+          {profile?.githubUsername && (
+            <div className="panel p-4">
+              <p className="section-title">Contribution Activity</p>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={`https://ghchart.rshah.org/2563EB/${profile.githubUsername}`}
+                alt={`${profile.githubUsername}'s contributions`}
+                className="w-full rounded"
+                style={{ opacity: 0.85 }}
+              />
+            </div>
+          )}
         </div>
 
-        {/* Right column */}
-        <div className="lg:col-span-2 space-y-6">
+        {/* Right: Applications + Pinned repos + Jobs */}
+        <div className="lg:col-span-2 space-y-5">
           {/* Applications */}
-          <div className="panel p-6">
+          <div className="panel p-5">
             <div className="flex items-center justify-between mb-4">
-              <h2 className="text-base font-bold text-white">
+              <h2 className="text-[15px] font-bold" style={{ color: "var(--text)" }}>
                 Recent Applications
               </h2>
-              <a
+              <Link
                 href="/applications"
-                className="text-xs text-[#60A5FA] hover:text-[#2563EB] transition-colors"
+                className="text-[12px] transition-colors"
+                style={{ color: "var(--blue-light)" }}
               >
                 View all →
-              </a>
+              </Link>
             </div>
 
             {user.applications.length === 0 ? (
               <div className="text-center py-8">
-                <Briefcase className="h-10 w-10 text-gray-700 mx-auto mb-3" />
-                <p className="text-gray-500 text-sm">No applications yet.</p>
-                <a
+                <Briefcase className="h-10 w-10 mx-auto mb-3" style={{ color: "var(--border-2)" }} />
+                <p className="text-[13px]" style={{ color: "var(--muted-2)" }}>
+                  No applications yet.
+                </p>
+                <Link
                   href="/jobs"
-                  className="mt-2 inline-block text-sm text-[#60A5FA] hover:underline"
+                  className="mt-2 inline-block text-[13px]"
+                  style={{ color: "var(--blue-light)" }}
                 >
-                  Browse jobs →
-                </a>
+                  Browse open jobs →
+                </Link>
               </div>
             ) : (
-              <div className="space-y-3">
+              <div className="space-y-2">
                 {user.applications.map((app) => {
                   const Icon = statusIcon[app.status] ?? Clock;
                   return (
                     <div
                       key={app.id}
-                      className="flex items-center gap-3 rounded-lg bg-white/[0.02] border border-white/[0.04] px-4 py-3"
+                      className="flex items-center gap-3 rounded-lg px-3 py-2.5"
+                      style={{
+                        background: "var(--surface-2)",
+                        border: "1px solid var(--border)",
+                      }}
                     >
                       <div className="flex-1 min-w-0">
-                        <p className="text-sm font-medium text-white truncate">
+                        <p
+                          className="text-[13px] font-medium truncate"
+                          style={{ color: "var(--text)" }}
+                        >
                           {app.job.title}
                         </p>
-                        <p className="text-xs text-gray-500">
+                        <p className="text-[11px]" style={{ color: "var(--muted-2)" }}>
                           {app.job.company}
                         </p>
                       </div>
                       <span
                         className={cn(
-                          "inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium capitalize",
+                          "inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-medium capitalize",
                           statusColor(app.status)
                         )}
                       >
@@ -284,20 +407,95 @@ export default async function DevDashboardPage() {
             )}
           </div>
 
-          {/* Recent Jobs */}
+          {/* Pinned repos */}
+          {pinnedRepos.length > 0 && (
+            <div className="panel p-5">
+              <div className="flex items-center justify-between mb-4">
+                <h2 className="text-[15px] font-bold" style={{ color: "var(--text)" }}>
+                  Pinned Repositories
+                </h2>
+                {profile?.githubUsername && (
+                  <a
+                    href={`https://github.com/${profile.githubUsername}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-[12px] flex items-center gap-1 transition-colors"
+                    style={{ color: "var(--muted-2)" }}
+                  >
+                    <ExternalLink className="h-3 w-3" />
+                    GitHub
+                  </a>
+                )}
+              </div>
+              <div className="grid sm:grid-cols-2 gap-3">
+                {pinnedRepos.slice(0, 6).map((repo) => (
+                  <a
+                    key={repo.name}
+                    href={repo.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="block rounded-lg p-3 card-hover"
+                    style={{
+                      background: "var(--surface-2)",
+                      border: "1px solid var(--border)",
+                    }}
+                  >
+                    <div className="flex items-start justify-between gap-2 mb-1.5">
+                      <span className="text-[13px] font-semibold truncate" style={{ color: "var(--text)" }}>
+                        {repo.name}
+                      </span>
+                      {repo.primaryLanguage && (
+                        <span
+                          className="h-2.5 w-2.5 rounded-full flex-shrink-0 mt-0.5"
+                          style={{ background: repo.primaryLanguage.color ?? "var(--muted)" }}
+                          title={repo.primaryLanguage.name}
+                        />
+                      )}
+                    </div>
+                    {repo.description && (
+                      <p
+                        className="text-[11px] mb-2 line-clamp-2"
+                        style={{ color: "var(--muted-2)" }}
+                      >
+                        {repo.description}
+                      </p>
+                    )}
+                    <div className="flex items-center gap-3">
+                      {repo.primaryLanguage && (
+                        <span className="text-[11px]" style={{ color: "var(--muted-2)" }}>
+                          {repo.primaryLanguage.name}
+                        </span>
+                      )}
+                      <span className="flex items-center gap-1 text-[11px]" style={{ color: "var(--muted-2)" }}>
+                        <Star className="h-3 w-3" />
+                        {formatNumber(repo.stargazerCount)}
+                      </span>
+                      <span className="flex items-center gap-1 text-[11px]" style={{ color: "var(--muted-2)" }}>
+                        <GitFork className="h-3 w-3" />
+                        {formatNumber(repo.forkCount)}
+                      </span>
+                    </div>
+                  </a>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Recommended jobs */}
           <div>
             <div className="flex items-center justify-between mb-4">
-              <h2 className="text-base font-bold text-white">
+              <h2 className="text-[15px] font-bold" style={{ color: "var(--text)" }}>
                 Recommended Jobs
               </h2>
-              <a
+              <Link
                 href="/jobs"
-                className="text-xs text-[#60A5FA] hover:text-[#2563EB] transition-colors"
+                className="text-[12px] transition-colors"
+                style={{ color: "var(--blue-light)" }}
               >
                 Browse all →
-              </a>
+              </Link>
             </div>
-            <div className="grid sm:grid-cols-2 gap-4">
+            <div className="grid sm:grid-cols-2 gap-3">
               {recentJobs.map((job) => (
                 <JobCard
                   key={job.id}
@@ -309,29 +507,6 @@ export default async function DevDashboardPage() {
           </div>
         </div>
       </div>
-    </div>
-  );
-}
-
-function ContributionGraph({ username }: { username?: string | null }) {
-  if (!username) {
-    return (
-      <div className="text-center text-xs text-gray-600 py-4">
-        Connect GitHub to see contribution graph
-      </div>
-    );
-  }
-
-  // Render GitHub contribution graph via img
-  return (
-    <div className="overflow-hidden rounded-lg">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src={`https://ghchart.rshah.org/2563EB/${username}`}
-        alt={`${username}'s GitHub contributions`}
-        className="w-full opacity-90"
-        style={{ filter: "brightness(0.9) contrast(1.1)" }}
-      />
     </div>
   );
 }

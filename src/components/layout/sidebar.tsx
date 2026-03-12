@@ -13,9 +13,12 @@ import {
   ShieldCheck,
   Users,
   FileText,
+  Sun,
+  Moon,
 } from "lucide-react";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { signOut } from "next-auth/react";
+import { useTheme } from "next-themes";
 
 const devLinks = [
   { href: "/dev", label: "Dashboard", icon: LayoutDashboard },
@@ -83,6 +86,10 @@ export function Sidebar({ role, user }: SidebarProps) {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [logoutOpen, setLogoutOpen] = useState(false);
+  const { theme, setTheme } = useTheme();
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => setMounted(true), []);
 
   const links =
     role === "admin" ? adminLinks :
@@ -114,12 +121,28 @@ export function Sidebar({ role, user }: SidebarProps) {
         >
           crew
         </span>
-        <span
-          className="text-[10px] font-semibold uppercase tracking-widest px-1.5 py-0.5 rounded"
-          style={roleBadgeStyle}
-        >
-          {roleLabel}
-        </span>
+        <div className="flex items-center gap-1.5">
+          {mounted && (
+            <button
+              onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+              className="p-1.5 rounded-md transition-colors"
+              style={{ color: "var(--muted-2)" }}
+              title={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+            >
+              {theme === "dark" ? (
+                <Sun className="h-3.5 w-3.5" />
+              ) : (
+                <Moon className="h-3.5 w-3.5" />
+              )}
+            </button>
+          )}
+          <span
+            className="text-[10px] font-semibold uppercase tracking-widest px-1.5 py-0.5 rounded"
+            style={roleBadgeStyle}
+          >
+            {roleLabel}
+          </span>
+        </div>
       </div>
 
       {/* Nav links */}

@@ -63,9 +63,21 @@ export async function refreshGitHubStats() {
         repoCount: ghStats.repoCount,
         stars: ghStats.stars,
         followers: ghStats.followers,
+        following: ghStats.following,
         topLanguages: ghStats.topLanguages,
+        languageBreakdown: ghStats.languageBreakdown as object,
         topRepo: ghStats.topRepo,
+        topRepoUrl: ghStats.topRepoUrl,
+        topRepoStars: ghStats.topRepoStars,
+        pinnedRepos: ghStats.pinnedRepos as object[],
         reputationScore,
+        bio: ghStats.bio ?? undefined,
+        company: ghStats.company ?? undefined,
+        githubBlog: ghStats.blog ?? undefined,
+        twitterUrl: ghStats.twitterUsername
+          ? `https://twitter.com/${ghStats.twitterUsername}`
+          : undefined,
+        githubCreatedAt: ghStats.createdAt ?? undefined,
       },
     });
 
