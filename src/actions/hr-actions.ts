@@ -17,8 +17,8 @@ const jobSchema = z.object({
   salaryMax: z.coerce.number().min(0).optional(),
   difficulty: z.enum(["entry", "mid", "senior", "staff"]),
   workType: z.enum(["full_time", "contract", "freelance", "open_source"]),
-  remotePreference: z.enum(["remote", "hybrid", "onsite"]).optional(),
-  experienceLevel: z.enum(["junior", "mid", "senior", "staff", "principal"]).optional(),
+  remotePreference: z.enum(["remote", "hybrid", "onsite"]).optional().or(z.literal("").transform(() => undefined)),
+  experienceLevel: z.enum(["junior", "mid", "senior", "staff", "principal"]).optional().or(z.literal("").transform(() => undefined)),
   skills: z.string().transform((v) => {
     try { return JSON.parse(v) as string[]; } catch { return v.split(",").map((s) => s.trim()).filter(Boolean); }
   }),
@@ -40,7 +40,7 @@ export async function createJob(formData: FormData) {
     return { error: parsed.error.issues[0]?.message ?? "Validation failed" };
   }
 
-  const { skills, requirements, difficulty, workType, salaryMin, salaryMax, remotePreference, ...rest } = parsed.data;
+  const { skills, requirements, difficulty, workType, salaryMin, salaryMax, remotePreference, experienceLevel, ...rest } = parsed.data;
   const slug = generateJobSlug(parsed.data.title);
 
   // Build salary string from min/max if provided
