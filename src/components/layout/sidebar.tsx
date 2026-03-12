@@ -165,15 +165,16 @@ export function Sidebar({ role, user }: SidebarProps) {
       {/* Mobile sidebar */}
       <aside
         className={cn(
-          "fixed inset-y-0 left-0 z-40 w-64 flex flex-col bg-[#0B0F1A] border-r border-white/[0.06] transition-transform duration-300 lg:hidden",
+          "fixed inset-y-0 left-0 z-40 w-64 flex flex-col border-r transition-transform duration-300 lg:hidden",
           mobileOpen ? "translate-x-0" : "-translate-x-full"
         )}
+        style={{ background: 'var(--surface)', borderColor: 'var(--border)' }}
       >
         {navContent}
       </aside>
 
       {/* Desktop sidebar */}
-      <aside className="hidden lg:flex fixed inset-y-0 left-0 w-64 flex-col bg-[#0B0F1A] border-r border-white/[0.06]">
+      <aside className="hidden lg:flex fixed inset-y-0 left-0 w-64 flex-col border-r" style={{ background: 'var(--surface)', borderColor: 'var(--border)' }}>
         {navContent}
       </aside>
     </>

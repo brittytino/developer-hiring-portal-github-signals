@@ -47,15 +47,14 @@ export default async function ApplicationsPage() {
   };
 
   return (
-    <div className="max-w-5xl mx-auto space-y-8">
+    <div className="space-y-8">
       {/* Header */}
       <div>
-        <h1 className="text-3xl font-bold text-white">
+        <h1 className="page-title">
           My <span className="gradient-text">Applications</span>
         </h1>
-        <p className="mt-1 text-gray-400 text-sm">
-          {applications.length} application{applications.length !== 1 ? "s" : ""}{" "}
-          across all stages.
+        <p className="page-sub">
+          {applications.length} application{applications.length !== 1 ? "s" : ""} across all stages.
         </p>
       </div>
 
@@ -74,7 +73,7 @@ export default async function ApplicationsPage() {
           return (
             <div
               key={key}
-              className="rounded-xl bg-[#111827] border border-white/[0.06] px-4 py-3 text-center"
+              className="panel px-4 py-3 text-center"
             >
               <p
                 className={`text-2xl font-bold text-${color}-400`}
@@ -89,14 +88,11 @@ export default async function ApplicationsPage() {
 
       {/* Applications list */}
       {applications.length === 0 ? (
-        <div className="text-center py-24 rounded-xl bg-[#111827] border border-white/[0.06]">
+        <div className="text-center py-24 panel">
           <Briefcase className="h-14 w-14 text-gray-700 mx-auto mb-4" />
           <h3 className="text-xl font-bold text-gray-400">No applications yet</h3>
           <p className="text-gray-600 mt-1">Browse jobs and apply to get started.</p>
-          <a
-            href="/jobs"
-            className="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#2563EB] text-white text-sm font-medium hover:bg-[#1d4ed8] transition-colors"
-          >
+          <a href="/jobs" className="mt-4 btn btn-primary">
             Browse Jobs →
           </a>
         </div>
@@ -107,7 +103,7 @@ export default async function ApplicationsPage() {
             return (
               <div
                 key={app.id}
-                className="group rounded-xl bg-[#111827] border border-white/[0.06] px-5 py-4 flex flex-col sm:flex-row sm:items-center gap-4 hover:border-[#2563EB]/30 transition-all"
+                className="group panel px-5 py-4 flex flex-col sm:flex-row sm:items-center gap-4 hover:border-[#2563EB]/30 transition-all"
               >
                 <div className="flex-1 min-w-0">
                   <div className="flex items-start gap-3">

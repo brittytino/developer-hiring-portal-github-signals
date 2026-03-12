@@ -24,11 +24,11 @@ export default async function AdminUsersPage() {
   };
 
   return (
-    <div className="max-w-5xl mx-auto space-y-8">
+    <div className="space-y-8">
       {/* Header */}
       <div>
-        <h1 className="text-2xl font-bold text-white tracking-tight">User Management</h1>
-        <p className="text-sm text-gray-500 mt-1">
+        <h1 className="page-title">User Management</h1>
+        <p className="page-sub">
           Promote GitHub users to HR or Admin. Changes take effect on next sign-in.
         </p>
       </div>
@@ -41,12 +41,9 @@ export default async function AdminUsersPage() {
           { label: "HR", value: counts.hr, color: "text-purple-400" },
           { label: "Admins", value: counts.admins, color: "text-amber-400" },
         ].map(({ label, value, color }) => (
-          <div
-            key={label}
-            className="rounded-xl bg-[#0F1623] border border-white/[0.06] px-5 py-4"
-          >
+          <div key={label} className="panel px-5 py-4">
             <p className={`text-2xl font-bold ${color}`}>{value}</p>
-            <p className="text-xs text-gray-500 mt-0.5">{label}</p>
+            <p className="text-xs mt-0.5" style={{ color: 'var(--muted)' }}>{label}</p>
           </div>
         ))}
       </div>
@@ -63,8 +60,8 @@ export default async function AdminUsersPage() {
       </div>
 
       {/* User table */}
-      <div className="rounded-2xl border border-white/[0.06] overflow-hidden">
-        <div className="px-5 py-4 border-b border-white/[0.06] bg-[#0F1623]">
+      <div className="panel overflow-hidden">
+        <div className="px-5 py-4 border-b" style={{ borderColor: 'var(--border)', background: 'var(--surface-2)' }}>
           <p className="text-sm font-medium text-white">
             {users.length} users
           </p>

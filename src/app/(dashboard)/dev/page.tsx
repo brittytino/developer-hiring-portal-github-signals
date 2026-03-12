@@ -64,18 +64,18 @@ export default async function DevDashboardPage() {
   const appliedJobIds = new Set(user.applications.map((a) => a.jobId));
 
   return (
-    <div className="max-w-7xl mx-auto space-y-8">
+    <div className="space-y-8">
       {/* Welcome header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold text-white">
+          <h1 className="page-title">
             Good morning,{" "}
             <span className="gradient-text">
               {user.name?.split(" ")[0] ?? "Dev"}
             </span>{" "}
             👋
           </h1>
-          <p className="mt-1 text-gray-400 text-sm">
+          <p className="page-sub">
             Here&rsquo;s what&rsquo;s happening with your profile today.
           </p>
         </div>
@@ -126,7 +126,7 @@ export default async function DevDashboardPage() {
         {/* Profile overview */}
         <div className="lg:col-span-1 space-y-4">
           {/* Profile card */}
-          <div className="rounded-xl bg-[#111827] border border-white/[0.06] p-6">
+          <div className="panel p-6">
             {/* Avatar */}
             <div className="flex items-center gap-4 mb-6">
               {user.image ? (
@@ -216,7 +216,7 @@ export default async function DevDashboardPage() {
           </div>
 
           {/* Contribution graph placeholder */}
-          <div className="rounded-xl bg-[#111827] border border-white/[0.06] p-6">
+          <div className="panel p-6">
             <p className="text-xs font-medium text-gray-500 uppercase tracking-wider mb-3">
               Contribution Activity
             </p>
@@ -227,7 +227,7 @@ export default async function DevDashboardPage() {
         {/* Right column */}
         <div className="lg:col-span-2 space-y-6">
           {/* Applications */}
-          <div className="rounded-xl bg-[#111827] border border-white/[0.06] p-6">
+          <div className="panel p-6">
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-base font-bold text-white">
                 Recent Applications

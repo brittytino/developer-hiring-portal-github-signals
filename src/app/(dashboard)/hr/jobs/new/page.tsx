@@ -64,12 +64,10 @@ export default function NewJobPage() {
   }
 
   return (
-    <div className="max-w-3xl mx-auto space-y-8">
+    <div className="space-y-8">
       <div>
-        <h1 className="text-3xl font-bold text-white">
-          Post a <span className="gradient-text">Job</span>
-        </h1>
-        <p className="mt-1 text-gray-400 text-sm">
+        <h1 className="page-title">Post a Job</h1>
+        <p className="page-sub">
           Fill in the details below. GitHub signals will be visible to all candidates.
         </p>
       </div>
@@ -236,7 +234,7 @@ export default function NewJobPage() {
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="rounded-xl bg-[#111827] border border-white/[0.06] p-5 space-y-4">
+    <div className="panel p-5 space-y-4">
       <h3 className="text-sm font-semibold text-gray-300 uppercase tracking-wider">{title}</h3>
       {children}
     </div>
@@ -255,5 +253,4 @@ function Field({ label, required, children }: { label: string; required?: boolea
   );
 }
 
-const inputCls =
-  "w-full rounded-lg bg-[#0B0F1A] border border-white/[0.08] px-3 py-2.5 text-sm text-white placeholder-gray-600 focus:outline-none focus:border-[#2563EB]/50 focus:ring-1 focus:ring-[#2563EB]/30 transition-colors";
+const inputCls = "field";

@@ -9,7 +9,7 @@ export function Card({ className, glass, glow, children, ...props }: CardProps) 
   return (
     <div
       className={cn(
-        "rounded-xl border border-white/[0.06] bg-[#111827] p-6",
+        "panel p-6",
         glass && "glass",
         glow && "glow-blue",
         "card-hover",

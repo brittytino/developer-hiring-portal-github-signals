@@ -52,9 +52,7 @@ export function StatCard({
   return (
     <div
       className={cn(
-        "relative overflow-hidden rounded-xl bg-[#111827] border p-6 transition-all duration-200 hover:shadow-lg",
-        c.border,
-        c.glow,
+        "panel panel-hover relative overflow-hidden p-5",
         className
       )}
     >
@@ -68,7 +66,7 @@ export function StatCard({
 
       <div className="relative flex items-start justify-between">
         <div>
-          <p className="text-sm font-medium text-gray-400">{label}</p>
+          <p className="text-xs font-medium" style={{ color: 'var(--muted-2)' }}>{label}</p>
           <p className="mt-2 text-3xl font-bold text-white">{displayValue}</p>
           {trend !== undefined && (
             <p

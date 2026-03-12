@@ -92,7 +92,7 @@ export default async function JobDetailPage({
       </a>
 
       {/* Hero card */}
-      <div className="rounded-2xl bg-[#111827] border border-white/[0.06] p-8 relative overflow-hidden">
+      <div className="panel p-8 relative overflow-hidden">
         <div className="absolute -top-20 -right-20 h-64 w-64 rounded-full bg-[#2563EB]/5 blur-3xl pointer-events-none" />
 
         <div className="relative">

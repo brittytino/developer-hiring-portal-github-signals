@@ -94,15 +94,14 @@ export default async function JobsPage({
   const allSkills = [...new Set(jobs.flatMap((j) => j.skills))].slice(0, 20);
 
   return (
-    <div className="max-w-7xl mx-auto space-y-8">
+    <div className="space-y-8">
       {/* Header */}
       <div>
-        <h1 className="text-3xl font-bold text-white">
+        <h1 className="page-title">
           Jobs <span className="gradient-text">Feed</span>
         </h1>
-        <p className="mt-1 text-gray-400 text-sm">
-          {jobs.length} open position{jobs.length !== 1 ? "s" : ""} — code-first
-          companies only.
+        <p className="page-sub">
+          {jobs.length} open position{jobs.length !== 1 ? "s" : ""} — code-first companies only.
         </p>
       </div>
 
@@ -116,7 +115,7 @@ export default async function JobsPage({
             defaultValue={params.q}
             type="text"
             placeholder="Search jobs, companies, technologies..."
-            className="w-full h-12 pl-11 pr-4 rounded-xl bg-[#111827] border border-white/[0.08] text-white placeholder-gray-500 text-sm focus:outline-none focus:border-[#2563EB]/60 focus:ring-2 focus:ring-[#2563EB]/20 transition-all"
+            className="field pl-11 h-11"
           />
         </div>
 
@@ -131,7 +130,7 @@ export default async function JobsPage({
           <select
             name="diff"
             defaultValue={params.diff ?? "all"}
-            className="h-9 px-3 rounded-lg bg-[#111827] border border-white/[0.08] text-sm text-gray-300 focus:outline-none focus:border-[#2563EB]/60 cursor-pointer"
+            className="field h-9 w-auto cursor-pointer"
           >
             <option value="all">All levels</option>
             {difficulties.map((d) => (
@@ -145,7 +144,7 @@ export default async function JobsPage({
           <select
             name="type"
             defaultValue={params.type ?? "all"}
-            className="h-9 px-3 rounded-lg bg-[#111827] border border-white/[0.08] text-sm text-gray-300 focus:outline-none focus:border-[#2563EB]/60 cursor-pointer"
+            className="field h-9 w-auto cursor-pointer"
           >
             <option value="all">All types</option>
             {workTypes.map((t) => (
@@ -156,7 +155,7 @@ export default async function JobsPage({
           </select>
 
           {/* Remote toggle */}
-          <label className="flex items-center gap-2 h-9 px-3 rounded-lg bg-[#111827] border border-white/[0.08] cursor-pointer text-sm text-gray-300 hover:border-[#2563EB]/40 transition-colors">
+          <label className="field flex items-center gap-2 h-9 w-auto cursor-pointer">
             <input
               type="checkbox"
               name="remote"
@@ -167,18 +166,12 @@ export default async function JobsPage({
             Remote only
           </label>
 
-          <button
-            type="submit"
-            className="h-9 px-4 rounded-lg bg-[#2563EB] text-white text-sm font-medium hover:bg-[#1d4ed8] transition-colors"
-          >
+          <button type="submit" className="btn btn-primary">
             Search
           </button>
 
           {(params.q || params.skill || params.type || params.diff || params.remote) && (
-            <a
-              href="/jobs"
-              className="h-9 px-3 rounded-lg border border-white/[0.08] text-sm text-gray-400 hover:text-white flex items-center"
-            >
+            <a href="/jobs" className="btn btn-ghost">
               Clear
             </a>
           )}

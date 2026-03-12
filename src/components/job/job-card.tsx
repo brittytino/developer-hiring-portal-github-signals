@@ -42,7 +42,7 @@ function timeAgo(date: Date): string {
 export function JobCard({ job, applied, applicationStatus }: JobCardProps) {
   return (
     <Link href={`/jobs/${job.slug}`} className="block group">
-      <div className="relative rounded-xl bg-[#111827] border border-white/[0.06] p-6 transition-all duration-200 hover:border-[#2563EB]/40 hover:shadow-lg hover:shadow-blue-900/10 hover:-translate-y-0.5">
+      <div className="panel panel-hover relative p-5">
         {/* Glow on hover */}
         <div className="absolute inset-0 rounded-xl opacity-0 group-hover:opacity-100 transition-opacity duration-300 bg-gradient-to-br from-[#2563EB]/5 to-transparent pointer-events-none" />
 

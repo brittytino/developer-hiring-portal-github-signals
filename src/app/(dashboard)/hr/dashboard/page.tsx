@@ -125,21 +125,14 @@ export default async function HRDashboardPage({
   ];
 
   return (
-    <div className="max-w-7xl mx-auto space-y-8">
+    <div className="space-y-8">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold text-white">
-            HR <span className="gradient-text">Dashboard</span>
-          </h1>
-          <p className="mt-1 text-gray-400 text-sm">
-            Code-first candidate signals — no resume required.
-          </p>
+          <h1 className="page-title">HR Dashboard</h1>
+          <p className="page-sub">Code-first candidate signals — no resume required.</p>
         </div>
-        <a
-          href="/hr/jobs/new"
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#2563EB] text-white text-sm font-medium hover:bg-[#1d4ed8] transition-colors"
-        >
+        <a href="/hr/jobs/new" className="btn btn-primary">
           Post a Job
         </a>
       </div>
@@ -165,23 +158,15 @@ export default async function HRDashboardPage({
                   defaultValue={params.q}
                   type="text"
                   placeholder="Search candidates..."
-                  className="w-full h-10 pl-10 pr-4 rounded-lg bg-[#111827] border border-white/[0.08] text-white placeholder-gray-500 text-sm focus:outline-none focus:border-[#2563EB]/60 transition-all"
+                  className="field pl-10"
                 />
               </div>
-              <button
-                type="submit"
-                className="h-10 px-4 rounded-lg bg-[#2563EB] text-white text-sm font-medium hover:bg-[#1d4ed8] transition-colors flex items-center gap-1.5"
-              >
+              <button type="submit" className="btn btn-primary">
                 <Filter className="h-4 w-4" />
                 Filter
               </button>
               {Object.values(params).some(Boolean) && (
-                <a
-                  href="/hr/dashboard"
-                  className="h-10 px-3 rounded-lg border border-white/[0.08] text-sm text-gray-400 hover:text-white flex items-center"
-                >
-                  Clear
-                </a>
+                <a href="/hr/dashboard" className="btn btn-ghost">Clear</a>
               )}
             </div>
 
@@ -190,7 +175,7 @@ export default async function HRDashboardPage({
               <select
                 name="lang"
                 defaultValue={params.lang ?? ""}
-                className="h-9 px-3 rounded-lg bg-[#111827] border border-white/[0.08] text-sm text-gray-300 focus:outline-none focus:border-[#2563EB]/60 cursor-pointer"
+                className="field h-9 w-auto cursor-pointer"
               >
                 <option value="">All languages</option>
                 {languages.map((l) => (
@@ -202,7 +187,7 @@ export default async function HRDashboardPage({
               <select
                 name="exp"
                 defaultValue={params.exp ?? ""}
-                className="h-9 px-3 rounded-lg bg-[#111827] border border-white/[0.08] text-sm text-gray-300 focus:outline-none focus:border-[#2563EB]/60 cursor-pointer"
+                className="field h-9 w-auto cursor-pointer"
               >
                 <option value="">All levels</option>
                 {experienceLevels.map((e) => (
@@ -214,7 +199,7 @@ export default async function HRDashboardPage({
               <select
                 name="stars"
                 defaultValue={params.stars ?? ""}
-                className="h-9 px-3 rounded-lg bg-[#111827] border border-white/[0.08] text-sm text-gray-300 focus:outline-none focus:border-[#2563EB]/60 cursor-pointer"
+                className="field h-9 w-auto cursor-pointer"
               >
                 <option value="">Any stars</option>
                 <option value="10">10+ stars</option>
@@ -232,7 +217,7 @@ export default async function HRDashboardPage({
           </div>
 
           {candidates.length === 0 ? (
-            <div className="text-center py-16 rounded-xl bg-[#111827] border border-white/[0.06]">
+            <div className="text-center py-16 panel">
               <Users className="h-10 w-10 text-gray-700 mx-auto mb-3" />
               <p className="text-gray-400">No candidates match your filters.</p>
             </div>
@@ -252,7 +237,7 @@ export default async function HRDashboardPage({
         {/* Right sidebar */}
         <div className="space-y-4">
           {/* Pipeline */}
-          <div className="rounded-xl bg-[#111827] border border-white/[0.06] p-5">
+          <div className="panel p-5">
             <h3 className="text-sm font-bold text-white mb-4 flex items-center gap-2">
               <TrendingUp className="h-4 w-4 text-[#60A5FA]" />
               Application Pipeline
@@ -276,7 +261,7 @@ export default async function HRDashboardPage({
           </div>
 
           {/* Recent applications */}
-          <div className="rounded-xl bg-[#111827] border border-white/[0.06] p-5">
+          <div className="panel p-5">
             <h3 className="text-sm font-bold text-white mb-4 flex items-center gap-2">
               <Clock className="h-4 w-4 text-[#60A5FA]" />
               Recent Activity

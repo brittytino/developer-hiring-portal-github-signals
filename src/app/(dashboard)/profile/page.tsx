@@ -27,24 +27,15 @@ export default async function ProfilePage() {
     : "";
 
   return (
-    <div className="max-w-3xl mx-auto space-y-8">
+    <div className="space-y-8">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-white">
-            Edit <span className="gradient-text">Profile</span>
-          </h1>
-          <p className="mt-1 text-gray-400 text-sm">
-            Keep your profile up to date to attract the right opportunities.
-          </p>
+          <h1 className="page-title">Edit Profile</h1>
+          <p className="page-sub">Keep your profile up to date to attract the right opportunities.</p>
         </div>
-
-        {/* Refresh GitHub stats */}
         <form action={refreshGitHubStats}>
-          <button
-            type="submit"
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-white/[0.08] bg-[#111827] text-sm text-gray-300 hover:text-white hover:border-[#2563EB]/40 transition-all"
-          >
+          <button type="submit" className="btn btn-ghost">
             <RefreshCw className="h-4 w-4" />
             Sync GitHub
           </button>
@@ -199,7 +190,7 @@ export default async function ProfilePage() {
       <Section icon={Code2} title="Skills">
         <form action={updateSkills} className="space-y-4">
           <div>
-            <label className="block text-sm font-medium text-gray-300 mb-2">
+            <label className="label">
               Skills (comma-separated)
             </label>
             <textarea
@@ -207,7 +198,7 @@ export default async function ProfilePage() {
               defaultValue={skills}
               rows={3}
               placeholder="TypeScript, React, Node.js, PostgreSQL, Docker, Go..."
-              className="w-full rounded-lg bg-[#0B0F1A] border border-white/[0.08] text-white placeholder-gray-600 text-sm px-4 py-3 focus:outline-none focus:border-[#2563EB]/60 focus:ring-2 focus:ring-[#2563EB]/20 resize-none transition-all"
+              className="field-area"
             />
           </div>
 
@@ -277,7 +268,7 @@ function Section({
   children: React.ReactNode;
 }) {
   return (
-    <div className="rounded-xl bg-[#111827] border border-white/[0.06] p-6">
+    <div className="panel p-6">
       <h2 className="flex items-center gap-2 text-base font-bold text-white mb-5">
         <Icon className="h-4 w-4 text-[#60A5FA]" />
         {title}
@@ -302,7 +293,7 @@ function Field({
 }) {
   return (
     <div>
-      <label className="block text-sm font-medium text-gray-300 mb-1.5">
+      <label className="label">
         {label}
       </label>
       <input
@@ -310,7 +301,7 @@ function Field({
         name={name}
         defaultValue={defaultValue}
         placeholder={placeholder}
-        className="w-full h-10 px-3 rounded-lg bg-[#0B0F1A] border border-white/[0.08] text-white placeholder-gray-600 text-sm focus:outline-none focus:border-[#2563EB]/60 focus:ring-2 focus:ring-[#2563EB]/20 transition-all"
+        className="field"
       />
     </div>
   );
@@ -329,13 +320,13 @@ function SelectField({
 }) {
   return (
     <div>
-      <label className="block text-sm font-medium text-gray-300 mb-1.5">
+      <label className="label">
         {label}
       </label>
       <select
         name={name}
         defaultValue={defaultValue}
-        className="w-full h-10 px-3 rounded-lg bg-[#0B0F1A] border border-white/[0.08] text-white text-sm focus:outline-none focus:border-[#2563EB]/60 cursor-pointer transition-all"
+        className="field cursor-pointer"
       >
         {options.map((o) => (
           <option key={o.value} value={o.value}>
@@ -349,10 +340,7 @@ function SelectField({
 
 function SubmitButton({ label }: { label: string }) {
   return (
-    <button
-      type="submit"
-      className="h-10 px-5 rounded-lg bg-[#2563EB] text-white text-sm font-medium hover:bg-[#1d4ed8] transition-colors"
-    >
+    <button type="submit" className="btn btn-primary">
       {label}
     </button>
   );

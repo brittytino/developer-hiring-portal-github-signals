@@ -11,7 +11,7 @@ export default async function DashboardLayout({
   if (!session?.user) redirect("/login");
 
   return (
-    <div className="min-h-screen bg-[#0B0F1A]">
+    <div style={{ height: "100dvh", background: "var(--bg)" }} className="overflow-hidden">
       <Sidebar
         role={session.user.role}
         user={{
@@ -20,8 +20,8 @@ export default async function DashboardLayout({
           slug: session.user.slug,
         }}
       />
-      <main className="lg:pl-64">
-        <div className="min-h-screen p-6 lg:p-8">{children}</div>
+      <main className="lg:pl-64 h-full overflow-y-auto">
+        <div className="page-root py-8">{children}</div>
       </main>
     </div>
   );

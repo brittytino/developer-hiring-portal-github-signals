@@ -200,7 +200,7 @@ export default async function HRCandidatePage({ params }: Props) {
                           const form = e.currentTarget.form;
                           if (form) form.requestSubmit();
                         }}
-                        className="w-full rounded-lg bg-[#0B0F1A] border border-white/[0.08] px-2 py-1.5 text-xs text-gray-300 focus:outline-none focus:border-[#2563EB]/50"
+                        className="field text-xs py-1.5"
                       >
                         {STATUS_OPTIONS.map((s) => (
                           <option key={s} value={s}>{labelStatus(s)}</option>
