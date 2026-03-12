@@ -98,12 +98,12 @@ export default async function CandidateProfilePage({
   return (
     <div className="max-w-5xl mx-auto space-y-8">
       {/* Hero */}
-      <div className="relative rounded-2xl overflow-hidden">
+      <div className="relative rounded-2xl overflow-hidden panel p-0 border-0">
         {/* Banner gradient */}
-        <div className="h-36 bg-gradient-to-br from-[#2563EB]/30 via-[#111827] to-[#818CF8]/20" />
+        <div className="h-36 bg-gradient-to-br from-blue-500/20 via-[var(--surface)] to-indigo-500/20" />
 
         {/* Profile info */}
-        <div className="bg-[#111827] border border-white/[0.06] border-t-0 px-8 pb-8">
+        <div className="px-8 pb-8 pt-0">
           <div className="flex flex-col sm:flex-row items-start sm:items-end gap-4 -mt-12">
             {/* Avatar */}
             <div className="relative">
@@ -112,15 +112,25 @@ export default async function CandidateProfilePage({
                 <img
                   src={user.image}
                   alt={user.name ?? "avatar"}
-                  className="h-24 w-24 rounded-2xl ring-4 ring-[#0B0F1A] border-2 border-[#2563EB]/40"
+                  className="h-24 w-24 rounded-2xl ring-4"
+                  style={{ borderColor: 'var(--blue)', backgroundColor: 'var(--surface)', "--tw-ring-color": "var(--surface)" } as React.CSSProperties}
                 />
               ) : (
-                <div className="h-24 w-24 rounded-2xl ring-4 ring-[#0B0F1A] bg-gradient-to-br from-[#2563EB] to-[#818CF8] flex items-center justify-center text-white font-bold text-3xl">
+                <div
+                  className="h-24 w-24 rounded-2xl ring-4 flex items-center justify-center text-white font-bold text-3xl"
+                  style={{
+                    background: 'linear-gradient(135deg, var(--blue) 0%, #818cf8 100%)',
+                    boxShadow: '0 0 0 4px var(--surface)'
+                  }}
+                >
                   {user.name?.[0]?.toUpperCase() ?? "?"}
                 </div>
               )}
               {profile?.isOpenSource && (
-                <div className="absolute -bottom-2 -right-2 h-7 w-7 rounded-full bg-[#2563EB] border-2 border-[#0B0F1A] flex items-center justify-center">
+                <div
+                  className="absolute -bottom-2 -right-2 h-7 w-7 rounded-full flex items-center justify-center"
+                  style={{ background: 'var(--blue)', border: '2px solid var(--surface)' }}
+                >
                   <Code2 className="h-3.5 w-3.5 text-white" />
                 </div>
               )}
@@ -128,39 +138,39 @@ export default async function CandidateProfilePage({
 
             <div className="flex-1 min-w-0 pt-4 sm:pt-0">
               <div className="flex flex-wrap items-center gap-2 mb-1">
-                <h1 className="text-2xl font-bold text-white">{user.name}</h1>
+                <h1 className="text-2xl font-bold" style={{ color: 'var(--text)' }}>{user.name}</h1>
                 {profile?.reputationScore && (
-                  <div className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#2563EB]/10 border border-[#2563EB]/20">
-                    <Zap className="h-3 w-3 text-[#60A5FA]" />
-                    <span className="text-xs font-bold text-[#60A5FA]">
+                  <div className="flex items-center gap-1 px-2 py-0.5 rounded-full" style={{ background: 'var(--blue-dim)', border: '1px solid var(--blue-glow)' }}>
+                    <Zap className="h-3 w-3" style={{ color: 'var(--blue-light)' }} />
+                    <span className="text-xs font-bold" style={{ color: 'var(--blue-light)' }}>
                       {Math.round(profile.reputationScore)} rep
                     </span>
                   </div>
                 )}
               </div>
-              <p className="text-gray-400 font-medium">
+              <p className="font-medium" style={{ color: 'var(--muted-2)' }}>
                 {profile?.primaryRole ?? "Developer"}
                 {profile?.experienceLevel && (
-                  <span className="text-gray-600">
+                  <span style={{ color: 'var(--muted)' }}>
                     {" "}
                     · {experienceLevelLabel(profile.experienceLevel)}
                   </span>
                 )}
                 {profile?.yearsExperience && (
-                  <span className="text-gray-600">
+                  <span style={{ color: 'var(--muted)' }}>
                     {" "}
                     · {profile.yearsExperience} years exp
                   </span>
                 )}
               </p>
-              <div className="flex flex-wrap items-center gap-3 mt-2 text-sm text-gray-500">
+              <div className="flex flex-wrap items-center gap-3 mt-2 text-sm" style={{ color: 'var(--muted)' }}>
                 {profile?.location && (
                   <span className="flex items-center gap-1">
                     <MapPin className="h-3.5 w-3.5" /> {profile.location}
                   </span>
                 )}
                 {profile?.availability && (
-                  <span className="text-green-400 font-medium">
+                  <span className="text-green-500 font-medium">
                     ✓ {profile.availability}
                   </span>
                 )}
@@ -177,7 +187,8 @@ export default async function CandidateProfilePage({
                   href={`https://github.com/${profile.githubUsername}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="h-9 w-9 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center text-gray-400 hover:text-white hover:border-white/20 transition-all"
+                  className="h-9 w-9 rounded-lg flex items-center justify-center transition-all bg-white/5 border border-white/10 hover:border-black/10 dark:hover:border-white/20"
+                  style={{ color: 'var(--muted)', borderColor: 'var(--border)' }}
                 >
                   <Code2 className="h-4 w-4" />
                 </a>
@@ -187,7 +198,8 @@ export default async function CandidateProfilePage({
                   href={profile.linkedinUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="h-9 w-9 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center text-gray-400 hover:text-blue-400 hover:border-blue-400/20 transition-all"
+                  className="h-9 w-9 rounded-lg flex items-center justify-center transition-all bg-white/5 border border-white/10 hover:border-black/10 dark:hover:border-white/20"
+                  style={{ color: 'var(--muted)', borderColor: 'var(--border)' }}
                 >
                   <Linkedin className="h-4 w-4" />
                 </a>
@@ -197,7 +209,8 @@ export default async function CandidateProfilePage({
                   href={profile.twitterUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="h-9 w-9 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center text-gray-400 hover:text-sky-400 hover:border-sky-400/20 transition-all"
+                  className="h-9 w-9 rounded-lg flex items-center justify-center transition-all bg-white/5 border border-white/10 hover:border-black/10 dark:hover:border-white/20"
+                  style={{ color: 'var(--muted)', borderColor: 'var(--border)' }}
                 >
                   <Twitter className="h-4 w-4" />
                 </a>
@@ -207,7 +220,8 @@ export default async function CandidateProfilePage({
                   href={profile.websiteUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="h-9 w-9 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center text-gray-400 hover:text-white hover:border-white/20 transition-all"
+                  className="h-9 w-9 rounded-lg flex items-center justify-center transition-all bg-white/5 border border-white/10 hover:border-black/10 dark:hover:border-white/20"
+                  style={{ color: 'var(--muted)', borderColor: 'var(--border)' }}
                 >
                   <Globe className="h-4 w-4" />
                 </a>
@@ -217,7 +231,8 @@ export default async function CandidateProfilePage({
                   href={profile.resumeUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg bg-[#2563EB]/10 border border-[#2563EB]/20 text-[#60A5FA] text-sm font-medium hover:bg-[#2563EB]/20 transition-all"
+                  className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg text-sm font-medium transition-all"
+                  style={{ background: 'var(--blue-dim)', color: 'var(--blue)', border: '1px solid var(--blue-glow)' }}
                 >
                   <FileText className="h-3.5 w-3.5" />
                   Resume
@@ -231,10 +246,10 @@ export default async function CandidateProfilePage({
       <div className="grid lg:grid-cols-3 gap-6">
         {/* Left column */}
         <div className="space-y-4">
-          {/* GitHub stats */}
-          <div className="rounded-xl bg-[#111827] border border-white/[0.06] p-5">
-            <h3 className="text-sm font-bold text-white mb-4 flex items-center gap-2">
-              <Code2 className="h-4 w-4 text-[#60A5FA]" />
+          {/* GitHub signals */}
+          <div className="rounded-xl p-5 panel">
+            <h3 className="text-sm font-bold mb-4 flex items-center gap-2" style={{ color: 'var(--text)' }}>
+              <Code2 className="h-4 w-4 text-blue-400" />
               GitHub Signals
             </h3>
             <div className="grid grid-cols-3 gap-3">
@@ -243,27 +258,27 @@ export default async function CandidateProfilePage({
                 { icon: GitBranch, val: profile?.repoCount ?? 0, label: "Repos", color: "text-blue-400" },
                 { icon: Users, val: profile?.followers ?? 0, label: "Followers", color: "text-purple-400" },
               ].map(({ icon: Icon, val, label, color }) => (
-                <div key={label} className="flex flex-col items-center rounded-lg bg-white/[0.03] py-3 gap-1">
+                <div key={label} className="flex flex-col items-center rounded-lg py-3 gap-1" style={{ background: 'var(--surface-2)' }}>
                   <Icon className={cn("h-4 w-4", color)} />
-                  <span className="text-lg font-bold text-white">{formatNumber(val)}</span>
-                  <span className="text-xs text-gray-500">{label}</span>
+                  <span className="text-lg font-bold" style={{ color: 'var(--text)' }}>{formatNumber(val)}</span>
+                  <span className="text-xs" style={{ color: 'var(--muted)' }}>{label}</span>
                 </div>
               ))}
             </div>
 
             {profile?.topRepo && (
-              <div className="mt-3 flex items-center gap-2 rounded-lg bg-white/[0.03] px-3 py-2">
-                <GitBranch className="h-3.5 w-3.5 text-[#60A5FA]" />
-                <span className="font-mono text-xs text-white truncate">{profile.topRepo}</span>
-                <ExternalLink className="h-3 w-3 text-gray-600 ml-auto flex-shrink-0" />
+              <div className="mt-3 flex items-center gap-2 rounded-lg px-3 py-2" style={{ background: 'var(--surface-2)' }}>
+                <GitBranch className="h-3.5 w-3.5 text-blue-400" />
+                <span className="font-mono text-xs truncate" style={{ color: 'var(--text)' }}>{profile.topRepo}</span>
+                <ExternalLink className="h-3 w-3 ml-auto flex-shrink-0" style={{ color: 'var(--muted)' }} />
               </div>
             )}
           </div>
 
           {/* Languages */}
           {profile?.topLanguages && profile.topLanguages.length > 0 && (
-            <div className="rounded-xl bg-[#111827] border border-white/[0.06] p-5">
-              <h3 className="text-sm font-bold text-white mb-3">Top Languages</h3>
+            <div className="rounded-xl p-5 panel">
+              <h3 className="text-sm font-bold mb-3" style={{ color: 'var(--text)' }}>Top Languages</h3>
               <div className="flex flex-wrap gap-1.5">
                 {profile.topLanguages.map((lang) => (
                   <Badge key={lang} variant="secondary">{lang}</Badge>
@@ -274,24 +289,24 @@ export default async function CandidateProfilePage({
 
           {/* Work preferences */}
           {(profile?.remotePreference || profile?.hourlyRate || profile?.monthlySalary) && (
-            <div className="rounded-xl bg-[#111827] border border-white/[0.06] p-5 space-y-3">
-              <h3 className="text-sm font-bold text-white">Work Preferences</h3>
+            <div className="rounded-xl p-5 space-y-3 panel">
+              <h3 className="text-sm font-bold" style={{ color: 'var(--text)' }}>Work Preferences</h3>
               {profile.remotePreference && (
                 <div className="flex justify-between text-sm">
-                  <span className="text-gray-500">Remote</span>
-                  <span className="text-white capitalize">{profile.remotePreference}</span>
+                  <span className="" style={{ color: 'var(--muted)' }}>Remote</span>
+                  <span className="capitalize" style={{ color: 'var(--text)' }}>{profile.remotePreference}</span>
                 </div>
               )}
               {profile.hourlyRate && (
                 <div className="flex justify-between text-sm">
-                  <span className="text-gray-500">Hourly Rate</span>
-                  <span className="text-white">${profile.hourlyRate}/hr</span>
+                  <span className="" style={{ color: 'var(--muted)' }}>Hourly Rate</span>
+                  <span className="" style={{ color: 'var(--text)' }}>${profile.hourlyRate}/hr</span>
                 </div>
               )}
               {profile.monthlySalary && (
                 <div className="flex justify-between text-sm">
-                  <span className="text-gray-500">Monthly</span>
-                  <span className="text-white">${formatNumber(profile.monthlySalary)}</span>
+                  <span className="" style={{ color: 'var(--muted)' }}>Monthly</span>
+                  <span className="" style={{ color: 'var(--text)' }}>${formatNumber(profile.monthlySalary)}</span>
                 </div>
               )}
             </div>
@@ -302,17 +317,18 @@ export default async function CandidateProfilePage({
         <div className="lg:col-span-2 space-y-6">
           {/* Skills */}
           {skills.length > 0 && (
-            <div className="rounded-xl bg-[#111827] border border-white/[0.06] p-6">
-              <h2 className="text-base font-bold text-white mb-4">Skills & Proficiency</h2>
+            <div className="rounded-xl p-6 panel">
+              <h2 className="text-base font-bold mb-4" style={{ color: 'var(--text)' }}>Skills & Proficiency</h2>
               <div className="flex flex-wrap gap-2">
                 {skills.map((skill) => {
                   const level = skillProficiency[skill];
                   return (
                     <div
                       key={skill}
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-white/[0.03] border border-white/[0.06] px-3 py-1.5"
+                      className="inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5"
+                      style={{ background: 'var(--surface-2)', borderColor: 'var(--border)' }}
                     >
-                      <span className="text-sm text-white font-medium">{skill}</span>
+                      <span className="text-sm font-medium" style={{ color: 'var(--text)' }}>{skill}</span>
                       {level && (
                         <span className={cn("text-xs font-medium", proficiencyColor[level] ?? "text-gray-400")}>
                           · {level}
@@ -326,8 +342,8 @@ export default async function CandidateProfilePage({
           )}
 
           {/* Contribution graph */}
-          <div className="rounded-xl bg-[#111827] border border-white/[0.06] p-6">
-            <h2 className="text-base font-bold text-white mb-4">
+          <div className="rounded-xl p-6 panel">
+            <h2 className="text-base font-bold mb-4" style={{ color: 'var(--text)' }}>
               Contribution Activity
             </h2>
             {profile?.githubUsername ? (
@@ -340,19 +356,20 @@ export default async function CandidateProfilePage({
                 />
               </div>
             ) : (
-              <p className="text-gray-500 text-sm">No GitHub connected.</p>
+              <p className="text-sm" style={{ color: 'var(--muted)' }}>No GitHub connected.</p>
             )}
           </div>
 
           {/* Portfolio */}
           {profile?.portfolioUrl && (
-            <div className="rounded-xl bg-[#111827] border border-white/[0.06] p-6">
-              <h2 className="text-base font-bold text-white mb-3">Portfolio</h2>
+            <div className="rounded-xl p-6 panel">
+              <h2 className="text-base font-bold mb-3" style={{ color: 'var(--text)' }}>Portfolio</h2>
               <a
                 href={profile.portfolioUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 text-[#60A5FA] hover:text-[#2563EB] transition-colors font-medium"
+                className="inline-flex items-center gap-2 font-medium transition-colors"
+                style={{ color: 'var(--blue)' }}
               >
                 <Globe className="h-4 w-4" />
                 {profile.portfolioUrl}

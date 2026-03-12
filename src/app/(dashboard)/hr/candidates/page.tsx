@@ -1,6 +1,7 @@
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { redirect } from "next/navigation";
+import Link from "next/link";
 import { CandidateCard } from "@/components/profile/candidate-card";
 import { Search, Filter, Users } from "lucide-react";
 import type { Metadata } from "next";
@@ -112,9 +113,9 @@ export default async function HRCandidatesPage({
             Filter
           </button>
           {hasFilters && (
-            <a href="/hr/candidates" className="btn btn-ghost">
+            <Link href="/hr/candidates" className="btn btn-ghost">
               Clear
-            </a>
+            </Link>
           )}
         </div>
 
@@ -171,13 +172,13 @@ export default async function HRCandidatesPage({
             No candidates match your filters
           </p>
           {hasFilters && (
-            <a
+            <Link
               href="/hr/candidates"
               className="mt-3 text-sm"
               style={{ color: "var(--blue-light)" }}
             >
               Clear filters
-            </a>
+            </Link>
           )}
         </div>
       ) : (

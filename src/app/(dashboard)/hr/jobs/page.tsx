@@ -3,7 +3,7 @@ import { prisma } from "@/lib/db";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
-import { Briefcase, Plus, Users, ToggleLeft } from "lucide-react";
+import { Briefcase, Plus, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { Metadata } from "next";
 

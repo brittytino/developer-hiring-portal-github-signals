@@ -1,6 +1,7 @@
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { redirect } from "next/navigation";
+import Link from "next/link";
 import { StatCard } from "@/components/dashboard/stat-card";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -92,18 +93,18 @@ export default async function HRDashboardPage() {
           <div className="panel p-5">
             <h3 className="section-title mb-3">Quick Actions</h3>
             <div className="flex flex-wrap gap-2">
-              <a href="/hr/candidates" className="btn btn-ghost">
+              <Link href="/hr/candidates" className="btn btn-ghost">
                 <Users className="h-3.5 w-3.5" />
                 Browse Candidates
-              </a>
-              <a href="/hr/jobs/new" className="btn btn-ghost">
+              </Link>
+              <Link href="/hr/jobs/new" className="btn btn-ghost">
                 <Briefcase className="h-3.5 w-3.5" />
                 Post a Job
-              </a>
-              <a href="/hr/jobs" className="btn btn-ghost">
+              </Link>
+              <Link href="/hr/jobs" className="btn btn-ghost">
                 <TrendingUp className="h-3.5 w-3.5" />
                 My Postings
-              </a>
+              </Link>
             </div>
           </div>
         </div>

@@ -3,7 +3,7 @@ import { prisma } from "@/lib/db";
 import { redirect } from "next/navigation";
 import { updateProfile, updateSkills } from "@/actions/update-profile";
 import { SyncGitHubButton } from "@/components/profile/SyncGitHubButton";
-import { RefreshCw, User, Code2, Briefcase, Globe, Star, GitBranch, Users, MapPin, Calendar } from "lucide-react";
+import { User, Code2, Briefcase, Globe, Star, GitBranch, Users, MapPin, Calendar } from "lucide-react";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = { title: "Edit Profile" };

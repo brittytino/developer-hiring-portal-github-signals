@@ -89,7 +89,10 @@ export function Sidebar({ role, user }: SidebarProps) {
   const { theme, setTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
 
-  useEffect(() => setMounted(true), []);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   const links =
     role === "admin" ? adminLinks :
@@ -103,10 +106,10 @@ export function Sidebar({ role, user }: SidebarProps) {
 
   const roleBadgeStyle =
     role === "admin"
-      ? { background: "rgba(251,191,36,0.1)", color: "#fbbf24", border: "1px solid rgba(251,191,36,0.2)" }
+      ? { background: "color-mix(in srgb, var(--yellow) 10%, transparent)", color: "var(--yellow)", border: "1px solid color-mix(in srgb, var(--yellow) 20%, transparent)" }
       : role === "hr"
-      ? { background: "rgba(139,92,246,0.1)", color: "#a78bfa", border: "1px solid rgba(139,92,246,0.2)" }
-      : { background: "rgba(37,99,235,0.1)", color: "var(--blue-light)", border: "1px solid rgba(37,99,235,0.2)" };
+      ? { background: "color-mix(in srgb, var(--purple) 10%, transparent)", color: "var(--purple)", border: "1px solid color-mix(in srgb, var(--purple) 20%, transparent)" }
+      : { background: "var(--blue-dim)", color: "var(--blue)", border: "1px solid var(--blue-glow)" };
 
   const navContent = (
     <>

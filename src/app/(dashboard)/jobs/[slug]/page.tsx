@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/db";
 import { auth } from "@/lib/auth";
 import { notFound } from "next/navigation";
+import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import {
   MapPin,
@@ -84,16 +85,17 @@ export default async function JobDetailPage({
   return (
     <div className="max-w-4xl mx-auto space-y-8">
       {/* Back */}
-      <a
+      <Link
         href="/jobs"
-        className="inline-flex items-center gap-2 text-sm text-gray-400 hover:text-white transition-colors"
+        className="inline-flex items-center gap-2 text-sm transition-colors hover:text-[var(--text)]"
+        style={{ color: "var(--muted)" }}
       >
         ← Back to jobs
-      </a>
+      </Link>
 
       {/* Hero card */}
       <div className="panel p-8 relative overflow-hidden">
-        <div className="absolute -top-20 -right-20 h-64 w-64 rounded-full bg-[#2563EB]/5 blur-3xl pointer-events-none" />
+        <div className="absolute -top-20 -right-20 h-64 w-64 rounded-full bg-blue-500/5 blur-3xl pointer-events-none" />
 
         <div className="relative">
           {/* Header */}
@@ -120,12 +122,12 @@ export default async function JobDetailPage({
                 </Badge>
               </div>
 
-              <h1 className="text-2xl sm:text-3xl font-bold text-white mb-1">
+              <h1 className="text-2xl sm:text-3xl font-bold mb-1" style={{ color: 'var(--text)' }}>
                 {job.title}
               </h1>
-              <p className="text-lg text-gray-400 font-medium">{job.company}</p>
+              <p className="text-lg font-medium" style={{ color: 'var(--muted-2)' }}>{job.company}</p>
 
-              <div className="flex flex-wrap items-center gap-4 mt-3 text-sm text-gray-500">
+              <div className="flex flex-wrap items-center gap-4 mt-3 text-sm" style={{ color: 'var(--muted)' }}>
                 {job.location && (
                   <span className="flex items-center gap-1.5">
                     <MapPin className="h-4 w-4" /> {job.location}
@@ -140,7 +142,7 @@ export default async function JobDetailPage({
                   {new Date(job.createdAt).toLocaleDateString()}
                 </span>
                 {job.salary && (
-                  <span className="flex items-center gap-1.5 text-yellow-400 font-medium">
+                  <span className="flex items-center gap-1.5 font-medium" style={{ color: 'var(--yellow)' }}>
                     <Star className="h-4 w-4" /> {job.salary}
                   </span>
                 )}
@@ -150,7 +152,7 @@ export default async function JobDetailPage({
             {/* Apply button */}
             <div className="flex-shrink-0">
               {alreadyApplied ? (
-                <div className="flex items-center gap-2 px-6 py-3 rounded-xl bg-green-500/10 border border-green-500/20 text-green-400 font-medium">
+                <div className="flex items-center gap-2 px-6 py-3 rounded-xl bg-green-500/10 border border-green-500/20 text-green-600 dark:text-green-400 font-medium">
                   <CheckCircle className="h-5 w-5" />
                   Applied
                 </div>
@@ -159,19 +161,21 @@ export default async function JobDetailPage({
                   <input type="hidden" name="jobId" value={job.id} />
                   <button
                     type="submit"
-                    className="flex items-center gap-2 px-6 py-3 rounded-xl bg-[#2563EB] text-white font-semibold hover:bg-[#1d4ed8] shadow-lg shadow-blue-900/30 transition-all active:scale-[0.98]"
+                    className="flex items-center gap-2 px-6 py-3 rounded-xl text-white font-semibold transition-all active:scale-[0.98]"
+                    style={{ background: 'var(--blue)', boxShadow: 'var(--shadow-lg)' }}
                   >
                     <GitBranch className="h-4 w-4" />
                     Apply Now
                   </button>
                 </form>
               ) : (
-                <a
+                <Link
                   href="/login"
-                  className="flex items-center gap-2 px-6 py-3 rounded-xl bg-[#2563EB] text-white font-semibold hover:bg-[#1d4ed8] transition-all"
+                  className="flex items-center gap-2 px-6 py-3 rounded-xl text-white font-semibold transition-all"
+                  style={{ background: 'var(--blue)' }}
                 >
                   Sign in to Apply
-                </a>
+                </Link>
               )}
             </div>
           </div>
@@ -190,12 +194,12 @@ export default async function JobDetailPage({
       <div className="grid lg:grid-cols-3 gap-6">
         {/* Description */}
         <div className="lg:col-span-2 space-y-6">
-          <div className="rounded-xl bg-[#111827] border border-white/[0.06] p-6">
-            <h2 className="text-lg font-bold text-white mb-4">
+          <div className="panel p-6">
+            <h2 className="text-lg font-bold mb-4" style={{ color: 'var(--text)' }}>
               About this role
             </h2>
-            <div className="prose prose-invert prose-sm max-w-none">
-              <p className="text-gray-300 leading-relaxed whitespace-pre-wrap">
+            <div className="prose prose-sm max-w-none theme-prose">
+              <p className="leading-relaxed whitespace-pre-wrap" style={{ color: 'var(--text-2)' }}>
                 {job.description}
               </p>
             </div>
@@ -203,14 +207,14 @@ export default async function JobDetailPage({
 
           {/* Requirements */}
           {job.requirements.length > 0 && (
-            <div className="rounded-xl bg-[#111827] border border-white/[0.06] p-6">
-              <h2 className="text-lg font-bold text-white mb-4">
+            <div className="panel p-6">
+              <h2 className="text-lg font-bold mb-4" style={{ color: 'var(--text)' }}>
                 Requirements
               </h2>
               <ul className="space-y-2">
                 {job.requirements.map((req, i) => (
-                  <li key={i} className="flex items-start gap-2 text-gray-300 text-sm">
-                    <CheckCircle className="h-4 w-4 text-[#60A5FA] flex-shrink-0 mt-0.5" />
+                  <li key={i} className="flex items-start gap-2 text-sm" style={{ color: 'var(--text-2)' }}>
+                    <CheckCircle className="h-4 w-4 text-blue-500 flex-shrink-0 mt-0.5" />
                     {req}
                   </li>
                 ))}
@@ -221,8 +225,8 @@ export default async function JobDetailPage({
 
         {/* Sidebar info */}
         <div className="space-y-4">
-          <div className="rounded-xl bg-[#111827] border border-white/[0.06] p-5 space-y-4">
-            <h3 className="font-bold text-white text-sm">Job Details</h3>
+          <div className="panel p-5 space-y-4">
+            <h3 className="font-bold text-sm" style={{ color: 'var(--text)' }}>Job Details</h3>
             {[
               { label: "Work Type", value: workTypeLabel[job.workType] ?? job.workType },
               { label: "Difficulty", value: job.difficulty },
@@ -231,15 +235,15 @@ export default async function JobDetailPage({
               { label: "Salary", value: job.salary ?? "Not disclosed" },
             ].map(({ label, value }) => (
               <div key={label} className="flex justify-between text-sm">
-                <span className="text-gray-500">{label}</span>
-                <span className="text-white font-medium">{value}</span>
+                <span style={{ color: 'var(--muted)' }}>{label}</span>
+                <span className="font-medium" style={{ color: 'var(--text)' }}>{value}</span>
               </div>
             ))}
           </div>
 
           {/* Posted by */}
-          <div className="rounded-xl bg-[#111827] border border-white/[0.06] p-5">
-            <h3 className="font-bold text-white text-sm mb-3">Posted by</h3>
+          <div className="panel p-5">
+            <h3 className="font-bold text-sm mb-3" style={{ color: 'var(--text)' }}>Posted by</h3>
             <div className="flex items-center gap-3">
               {job.postedBy.image ? (
                 // eslint-disable-next-line @next/next/no-img-element
@@ -249,11 +253,14 @@ export default async function JobDetailPage({
                   className="h-8 w-8 rounded-full"
                 />
               ) : (
-                <div className="h-8 w-8 rounded-full bg-[#2563EB] flex items-center justify-center text-white text-sm">
+                <div
+                  className="h-8 w-8 rounded-full flex items-center justify-center text-white text-sm"
+                  style={{ background: 'var(--blue)' }}
+                >
                   {job.postedBy.name?.[0]}
                 </div>
               )}
-              <span className="text-sm text-white">{job.postedBy.name}</span>
+              <span className="text-sm" style={{ color: 'var(--text)' }}>{job.postedBy.name}</span>
             </div>
           </div>
         </div>

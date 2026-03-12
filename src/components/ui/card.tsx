@@ -32,7 +32,7 @@ export function CardHeader({ className, children, ...props }: React.HTMLAttribut
 
 export function CardTitle({ className, children, ...props }: React.HTMLAttributes<HTMLHeadingElement>) {
   return (
-    <h3 className={cn("text-lg font-semibold text-white", className)} {...props}>
+    <h3 className={cn("text-lg font-semibold", className)} style={{ color: "var(--text)" }} {...props}>
       {children}
     </h3>
   );
@@ -40,7 +40,7 @@ export function CardTitle({ className, children, ...props }: React.HTMLAttribute
 
 export function CardDescription({ className, children, ...props }: React.HTMLAttributes<HTMLParagraphElement>) {
   return (
-    <p className={cn("text-sm text-gray-400", className)} {...props}>
+    <p className={cn("text-sm", className)} style={{ color: "var(--muted)" }} {...props}>
       {children}
     </p>
   );
@@ -56,7 +56,7 @@ export function CardContent({ className, children, ...props }: React.HTMLAttribu
 
 export function CardFooter({ className, children, ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return (
-    <div className={cn("flex items-center mt-4 pt-4 border-t border-white/[0.06]", className)} {...props}>
+    <div className={cn("flex items-center mt-4 pt-4 border-t", className)} style={{ borderColor: 'var(--border)' }} {...props}>
       {children}
     </div>
   );

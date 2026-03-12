@@ -1,7 +1,7 @@
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { redirect } from "next/navigation";
-import { Badge } from "@/components/ui/badge";
+import Link from "next/link";
 import { cn, statusColor } from "@/lib/utils";
 import {
   Briefcase,
@@ -101,9 +101,9 @@ export default async function ApplicationsPage() {
           <Briefcase className="h-14 w-14 mx-auto mb-4" style={{ color: 'var(--muted)' }} />
           <h3 className="text-xl font-bold" style={{ color: 'var(--muted-2)' }}>No applications yet</h3>
           <p className="mt-1" style={{ color: 'var(--muted)' }}>Browse jobs and apply to get started.</p>
-          <a href="/jobs" className="mt-4 btn btn-primary">
+          <Link href="/jobs" className="mt-4 btn btn-primary">
             Browse Jobs →
-          </a>
+          </Link>
         </div>
       ) : (
         <div className="space-y-3">

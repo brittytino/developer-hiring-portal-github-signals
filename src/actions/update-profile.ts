@@ -5,7 +5,7 @@ import { prisma } from "@/lib/db";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import type { ExperienceLevel, RemotePreference, WorkType } from "@prisma/client";
+import type { ExperienceLevel, RemotePreference } from "@prisma/client";
 
 const profileSchema = z.object({
   primaryRole: z.string().max(100).optional(),

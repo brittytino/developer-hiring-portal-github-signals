@@ -72,8 +72,8 @@ export default async function HRCandidatePage({ params }: Props) {
   return (
     <div className="max-w-4xl mx-auto space-y-8">
       {/* Hero */}
-      <div className="rounded-2xl bg-[#111827] border border-white/[0.06] overflow-hidden">
-        <div className="h-24 bg-gradient-to-r from-[#2563EB]/40 via-[#4F46E5]/30 to-transparent" />
+      <div className="rounded-2xl overflow-hidden panel">
+        <div className="h-24 bg-gradient-to-r from-blue-600/40 via-indigo-600/30 to-transparent" />
         <div className="px-6 pb-6 -mt-10 flex flex-col sm:flex-row sm:items-end gap-4">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
@@ -81,13 +81,14 @@ export default async function HRCandidatePage({ params }: Props) {
             alt={profile.user.name ?? "Candidate"}
             width={80}
             height={80}
-            className="rounded-2xl border-4 border-[#0B0F1A] ring-2 ring-[#2563EB]/30"
+            className="rounded-2xl border-4 ring-2 ring-blue-500/30"
+            style={{ borderColor: 'var(--surface)' }}
           />
           <div className="flex-1 mb-1">
-            <h1 className="text-2xl font-bold text-white">{profile.user.name}</h1>
-            <p className="text-gray-400 text-sm">{profile.primaryRole ?? "Developer"}</p>
+            <h1 className="text-2xl font-bold" style={{ color: 'var(--text)' }}>{profile.user.name}</h1>
+            <p className="text-sm" style={{ color: 'var(--muted-2)' }}>{profile.primaryRole ?? "Developer"}</p>
             {profile.location && (
-              <p className="text-gray-500 text-xs flex items-center gap-1 mt-0.5">
+              <p className="text-xs flex items-center gap-1 mt-0.5" style={{ color: 'var(--muted)' }}>
                 <MapPin className="h-3 w-3" />
                 {profile.location}
               </p>
@@ -110,8 +111,8 @@ export default async function HRCandidatePage({ params }: Props) {
         {/* Left: GitHub + Profile */}
         <div className="lg:col-span-2 space-y-6">
           {/* GitHub Signals */}
-          <div className="rounded-xl bg-[#111827] border border-white/[0.06] p-5">
-            <h2 className="text-sm font-semibold text-gray-300 uppercase tracking-wider mb-4">
+          <div className="panel p-5">
+            <h2 className="text-sm font-semibold uppercase tracking-wider mb-4" style={{ color: 'var(--muted-2)' }}>
               GitHub Signals
             </h2>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-4">
@@ -121,10 +122,10 @@ export default async function HRCandidatePage({ params }: Props) {
                 { icon: Users, label: "Followers", value: profile.followers ?? 0 },
                 { icon: Award, label: "Reputation", value: Math.round(profile.reputationScore ?? 0) },
               ].map(({ icon: Icon, label, value }) => (
-                <div key={label} className="rounded-lg bg-[#0B0F1A] p-3 text-center">
-                  <Icon className="h-4 w-4 text-[#60A5FA] mx-auto mb-1" />
-                  <p className="text-lg font-bold text-white">{value.toLocaleString()}</p>
-                  <p className="text-xs text-gray-500">{label}</p>
+                <div key={label} className="rounded-lg p-3 text-center" style={{ background: 'var(--surface-2)' }}>
+                  <Icon className="h-4 w-4 text-blue-500 mx-auto mb-1" />
+                  <p className="text-lg font-bold" style={{ color: 'var(--text)' }}>{value.toLocaleString()}</p>
+                  <p className="text-xs" style={{ color: 'var(--muted)' }}>{label}</p>
                 </div>
               ))}
             </div>
@@ -139,8 +140,8 @@ export default async function HRCandidatePage({ params }: Props) {
 
           {/* Skills */}
           {skills.length > 0 && (
-            <div className="rounded-xl bg-[#111827] border border-white/[0.06] p-5">
-              <h2 className="text-sm font-semibold text-gray-300 uppercase tracking-wider mb-4">Skills</h2>
+            <div className="panel p-5">
+              <h2 className="text-sm font-semibold uppercase tracking-wider mb-4" style={{ color: 'var(--muted-2)' }}>Skills</h2>
               <div className="flex flex-wrap gap-2">
                 {skills.map((s) => (
                   <Badge key={s} variant="secondary">{s}</Badge>
@@ -151,13 +152,18 @@ export default async function HRCandidatePage({ params }: Props) {
 
           {/* Resume */}
           {profile.resumeUrl && (
-            <div className="rounded-xl bg-[#111827] border border-white/[0.06] p-5">
-              <h2 className="text-sm font-semibold text-gray-300 uppercase tracking-wider mb-3">Resume</h2>
+            <div className="panel p-5">
+              <h2 className="text-sm font-semibold uppercase tracking-wider mb-3" style={{ color: 'var(--muted-2)' }}>Resume</h2>
               <a
                 href={profile.resumeUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#2563EB]/15 text-[#60A5FA] border border-[#2563EB]/25 text-sm hover:bg-[#2563EB]/25 transition-colors"
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm transition-colors"
+                style={{
+                  background: 'var(--blue-dim)',
+                  color: 'var(--blue)',
+                  border: '1px solid var(--blue-glow)'
+                }}
               >
                 <FileText className="h-4 w-4" />
                 View Resume
@@ -168,24 +174,24 @@ export default async function HRCandidatePage({ params }: Props) {
 
         {/* Right: Applications */}
         <div className="space-y-4">
-          <div className="rounded-xl bg-[#111827] border border-white/[0.06] p-5">
-            <h2 className="text-sm font-semibold text-gray-300 uppercase tracking-wider mb-4">
+          <div className="panel p-5">
+            <h2 className="text-sm font-semibold uppercase tracking-wider mb-4" style={{ color: 'var(--muted-2)' }}>
               Applications
             </h2>
 
             {applications.length === 0 ? (
-              <p className="text-gray-600 text-sm">No applications to your jobs.</p>
+              <p className="text-sm" style={{ color: 'var(--muted)' }}>No applications to your jobs.</p>
             ) : (
               <div className="space-y-4">
                 {applications.map((app) => (
                   <div key={app.id} className="space-y-2">
                     <div>
-                      <p className="text-sm font-semibold text-white">{app.job.title}</p>
+                      <p className="text-sm font-semibold" style={{ color: 'var(--text)' }}>{app.job.title}</p>
                       <span className={`text-xs ${difficultyColor(app.job.difficulty)}`}>
                         {app.job.difficulty}
                       </span>
                     </div>
-                    <Badge variant={statusColor(app.status) as any}>
+                    <Badge className={statusColor(app.status)}>
                       {labelStatus(app.status)}
                     </Badge>
 
@@ -207,7 +213,7 @@ export default async function HRCandidatePage({ params }: Props) {
                         ))}
                       </select>
                     </form>
-                    <p className="text-xs text-gray-600">
+                    <p className="text-xs" style={{ color: 'var(--muted)' }}>
                       Applied {new Date(app.createdAt).toLocaleDateString()}
                     </p>
                   </div>
@@ -217,27 +223,27 @@ export default async function HRCandidatePage({ params }: Props) {
           </div>
 
           {/* Work Preferences */}
-          <div className="rounded-xl bg-[#111827] border border-white/[0.06] p-5">
-            <h2 className="text-sm font-semibold text-gray-300 uppercase tracking-wider mb-4">
+          <div className="panel p-5">
+            <h2 className="text-sm font-semibold uppercase tracking-wider mb-4" style={{ color: 'var(--muted-2)' }}>
               Preferences
             </h2>
             <dl className="space-y-2 text-sm">
               {profile.experienceLevel && (
                 <div className="flex justify-between">
-                  <dt className="text-gray-500">Experience</dt>
-                  <dd className="text-gray-300">{profile.experienceLevel}</dd>
+                  <dt style={{ color: 'var(--muted)' }}>Experience</dt>
+                  <dd style={{ color: 'var(--text)' }}>{profile.experienceLevel}</dd>
                 </div>
               )}
               {profile.remotePreference && (
                 <div className="flex justify-between">
-                  <dt className="text-gray-500">Remote</dt>
-                  <dd className="text-gray-300">{profile.remotePreference}</dd>
+                  <dt style={{ color: 'var(--muted)' }}>Remote</dt>
+                  <dd style={{ color: 'var(--text)' }}>{profile.remotePreference}</dd>
                 </div>
               )}
               {profile.yearsExperience != null && (
                 <div className="flex justify-between">
-                  <dt className="text-gray-500">Years Exp.</dt>
-                  <dd className="text-gray-300">{profile.yearsExperience}</dd>
+                  <dt style={{ color: 'var(--muted)' }}>Years Exp.</dt>
+                  <dd style={{ color: 'var(--text)' }}>{profile.yearsExperience}</dd>
                 </div>
               )}
             </dl>

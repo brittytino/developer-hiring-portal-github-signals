@@ -1,5 +1,6 @@
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import Link from "next/link";
 import { JobCard } from "@/components/job/job-card";
 import { Badge } from "@/components/ui/badge";
 import { Search, Filter, Zap, Briefcase } from "lucide-react";
@@ -171,9 +172,9 @@ export default async function JobsPage({
           </button>
 
           {(params.q || params.skill || params.type || params.diff || params.remote) && (
-            <a href="/jobs" className="btn btn-ghost">
+            <Link href="/jobs" className="btn btn-ghost">
               Clear
-            </a>
+            </Link>
           )}
         </div>
 

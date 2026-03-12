@@ -38,7 +38,6 @@ type WorkType = (typeof WORK_TYPES)[number]["value"];
 
 function isFreelance(wt: WorkType) { return wt === "freelance"; }
 function isOpenSource(wt: WorkType) { return wt === "open_source"; }
-function isTraditional(wt: WorkType) { return wt === "full_time" || wt === "contract"; }
 
 export default function NewJobPage() {
   const router = useRouter();

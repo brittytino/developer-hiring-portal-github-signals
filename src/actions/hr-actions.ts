@@ -40,7 +40,7 @@ export async function createJob(formData: FormData) {
     return { error: parsed.error.issues[0]?.message ?? "Validation failed" };
   }
 
-  const { skills, requirements, difficulty, workType, salaryMin, salaryMax, remotePreference, experienceLevel, ...rest } = parsed.data;
+  const { skills, requirements, difficulty, workType, salaryMin, salaryMax, remotePreference, ...rest } = parsed.data;
   const slug = generateJobSlug(parsed.data.title);
 
   // Build salary string from min/max if provided
