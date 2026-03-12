@@ -43,9 +43,9 @@ export default async function HRJobsPage() {
 
       {jobs.length === 0 ? (
         <div className="text-center py-24 panel">
-          <Briefcase className="h-14 w-14 text-gray-700 mx-auto mb-4" />
-          <h3 className="text-xl font-bold text-gray-400">No jobs posted yet</h3>
-          <p className="text-gray-600 mt-1">Post your first job to start receiving applications.</p>
+          <Briefcase className="h-14 w-14 mx-auto mb-4" style={{ color: 'var(--muted)' }} />
+          <h3 className="text-xl font-bold" style={{ color: 'var(--muted-2)' }}>No jobs posted yet</h3>
+          <p className="mt-1" style={{ color: 'var(--muted)' }}>Post your first job to start receiving applications.</p>
           <Link
             href="/hr/jobs/new"
             className="mt-4 btn btn-primary"
@@ -65,7 +65,7 @@ export default async function HRJobsPage() {
                 <div className="flex items-center gap-2 mb-1">
                   <Link
                     href={`/jobs/${job.slug}`}
-                    className="font-bold text-white hover:text-[#60A5FA] transition-colors text-base"
+                    className="font-bold transition-colors text-base hover:text-[#2563eb]" style={{ color: 'var(--text)' }}
                   >
                     {job.title}
                   </Link>
@@ -76,7 +76,7 @@ export default async function HRJobsPage() {
                     )}
                   />
                 </div>
-                <p className="text-sm text-gray-400">
+                <p className="text-sm" style={{ color: 'var(--muted-2)' }}>
                   {job.company} · {job.difficulty} · {new Date(job.createdAt).toLocaleDateString()}
                 </p>
                 <div className="flex flex-wrap gap-1.5 mt-2">
@@ -87,9 +87,9 @@ export default async function HRJobsPage() {
               </div>
 
               <div className="flex items-center gap-4">
-                <div className="flex items-center gap-1.5 text-sm text-gray-400">
+                <div className="flex items-center gap-1.5 text-sm" style={{ color: 'var(--muted)' }}>
                   <Users className="h-4 w-4" />
-                  <span className="font-semibold text-white">{job._count.applications}</span>
+                  <span className="font-semibold" style={{ color: 'var(--text)' }}>{job._count.applications}</span>
                   <span>applicants</span>
                 </div>
 
@@ -99,7 +99,7 @@ export default async function HRJobsPage() {
                   </Badge>
                   <Link
                     href={`/jobs/${job.slug}`}
-                    className="text-xs text-gray-500 hover:text-[#60A5FA] transition-colors"
+                    className="text-xs transition-colors hover:text-[#2563eb]" style={{ color: 'var(--muted)' }}
                   >
                     View →
                   </Link>

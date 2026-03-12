@@ -67,7 +67,7 @@ export function StatCard({
       <div className="relative flex items-start justify-between">
         <div>
           <p className="text-xs font-medium" style={{ color: 'var(--muted-2)' }}>{label}</p>
-          <p className="mt-2 text-3xl font-bold text-white">{displayValue}</p>
+          <p className="mt-2 text-3xl font-bold" style={{ color: 'var(--text)' }}>{displayValue}</p>
           {trend !== undefined && (
             <p
               className={cn(

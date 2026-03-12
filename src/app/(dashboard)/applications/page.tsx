@@ -46,6 +46,14 @@ export default async function ApplicationsPage() {
     rejected: applications.filter((a) => a.status === "rejected"),
   };
 
+  const statusColorMap: Record<string, string> = {
+    blue: "#3b82f6",
+    yellow: "#d97706",
+    purple: "#9333ea",
+    green: "#16a34a",
+    red: "#ef4444",
+  };
+
   return (
     <div className="space-y-8">
       {/* Header */}
@@ -76,11 +84,12 @@ export default async function ApplicationsPage() {
               className="panel px-4 py-3 text-center"
             >
               <p
-                className={`text-2xl font-bold text-${color}-400`}
+                style={{ color: statusColorMap[color] }}
+                className="text-2xl font-bold"
               >
                 {count}
               </p>
-              <p className="text-xs text-gray-500 mt-0.5">{label}</p>
+              <p className="text-xs mt-0.5" style={{ color: 'var(--muted)' }}>{label}</p>
             </div>
           );
         })}
@@ -89,9 +98,9 @@ export default async function ApplicationsPage() {
       {/* Applications list */}
       {applications.length === 0 ? (
         <div className="text-center py-24 panel">
-          <Briefcase className="h-14 w-14 text-gray-700 mx-auto mb-4" />
-          <h3 className="text-xl font-bold text-gray-400">No applications yet</h3>
-          <p className="text-gray-600 mt-1">Browse jobs and apply to get started.</p>
+          <Briefcase className="h-14 w-14 mx-auto mb-4" style={{ color: 'var(--muted)' }} />
+          <h3 className="text-xl font-bold" style={{ color: 'var(--muted-2)' }}>No applications yet</h3>
+          <p className="mt-1" style={{ color: 'var(--muted)' }}>Browse jobs and apply to get started.</p>
           <a href="/jobs" className="mt-4 btn btn-primary">
             Browse Jobs →
           </a>
@@ -110,14 +119,14 @@ export default async function ApplicationsPage() {
                     <div className="flex-1 min-w-0">
                       <a
                         href={`/jobs/${app.job.slug}`}
-                        className="font-bold text-white hover:text-[#60A5FA] transition-colors text-base"
+                        className="font-bold transition-colors text-base hover:text-[#2563eb]" style={{ color: 'var(--text)' }}
                       >
                         {app.job.title}
                       </a>
-                      <p className="text-sm text-gray-400 font-medium">
+                      <p className="text-sm font-medium" style={{ color: 'var(--muted-2)' }}>
                         {app.job.company}
                       </p>
-                      <div className="flex flex-wrap items-center gap-3 mt-1.5 text-xs text-gray-500">
+                      <div className="flex flex-wrap items-center gap-3 mt-1.5 text-xs" style={{ color: 'var(--muted)' }}>
                         {app.job.location && (
                           <span className="flex items-center gap-1">
                             <MapPin className="h-3 w-3" /> {app.job.location}
@@ -149,7 +158,7 @@ export default async function ApplicationsPage() {
                   </span>
                   <a
                     href={`/jobs/${app.job.slug}`}
-                    className="text-xs text-gray-500 hover:text-[#60A5FA] transition-colors"
+                    className="text-xs transition-colors hover:text-[#2563eb]" style={{ color: 'var(--muted)' }}
                   >
                     View →
                   </a>

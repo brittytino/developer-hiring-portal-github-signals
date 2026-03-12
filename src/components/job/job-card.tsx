@@ -50,10 +50,10 @@ export function JobCard({ job, applied, applicationStatus }: JobCardProps) {
           {/* Header */}
           <div className="flex items-start justify-between gap-3 mb-4">
             <div className="flex-1 min-w-0">
-              <h3 className="text-base font-bold text-white group-hover:text-[#60A5FA] transition-colors truncate">
+              <h3 className="text-base font-bold group-hover:text-[#2563eb] transition-colors truncate" style={{ color: 'var(--text)' }}>
                 {job.title}
               </h3>
-              <p className="mt-0.5 text-sm text-gray-400 font-medium">
+              <p className="mt-0.5 text-sm font-medium" style={{ color: 'var(--muted-2)' }}>
                 {job.company}
               </p>
             </div>
@@ -71,7 +71,7 @@ export function JobCard({ job, applied, applicationStatus }: JobCardProps) {
           </div>
 
           {/* Meta */}
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 mb-4 text-xs text-gray-500">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 mb-4 text-xs" style={{ color: 'var(--muted)' }}>
             {job.location && (
               <span className="flex items-center gap-1">
                 <MapPin className="h-3 w-3" /> {job.location}
@@ -114,7 +114,7 @@ export function JobCard({ job, applied, applicationStatus }: JobCardProps) {
               </Badge>
             </div>
             {job.salary && (
-              <div className="flex items-center gap-1 text-sm font-semibold text-white">
+              <div className="flex items-center gap-1 text-sm font-semibold" style={{ color: 'var(--text)' }}>
                 <Star className="h-3.5 w-3.5 text-yellow-400" />
                 {job.salary}
               </div>

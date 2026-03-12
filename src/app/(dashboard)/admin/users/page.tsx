@@ -36,10 +36,10 @@ export default async function AdminUsersPage() {
       {/* Stats */}
       <div className="grid grid-cols-4 gap-3">
         {[
-          { label: "Total", value: counts.total, color: "text-white" },
-          { label: "Candidates", value: counts.candidates, color: "text-[#60A5FA]" },
-          { label: "HR", value: counts.hr, color: "text-purple-400" },
-          { label: "Admins", value: counts.admins, color: "text-amber-400" },
+          { label: "Total", value: counts.total, color: "" },
+          { label: "Candidates", value: counts.candidates, color: "text-blue-500" },
+          { label: "HR", value: counts.hr, color: "text-purple-500" },
+          { label: "Admins", value: counts.admins, color: "text-amber-500" },
         ].map(({ label, value, color }) => (
           <div key={label} className="panel px-5 py-4">
             <p className={`text-2xl font-bold ${color}`}>{value}</p>
@@ -62,12 +62,12 @@ export default async function AdminUsersPage() {
       {/* User table */}
       <div className="panel overflow-hidden">
         <div className="px-5 py-4 border-b" style={{ borderColor: 'var(--border)', background: 'var(--surface-2)' }}>
-          <p className="text-sm font-medium text-white">
+          <p className="text-sm font-medium" style={{ color: 'var(--text)' }}>
             {users.length} users
           </p>
         </div>
 
-        <div className="divide-y divide-white/[0.04]">
+        <div className="divide-theme">
           {users.map((user) => {
             const githubUsername =
               user.profile?.githubUsername ?? user.email?.split("@")[0] ?? "—";
@@ -75,7 +75,7 @@ export default async function AdminUsersPage() {
             return (
               <div
                 key={user.id}
-                className="flex items-center gap-4 px-5 py-4 hover:bg-white/[0.02] transition-colors"
+                className="flex items-center gap-4 px-5 py-4 hover:bg-[var(--surface-2)] transition-colors"
               >
                 {/* Avatar */}
                 <div className="flex-shrink-0">
@@ -84,10 +84,10 @@ export default async function AdminUsersPage() {
                     <img
                       src={user.image}
                       alt={user.name ?? "user"}
-                      className="h-9 w-9 rounded-full object-cover ring-1 ring-white/10"
+                      className="h-9 w-9 rounded-full object-cover ring-1 ring-[var(--border-2)]"
                     />
                   ) : (
-                    <div className="h-9 w-9 rounded-full bg-[#1E2A3B] flex items-center justify-center text-sm font-bold text-gray-400">
+                      <div className="h-9 w-9 rounded-full flex items-center justify-center text-sm font-bold" style={{ background: 'var(--surface-3)', color: 'var(--muted-2)' }}>
                       {(user.name ?? "?")[0]?.toUpperCase()}
                     </div>
                   )}
@@ -96,23 +96,23 @@ export default async function AdminUsersPage() {
                 {/* Name + email + GitHub */}
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2">
-                    <span className="text-sm font-medium text-white truncate">
+                    <span className="text-sm font-medium truncate" style={{ color: 'var(--text)' }}>
                       {user.name ?? "Unnamed"}
                     </span>
                     {session.user.id === user.id && (
-                      <span className="text-[10px] text-gray-500 bg-white/5 px-1.5 py-0.5 rounded">
+                      <span className="text-[10px] px-1.5 py-0.5 rounded" style={{ color: 'var(--muted)', background: 'var(--surface-2)', border: '1px solid var(--border)' }}>
                         you
                       </span>
                     )}
                   </div>
                   <div className="flex items-center gap-2 mt-0.5">
-                    <span className="text-xs text-gray-500 truncate">{user.email}</span>
-                    <span className="text-gray-700">·</span>
+                    <span className="text-xs truncate" style={{ color: 'var(--muted)' }}>{user.email}</span>
+                    <span style={{ color: 'var(--muted)' }}>·</span>
                     <a
                       href={`https://github.com/${githubUsername}`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-xs text-gray-500 hover:text-[#60A5FA] transition-colors"
+                      className="text-xs transition-colors hover:text-[#2563eb]" style={{ color: 'var(--muted)' }}
                     >
                       @{githubUsername}
                     </a>
@@ -120,7 +120,7 @@ export default async function AdminUsersPage() {
                 </div>
 
                 {/* Joined */}
-                <div className="hidden md:block text-xs text-gray-600 w-24 text-right flex-shrink-0">
+                <div className="hidden md:block text-xs w-24 text-right flex-shrink-0" style={{ color: 'var(--muted)' }}>
                   {new Date(user.createdAt).toLocaleDateString("en-US", {
                     month: "short",
                     day: "numeric",

@@ -67,7 +67,7 @@ export default async function LoginPage({
             <Zap className="h-6 w-6 text-white" />
           </div>
           <div>
-            <h1 className="text-2xl font-bold tracking-tight text-white">
+            <h1 className="text-2xl font-bold tracking-tight" style={{ color: 'var(--text)' }}>
               Welcome to Crew
             </h1>
             <p className="mt-1 text-sm" style={{ color: "var(--muted-2)" }}>

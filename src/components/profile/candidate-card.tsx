@@ -50,13 +50,13 @@ export function CandidateCard({ candidate, href }: CandidateCardProps) {
               </div>
             )}
             <div className="min-w-0">
-              <h3 className="font-bold text-white group-hover:text-[#60A5FA] transition-colors truncate">
+              <h3 className="font-bold group-hover:text-[#2563eb] transition-colors truncate" style={{ color: 'var(--text)' }}>
                 {candidate.name ?? "Anonymous Dev"}
               </h3>
-              <p className="text-sm text-gray-400 truncate">
+              <p className="text-sm truncate" style={{ color: 'var(--muted-2)' }}>
                 {profile?.primaryRole ?? "Developer"}
                 {profile?.experienceLevel && (
-                  <span className="text-gray-600">
+                  <span style={{ color: 'var(--muted)' }}>
                     {" "}
                     · {experienceLevelLabel(profile.experienceLevel)}
                   </span>
@@ -97,13 +97,14 @@ export function CandidateCard({ candidate, href }: CandidateCardProps) {
             ].map(({ icon: Icon, val, label, color }) => (
               <div
                 key={label}
-                className="flex flex-col items-center rounded-lg bg-white/[0.03] py-2 px-1"
+                className="flex flex-col items-center rounded-lg py-2 px-1"
+                style={{ background: 'var(--surface-2)', border: '1px solid var(--border)' }}
               >
                 <Icon className={cn("h-3.5 w-3.5 mb-1", color)} />
-                <span className="text-sm font-bold text-white">
+                <span className="text-sm font-bold" style={{ color: 'var(--text)' }}>
                   {formatNumber(val)}
                 </span>
-                <span className="text-xs text-gray-500">{label}</span>
+                <span className="text-xs" style={{ color: 'var(--muted)' }}>{label}</span>
               </div>
             ))}
           </div>
@@ -134,7 +135,7 @@ export function CandidateCard({ candidate, href }: CandidateCardProps) {
           )}
 
           {/* Meta */}
-          <div className="flex items-center justify-between text-xs text-gray-500">
+          <div className="flex items-center justify-between text-xs" style={{ color: 'var(--muted)' }}>
             {profile?.location && (
               <span className="flex items-center gap-1">
                 <MapPin className="h-3 w-3" /> {profile.location}

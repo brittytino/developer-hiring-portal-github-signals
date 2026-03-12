@@ -119,6 +119,18 @@
     box-shadow: var(--shadow-sm);
   }
 
+  /* ── Badge variants ──────────────────────────────────────────── */
+  .badge-secondary {
+    background: var(--surface-2);
+    color: var(--text-2);
+    border-color: var(--border-2);
+  }
+
+  /* ── Theme-aware divide ───────────────────────────────────────── */
+  .divide-theme > * + * {
+    border-top: 1px solid var(--border);
+  }
+
   .panel-hover {
     transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
   }
