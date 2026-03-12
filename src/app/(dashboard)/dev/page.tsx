@@ -145,6 +145,45 @@ export default async function DevDashboardPage() {
         ))}
       </div>
 
+      {/* GitHub not synced callout */}
+      {!profile?.githubUsername && (
+        <div
+          className="rounded-xl px-5 py-4 flex items-center justify-between gap-4"
+          style={{ background: "rgba(37,99,235,0.07)", border: "1px solid rgba(37,99,235,0.2)" }}
+        >
+          <div>
+            <p className="text-[13px] font-semibold" style={{ color: "var(--text)" }}>
+              Connect your GitHub account
+            </p>
+            <p className="text-[12px] mt-0.5" style={{ color: "var(--muted-2)" }}>
+              Add your GitHub username to auto-populate stars, repos, languages, and pinned projects.
+            </p>
+          </div>
+          <Link href="/profile" className="btn btn-primary flex-shrink-0 btn-sm">
+            Set up profile →
+          </Link>
+        </div>
+      )}
+
+      {profile?.githubUsername && profile.repoCount === 0 && profile.stars === 0 && (
+        <div
+          className="rounded-xl px-5 py-4 flex items-center justify-between gap-4"
+          style={{ background: "rgba(245,158,11,0.07)", border: "1px solid rgba(245,158,11,0.2)" }}
+        >
+          <div>
+            <p className="text-[13px] font-semibold" style={{ color: "var(--text)" }}>
+              GitHub data not loaded yet
+            </p>
+            <p className="text-[12px] mt-0.5" style={{ color: "var(--muted-2)" }}>
+              Go to <strong>Profile</strong> and click <strong>Sync GitHub</strong> to fetch your stats.
+            </p>
+          </div>
+          <Link href="/profile" className="btn btn-ghost flex-shrink-0 btn-sm">
+            Profile → Sync
+          </Link>
+        </div>
+      )}
+
       <div className="grid lg:grid-cols-3 gap-5">
         {/* Left: Profile card */}
         <div className="lg:col-span-1 space-y-4">

@@ -2,7 +2,7 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { redirect } from "next/navigation";
 import { updateProfile, updateSkills } from "@/actions/update-profile";
-import { refreshGitHubStats } from "@/actions/upload-resume";
+import { SyncGitHubButton } from "@/components/profile/SyncGitHubButton";
 import { RefreshCw, User, Code2, Briefcase, Globe, Star, GitBranch, Users, MapPin, Calendar } from "lucide-react";
 import type { Metadata } from "next";
 
@@ -35,12 +35,7 @@ export default async function ProfilePage() {
           <h1 className="page-title">Edit Profile</h1>
           <p className="page-sub">Keep your profile current to attract the right opportunities.</p>
         </div>
-        <form action={refreshGitHubStats}>
-          <button type="submit" className="btn btn-ghost">
-            <RefreshCw className="h-3.5 w-3.5" />
-            Sync GitHub
-          </button>
-        </form>
+        <SyncGitHubButton />
       </div>
 
       {/* GitHub summary card (shown if synced) */}

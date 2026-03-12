@@ -32,7 +32,10 @@ export async function uploadResumeAction(formData: FormData) {
   revalidatePath("/profile");
 }
 
-export async function refreshGitHubStats() {
+export async function refreshGitHubStats(
+  _prevState: { success: boolean; error?: string } | null,
+  _formData: FormData
+): Promise<{ success: boolean; error?: string }> {
   const session = await auth();
   if (!session?.user?.id) redirect("/login");
 
@@ -42,8 +45,10 @@ export async function refreshGitHubStats() {
   });
 
   if (!profile?.githubUsername) {
-    console.error("[refreshGitHubStats] no githubUsername for user", session.user.id);
-    return;
+    return {
+      success: false,
+      error: "No GitHub username set. Add your GitHub username in the Identity section first.",
+    };
   }
 
   try {
@@ -83,7 +88,10 @@ export async function refreshGitHubStats() {
 
     revalidatePath("/dev");
     revalidatePath("/profile");
+    return { success: true };
   } catch (err) {
     console.error("[refreshGitHubStats] failed:", err);
+    const message = err instanceof Error ? err.message : "Unknown error";
+    return { success: false, error: `GitHub sync failed: ${message}` };
   }
 }

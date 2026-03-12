@@ -31,20 +31,30 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   },
   callbacks: {
     async signIn({ user, account, profile }) {
-      // For RETURNING users (user.id is the DB cuid), promote to admin if in list.
-      // For NEW users this runs before the DB row exists — handled by linkAccount event.
+      // Admin promotion for returning users
       if (account?.provider === "github") {
-        const githubLogin = (profile as { login?: string })?.login?.toLowerCase();
+        const githubLogin = (profile as { login?: string })?.login;
         const adminList = getAdminList();
-        if (githubLogin && adminList.includes(githubLogin) && user.email) {
+        if (githubLogin && adminList.includes(githubLogin.toLowerCase()) && user.email) {
           try {
-            // updateMany is safe: 0 rows affected if user doesn't exist yet
             await prisma.user.updateMany({
               where: { email: user.email, role: { not: "admin" } },
               data: { role: "admin" },
             });
           } catch (err) {
             console.error("[auth] signIn admin promotion failed:", err);
+          }
+        }
+
+        // Fix githubUsername for returning users whose stored username doesn't match their actual GitHub login
+        if (githubLogin && user.id) {
+          try {
+            await prisma.candidateProfile.updateMany({
+              where: { userId: user.id, NOT: { githubUsername: githubLogin } },
+              data: { githubUsername: githubLogin },
+            });
+          } catch {
+            // non-critical — don't block sign-in
           }
         }
       }
@@ -60,13 +70,13 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     },
   },
   events: {
-    // linkAccount fires after user creation when an OAuth account is linked for the first time.
-    // This catches brand-new admin users signing up for the first time.
     async linkAccount({ user, account, profile }) {
       if (account.provider === "github") {
-        const githubLogin = (profile as { login?: string })?.login?.toLowerCase();
+        const githubLogin = (profile as { login?: string })?.login;
         const adminList = getAdminList();
-        if (githubLogin && adminList.includes(githubLogin)) {
+
+        // Admin promotion for brand-new users
+        if (githubLogin && adminList.includes(githubLogin.toLowerCase())) {
           try {
             await prisma.user.update({
               where: { id: user.id },
@@ -76,24 +86,74 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
             console.error("[auth] linkAccount admin promotion failed:", err);
           }
         }
+
+        // Set the correct GitHub username (profile.login is the authoritative source)
+        if (githubLogin) {
+          try {
+            const uid = user.id as string;
+            await prisma.candidateProfile.upsert({
+              where: { userId: uid },
+              create: { userId: uid, githubUsername: githubLogin },
+              update: { githubUsername: githubLogin },
+            });
+
+            // Trigger initial GitHub stats sync for new users
+            try {
+              const { getGitHubStats, calcReputationScore } = await import("@/lib/github");
+              const ghStats = await getGitHubStats(githubLogin);
+              const reputationScore = calcReputationScore({
+                stars: ghStats.stars,
+                repoCount: ghStats.repoCount,
+                followers: ghStats.followers,
+                mergedPRs: 0,
+              });
+              await prisma.candidateProfile.update({
+                where: { userId: uid },
+                data: {
+                  repoCount: ghStats.repoCount,
+                  stars: ghStats.stars,
+                  followers: ghStats.followers,
+                  following: ghStats.following,
+                  topLanguages: ghStats.topLanguages,
+                  languageBreakdown: ghStats.languageBreakdown as object,
+                  topRepo: ghStats.topRepo,
+                  topRepoUrl: ghStats.topRepoUrl,
+                  topRepoStars: ghStats.topRepoStars,
+                  pinnedRepos: ghStats.pinnedRepos as object[],
+                  reputationScore,
+                  bio: ghStats.bio ?? undefined,
+                  company: ghStats.company ?? undefined,
+                  githubBlog: ghStats.blog ?? undefined,
+                  twitterUrl: ghStats.twitterUsername
+                    ? `https://twitter.com/${ghStats.twitterUsername}`
+                    : undefined,
+                  githubCreatedAt: ghStats.createdAt ?? undefined,
+                },
+              });
+            } catch (syncErr) {
+              console.error("[auth] linkAccount github sync failed:", syncErr);
+            }
+          } catch (err) {
+            console.error("[auth] linkAccount profile update failed:", err);
+          }
+        }
       }
     },
     async createUser({ user }) {
-      if (!user.id || !user.name) return;
+      if (!user.id) return;
       try {
+        const raw = user.name ? slugify(user.name, { lower: true, strict: true }) : "dev";
         const translator = ShortUniqueId.generate();
-        const raw = slugify(user.name, { lower: true, strict: true });
         const slug = `${raw}-${translator.slice(0, 8)}`;
         await Promise.all([
           prisma.user.update({
             where: { id: user.id },
             data: { slug },
           }),
+          // Do NOT set githubUsername here — it'll be set correctly in linkAccount
+          // using profile.login (the authoritative GitHub login field)
           prisma.candidateProfile.create({
-            data: {
-              userId: user.id,
-              githubUsername: user.email?.split("@")[0] ?? undefined,
-            },
+            data: { userId: user.id },
           }),
         ]);
       } catch (err) {
