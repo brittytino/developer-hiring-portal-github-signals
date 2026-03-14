@@ -8,7 +8,8 @@ import {
   Clock,
   Users,
   Star,
-  GitBranch,
+  Mail,
+  User,
   Zap,
   CheckCircle,
 } from "lucide-react";
@@ -69,6 +70,20 @@ export default async function JobDetailPage({
     include: {
       postedBy: { select: { name: true, image: true } },
       _count: { select: { applications: true } },
+      applications: {
+        orderBy: { createdAt: "desc" },
+        select: {
+          id: true,
+          status: true,
+          createdAt: true,
+          user: {
+            select: {
+              name: true,
+              email: true,
+            },
+          },
+        },
+      },
     },
   });
 
@@ -79,6 +94,12 @@ export default async function JobDetailPage({
         where: { userId_jobId: { userId: session.user.id, jobId: job.id } },
       })
     : null;
+
+  const isOwner = session?.user?.id === job.postedById;
+  const canViewApplicants =
+    !!session?.user &&
+    (session.user.role === "admin" ||
+      (session.user.role === "hr" && job.postedById === session.user.id));
 
   const alreadyApplied = !!existing;
 
@@ -151,7 +172,11 @@ export default async function JobDetailPage({
 
             {/* Apply button */}
             <div className="flex-shrink-0">
-              {alreadyApplied ? (
+              {isOwner ? (
+                <div className="flex items-center gap-2 px-6 py-3 rounded-xl border font-medium" style={{ borderColor: 'var(--blue-glow)', color: 'var(--blue)', background: 'var(--blue-dim)' }}>
+                  You posted this job
+                </div>
+              ) : alreadyApplied ? (
                 <div className="flex items-center gap-2 px-6 py-3 rounded-xl bg-green-500/10 border border-green-500/20 text-green-600 dark:text-green-400 font-medium">
                   <CheckCircle className="h-5 w-5" />
                   Applied
@@ -250,6 +275,44 @@ export default async function JobDetailPage({
               <span className="text-sm" style={{ color: 'var(--text)' }}>{job.postedBy.name}</span>
             </div>
           </div>
+
+          {canViewApplicants && (
+            <div className="panel p-5">
+              <h3 className="font-bold text-sm mb-3" style={{ color: 'var(--text)' }}>
+                Applicants ({job.applications.length})
+              </h3>
+              {job.applications.length === 0 ? (
+                <p className="text-sm" style={{ color: 'var(--muted)' }}>
+                  No applications yet.
+                </p>
+              ) : (
+                <div className="space-y-3">
+                  {job.applications.slice(0, 10).map((application) => (
+                    <div key={application.id} className="rounded-lg border p-3" style={{ borderColor: 'var(--border)' }}>
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="text-sm font-semibold" style={{ color: 'var(--text)' }}>
+                          {application.user.name ?? "Unknown"}
+                        </p>
+                        <Badge className={cn("text-[10px]", application.status === "rejected" ? "bg-red-500/15 text-red-300 border-red-500/30" : application.status === "offer" ? "bg-green-500/15 text-green-300 border-green-500/30" : application.status === "interview" ? "bg-purple-500/15 text-purple-300 border-purple-500/30" : application.status === "reviewing" ? "bg-yellow-500/15 text-yellow-300 border-yellow-500/30" : "bg-blue-500/15 text-blue-300 border-blue-500/30")}>
+                          {application.status}
+                        </Badge>
+                      </div>
+                      <div className="mt-2 space-y-1 text-xs" style={{ color: 'var(--muted-2)' }}>
+                        <p className="flex items-center gap-1.5">
+                          <Mail className="h-3.5 w-3.5" />
+                          {application.user.email ?? "No email"}
+                        </p>
+                        <p className="flex items-center gap-1.5">
+                          <User className="h-3.5 w-3.5" />
+                          Applied {new Date(application.createdAt).toLocaleDateString()}
+                        </p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
         </div>
       </div>
     </div>

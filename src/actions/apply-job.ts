@@ -28,9 +28,13 @@ export async function applyToJob(formData: FormData) {
 
   const job = await prisma.job.findUnique({
     where: { id: jobId, isActive: true },
-    select: { id: true },
+    select: { id: true, postedById: true },
   });
   if (!job) throw new Error("Job not found or no longer active.");
+
+  if (job.postedById === session.user.id) {
+    throw new Error("You cannot apply to a job you posted.");
+  }
 
   const existing = await prisma.application.findUnique({
     where: { userId_jobId: { userId: session.user.id, jobId } },
