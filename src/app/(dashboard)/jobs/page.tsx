@@ -123,7 +123,7 @@ export default async function JobsPage({
       <form method="GET" className="space-y-4">
         {/* Search input */}
         <div className="relative">
-          <span className="pointer-events-none absolute inset-y-0 left-4 flex items-center">
+          <span className="pointer-events-none absolute inset-y-0 left-3.5 flex items-center">
             <Search className="h-4 w-4" style={{ color: "var(--muted)" }} />
           </span>
           <input
@@ -131,7 +131,7 @@ export default async function JobsPage({
             defaultValue={params.q}
             type="text"
             placeholder="Search jobs, companies, technologies..."
-            className="field pl-11 h-11"
+            className="field pl-10 h-11 leading-[2.75rem]"
           />
         </div>
 
