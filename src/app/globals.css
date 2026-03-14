@@ -30,6 +30,8 @@
     --shadow-lg: 0 8px 32px rgba(0,0,0,0.1), 0 4px 12px rgba(0,0,0,0.08);
     color-scheme: light;
     --glass-bg:  rgba(255, 255, 255, 0.75);
+    --hero-grid: rgba(15, 23, 42, 0.08);
+    --hero-vignette: rgba(15, 23, 42, 0.12);
   }
 
   /* ─── Dark theme ─────────────────────────────────────────── */
@@ -61,6 +63,8 @@
     --shadow-lg: 0 8px 32px rgba(0,0,0,0.6), 0 4px 12px rgba(0,0,0,0.4);
     color-scheme: dark;
     --glass-bg:  rgba(13, 20, 36, 0.75);
+    --hero-grid: rgba(255, 255, 255, 0.05);
+    --hero-vignette: rgba(3, 8, 18, 0.7);
   }
 
   * { box-sizing: border-box; margin: 0; padding: 0; }

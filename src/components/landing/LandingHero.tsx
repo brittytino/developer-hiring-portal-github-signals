@@ -48,7 +48,7 @@ export function LandingHero() {
         aria-hidden
         className="pointer-events-none absolute inset-0 z-0"
         style={{
-          backgroundImage: "radial-gradient(rgba(255,255,255,0.042) 1px, transparent 1px)",
+          backgroundImage: "radial-gradient(var(--hero-grid) 1px, transparent 1px)",
           backgroundSize: "28px 28px",
         }}
       />
@@ -69,7 +69,7 @@ export function LandingHero() {
         className="pointer-events-none absolute inset-0 z-0"
         style={{
           background:
-            "radial-gradient(ellipse 100% 100% at 50% 50%, transparent 50%, rgba(3,8,18,0.7) 100%)",
+            "radial-gradient(ellipse 100% 100% at 50% 50%, transparent 50%, var(--hero-vignette) 100%)",
         }}
       />
 
@@ -141,10 +141,10 @@ export function LandingHero() {
         </h1>
 
         {/* Subtitle */}
-        <p className="gsap-sub mt-7 md:mt-9 text-[15px] md:text-[17px] leading-[1.7] max-w-[420px]" style={{ color: "var(--muted-2)" }}>
-          One GitHub login for candidates and hiring teams, with manual verification for hiring access.
+        <p className="gsap-sub mt-7 md:mt-9 text-[15px] md:text-[17px] leading-[1.7] max-w-[460px]" style={{ color: "var(--muted-2)" }}>
+          One GitHub login for candidates and verified hiring teams.
           <br />
-          Apply to hire once, get verified, and post roles confidently.
+          Hiring access is manually reviewed before any job goes live.
         </p>
 
         {/* CTAs */}

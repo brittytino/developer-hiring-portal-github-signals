@@ -46,7 +46,15 @@ export default async function HiringAccessPage() {
     );
   }
 
-  const existing = await getMyHiringAccessRequest();
+  let existing: Awaited<ReturnType<typeof getMyHiringAccessRequest>> = null;
+  let loadError: string | null = null;
+
+  try {
+    existing = await getMyHiringAccessRequest();
+  } catch (err) {
+    console.error("[hiring] load request failed", err);
+    loadError = "Hiring access setup is still initializing. Please refresh in a moment.";
+  }
 
   return (
     <div className="max-w-3xl mx-auto space-y-6">
@@ -56,6 +64,12 @@ export default async function HiringAccessPage() {
           One GitHub login powers both candidate and hiring workflows. Hiring access is granted after manual admin verification.
         </p>
       </div>
+
+      {loadError && (
+        <div className="rounded-xl border px-4 py-3 text-sm" style={{ borderColor: "var(--border)", background: "var(--surface-2)", color: "var(--muted-2)" }}>
+          {loadError}
+        </div>
+      )}
 
       {existing && (
         <div className="panel p-5 space-y-3">

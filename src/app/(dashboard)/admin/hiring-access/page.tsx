@@ -21,8 +21,24 @@ export default async function AdminHiringAccessPage() {
   const session = await auth();
   if (!session?.user?.id || session.user.role !== "admin") redirect("/");
 
-  const requests = await getHiringAccessRequests();
-  if (!requests) redirect("/");
+  let requests: Awaited<ReturnType<typeof getHiringAccessRequests>> = null;
+  try {
+    requests = await getHiringAccessRequests();
+  } catch (err) {
+    console.error("[admin] hiring access load failed", err);
+  }
+  if (!requests) {
+    return (
+      <div className="panel p-6">
+        <h1 className="text-xl font-bold" style={{ color: "var(--text)" }}>
+          Hiring access is still initializing
+        </h1>
+        <p className="mt-2 text-sm" style={{ color: "var(--muted-2)" }}>
+          If you just deployed, apply the latest Prisma migration and reload this page.
+        </p>
+      </div>
+    );
+  }
 
   const pendingCount = requests.filter((r: { status: string }) => r.status === "pending").length;
 
