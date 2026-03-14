@@ -48,6 +48,12 @@ enum JobDifficulty {
   staff
 }
 
+enum HiringAccessStatus {
+  pending
+  approved
+  rejected
+}
+
 model Account {
   id                String  @id @default(cuid())
   userId            String
@@ -99,6 +105,8 @@ model User {
   profile      CandidateProfile?
   applications Application[]
   postedJobs   Job[]
+  hiringAccessRequest         HiringAccessRequest?  @relation("HiringRequestOwner")
+  reviewedHiringAccessRequests HiringAccessRequest[] @relation("HiringRequestReviewer")
 }
 
 model CandidateProfile {
@@ -180,4 +188,26 @@ model Application {
   job  Job  @relation(fields: [jobId], references: [id], onDelete: Cascade)
 
   @@unique([userId, jobId])
+}
+
+model HiringAccessRequest {
+  id            String             @id @default(cuid())
+  userId        String             @unique
+  companyName   String
+  workEmail     String
+  companyWebsite String?
+  linkedinUrl   String?
+  reason        String             @db.Text
+  status        HiringAccessStatus @default(pending)
+  adminNotes    String?            @db.Text
+  reviewedById  String?
+  reviewedAt    DateTime?
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+
+  user       User  @relation("HiringRequestOwner", fields: [userId], references: [id], onDelete: Cascade)
+  reviewedBy User? @relation("HiringRequestReviewer", fields: [reviewedById], references: [id])
+
+  @@index([status])
+  @@index([createdAt])
 }

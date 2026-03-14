@@ -36,7 +36,8 @@ export default auth((req: NextRequest & { auth: { user?: { role?: string } } | n
   if (
     pathname.startsWith("/dev") ||
     pathname.startsWith("/applications") ||
-    pathname.startsWith("/profile")
+    pathname.startsWith("/profile") ||
+    pathname.startsWith("/hiring")
   ) {
     if (!isLoggedIn) {
       return NextResponse.redirect(new URL("/login", req.url));

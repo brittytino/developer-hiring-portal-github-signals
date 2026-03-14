@@ -15,6 +15,10 @@ export async function applyToJob(formData: FormData) {
   const session = await auth();
   if (!session?.user?.id) redirect("/login");
 
+  if (session.user.role === "hr" || session.user.role === "admin") {
+    throw new Error("Hiring team accounts cannot apply to jobs.");
+  }
+
   // Rate limit by user
   const { success } = await apiRatelimit.limit(session.user.id);
   if (!success) {

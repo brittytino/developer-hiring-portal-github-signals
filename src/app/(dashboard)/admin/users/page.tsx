@@ -1,5 +1,6 @@
 import { auth } from "@/lib/auth";
 import { redirect } from "next/navigation";
+import Link from "next/link";
 import { getUsers } from "@/actions/admin-actions";
 import { RoleSelector } from "@/components/admin/RoleSelector";
 import type { Metadata } from "next";
@@ -29,8 +30,14 @@ export default async function AdminUsersPage() {
       <div>
         <h1 className="page-title">User Management</h1>
         <p className="page-sub">
-          Promote GitHub users to HR or Admin. Changes take effect on next sign-in.
+          Manage roles after verification. HR access is approved manually from the hiring request queue.
         </p>
+      </div>
+
+      <div className="flex justify-end">
+        <Link href="/admin/hiring-access" className="btn btn-primary btn-sm">
+          Review Hiring Requests
+        </Link>
       </div>
 
       {/* Stats */}
@@ -55,8 +62,8 @@ export default async function AdminUsersPage() {
         Admin GitHub usernames in{" "}
         <code className="text-amber-400 bg-amber-500/10 rounded px-1">ADMIN_GITHUB_USERNAMES</code>{" "}
         env var are auto-promoted to admin on every login.
-        All other users start as <span className="text-[#60A5FA]">candidate</span> and can be
-        promoted here.
+        All other users start as <span className="text-[#60A5FA]">candidate</span>. Hiring team
+        promotion should follow a reviewed request from the hiring queue.
       </div>
 
       {/* User table */}

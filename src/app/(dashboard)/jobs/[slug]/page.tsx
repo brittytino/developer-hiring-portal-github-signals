@@ -96,6 +96,8 @@ export default async function JobDetailPage({
     : null;
 
   const isOwner = session?.user?.id === job.postedById;
+  const isHiringAccount =
+    session?.user?.role === "hr" || session?.user?.role === "admin";
   const canViewApplicants =
     !!session?.user &&
     (session.user.role === "admin" ||
@@ -175,6 +177,10 @@ export default async function JobDetailPage({
               {isOwner ? (
                 <div className="flex items-center gap-2 px-6 py-3 rounded-xl border font-medium" style={{ borderColor: 'var(--blue-glow)', color: 'var(--blue)', background: 'var(--blue-dim)' }}>
                   You posted this job
+                </div>
+              ) : isHiringAccount ? (
+                <div className="flex items-center gap-2 px-6 py-3 rounded-xl border font-medium" style={{ borderColor: 'var(--border)', color: 'var(--muted-2)', background: 'var(--surface-2)' }}>
+                  Hiring accounts cannot apply
                 </div>
               ) : alreadyApplied ? (
                 <div className="flex items-center gap-2 px-6 py-3 rounded-xl bg-green-500/10 border border-green-500/20 text-green-600 dark:text-green-400 font-medium">

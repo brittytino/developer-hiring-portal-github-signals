@@ -72,12 +72,6 @@ export function LandingHero() {
       {/* ─── NAV ─── */}
       <nav className="gsap-nav relative z-10 flex items-center justify-between px-8 md:px-14 py-6 flex-shrink-0">
         <div className="flex items-center gap-2">
-          <div
-            className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#2563EB]"
-            style={{ boxShadow: "0 0 18px rgba(37,99,235,0.55)" }}
-          >
-            <Zap className="h-4 w-4 text-white" strokeWidth={2.5} />
-          </div>
           <span className="text-[15px] font-bold tracking-tight text-white">crew</span>
         </div>
 
@@ -136,9 +130,9 @@ export function LandingHero() {
 
         {/* Subtitle */}
         <p className="gsap-sub mt-7 md:mt-9 text-[15px] md:text-[17px] text-[#475569] leading-[1.7] max-w-[340px]">
-          Your GitHub profile replaces the resume.
+          One GitHub login for candidates and hiring teams.
           <br />
-          No keywords. No cover letters.
+          Hiring access is granted after admin verification.
         </p>
 
         {/* CTAs */}
@@ -151,7 +145,7 @@ export function LandingHero() {
             }}
           >
             <Github className="h-[15px] w-[15px]" />
-            Get started free
+            Continue with GitHub
             <ArrowUpRight className="h-[13px] w-[13px] -mr-0.5" />
           </Link>
           <Link
@@ -167,8 +161,8 @@ export function LandingHero() {
       <div className="gsap-strip relative z-10 border-t border-white/[0.05] py-4 px-8 md:px-14 flex-shrink-0">
         <div className="flex items-center justify-center gap-10 md:gap-20">
           {[
-            ["GitHub-first", "zero resume required"],
-            ["One-click", "instant apply"],
+            ["GitHub-first", "single account for all users"],
+            ["Verified hiring", "manual admin approval"],
             ["Real signal", "code over keywords"],
           ].map(([title, sub]) => (
             <div key={title} className="hidden sm:flex flex-col items-center gap-0.5">

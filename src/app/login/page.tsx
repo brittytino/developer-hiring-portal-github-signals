@@ -91,13 +91,13 @@ export default async function LoginPage({
             </h1>
 
             <p className="max-w-2xl text-base sm:text-lg md:text-xl" style={{ color: "var(--muted-2)" }}>
-              Browse jobs freely like modern career platforms. Sign in only when you are ready to apply.
+              One GitHub login for both candidates and hiring teams. Hiring access is enabled only after manual verification.
             </p>
 
             <div className="grid max-w-2xl grid-cols-1 gap-3 sm:grid-cols-3">
-              <FeatureChip title="Open Job Access" value="No login to view jobs" />
-              <FeatureChip title="GitHub Verified" value="Public profile based" />
-              <FeatureChip title="Fast Apply" value="One-click with GitHub" />
+              <FeatureChip title="Open Job Access" value="No login needed to browse" />
+              <FeatureChip title="Single Login" value="GitHub for all users" />
+              <FeatureChip title="Verified Hiring" value="Manual admin approval" />
             </div>
           </div>
 

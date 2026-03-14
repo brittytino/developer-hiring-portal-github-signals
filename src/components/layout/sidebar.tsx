@@ -24,6 +24,7 @@ const devLinks = [
   { href: "/dev", label: "Dashboard", icon: LayoutDashboard },
   { href: "/jobs", label: "Browse Jobs", icon: Briefcase },
   { href: "/applications", label: "My Applications", icon: FileText },
+  { href: "/hiring/apply", label: "Hiring Access", icon: ShieldCheck },
   { href: "/profile", label: "Profile", icon: User },
 ];
 
@@ -37,6 +38,7 @@ const adminLinks = [
   { href: "/hr/dashboard", label: "Overview", icon: LayoutDashboard },
   { href: "/hr/candidates", label: "Candidates", icon: Users },
   { href: "/hr/jobs", label: "My Postings", icon: Briefcase },
+  { href: "/admin/hiring-access", label: "Hiring Requests", icon: FileText },
   { href: "/admin/users", label: "User Management", icon: ShieldCheck },
 ];
 
