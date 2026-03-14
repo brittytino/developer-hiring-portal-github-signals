@@ -123,9 +123,6 @@ export default async function JobsPage({
       <form method="GET" className="space-y-4">
         {/* Search input */}
         <div className="relative">
-          <span className="pointer-events-none absolute inset-y-0 left-3.5 flex items-center">
-            <Search className="h-4 w-4" style={{ color: "var(--muted)" }} />
-          </span>
           <input
             name="q"
             defaultValue={params.q}
