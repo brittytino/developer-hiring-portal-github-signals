@@ -1,6 +1,5 @@
 import { auth, signIn } from "@/lib/auth";
 import { redirect } from "next/navigation";
-import { Zap } from "lucide-react";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
@@ -13,7 +12,7 @@ export const metadata: Metadata = {
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string }>;
+  searchParams: Promise<{ error?: string; next?: string }>;
 }) {
   const [session, params] = await Promise.all([auth(), searchParams]);
   if (session?.user) redirect("/");
@@ -29,99 +28,157 @@ export default async function LoginPage({
     ? (errorMap[params.error] ?? errorMap.Default)
     : null;
 
+  const redirectTo =
+    params.next && params.next.startsWith("/") && !params.next.startsWith("//")
+      ? params.next
+      : "/";
+
   return (
     <div
       style={{ height: "100dvh", background: "var(--bg)" }}
-      className="relative flex items-center justify-center overflow-hidden"
+      className="relative overflow-hidden"
     >
-      {/* Dot grid */}
       <div
         className="pointer-events-none absolute inset-0"
         style={{
           backgroundImage:
-            "radial-gradient(circle, rgba(255,255,255,0.04) 1px, transparent 1px)",
-          backgroundSize: "28px 28px",
+            "radial-gradient(circle, rgba(255,255,255,0.035) 1px, transparent 1px)",
+          backgroundSize: "26px 26px",
         }}
       />
-      {/* Blue bloom */}
       <div
         className="pointer-events-none absolute"
         style={{
-          top: "30%",
-          left: "50%",
-          transform: "translate(-50%, -50%)",
-          width: 480,
-          height: 480,
+          top: "15%",
+          left: "8%",
+          width: 600,
+          height: 600,
           background:
-            "radial-gradient(ellipse at center, rgba(37,99,235,0.14) 0%, transparent 70%)",
+            "radial-gradient(ellipse at center, rgba(37,99,235,0.2) 0%, transparent 70%)",
+        }}
+      />
+      <div
+        className="pointer-events-none absolute"
+        style={{
+          bottom: "-10%",
+          right: "-10%",
+          width: 520,
+          height: 520,
+          background:
+            "radial-gradient(ellipse at center, rgba(16,185,129,0.14) 0%, transparent 70%)",
         }}
       />
 
-      <div className="relative z-10 w-full max-w-sm px-4">
-        {/* Brand */}
-        <div className="mb-10 flex flex-col items-center gap-3 text-center">
-          <div
-            className="flex h-12 w-12 items-center justify-center rounded-2xl glow-blue"
-            style={{ background: "var(--blue)" }}
-          >
-            <Zap className="h-6 w-6 text-white" />
-          </div>
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight" style={{ color: 'var(--text)' }}>
-              Welcome to Crew
-            </h1>
-            <p className="mt-1 text-sm" style={{ color: "var(--muted-2)" }}>
-              Code-first hiring — your GitHub is your resume.
-            </p>
-          </div>
-        </div>
-
-        {/* Card */}
-        <div className="panel p-8">
-          {errorMessage && (
-            <div
-              className="mb-6 rounded-xl border px-4 py-3 text-sm"
+      <div className="relative z-10 mx-auto h-full w-full max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="grid h-full grid-cols-1 items-center gap-10 py-8 lg:grid-cols-[1.25fr_0.75fr] lg:gap-14">
+          <div className="space-y-6 lg:space-y-8">
+            <p
+              className="inline-flex items-center rounded-full border px-3 py-1 text-xs font-semibold tracking-[0.14em] uppercase"
               style={{
-                background: "rgba(239,68,68,0.08)",
-                borderColor: "rgba(239,68,68,0.2)",
-                color: "#f87171",
+                borderColor: "var(--blue-glow)",
+                color: "var(--blue)",
+                background: "rgba(37,99,235,0.1)",
               }}
             >
-              {errorMessage}
-            </div>
-          )}
+              Developer Careers, Rebuilt
+            </p>
 
-          <form
-            action={async () => {
-              "use server";
-              await signIn("github", { redirectTo: "/" });
-            }}
-          >
-            <button
-              type="submit"
-              className="w-full flex items-center justify-center gap-2.5 rounded-xl bg-white text-[#0a0a0a] font-bold text-[0.9375rem] transition-colors hover:bg-slate-100 active:scale-[0.98]"
-              style={{ height: "2.875rem" }}
+            <h1
+              className="max-w-3xl text-4xl font-black leading-[1.02] sm:text-5xl md:text-6xl xl:text-7xl"
+              style={{ color: "var(--text)" }}
             >
-              <GitHubSvg />
-              Continue with GitHub
-            </button>
-          </form>
+              Land your next role with your GitHub, not a boring resume.
+            </h1>
 
-          <p
-            className="mt-6 text-center text-xs leading-relaxed"
-            style={{ color: "var(--muted)" }}
-          >
-            Read-only access to your public GitHub profile.
-            <br />
-            HR &amp; admins share the same login.
-          </p>
+            <p className="max-w-2xl text-base sm:text-lg md:text-xl" style={{ color: "var(--muted-2)" }}>
+              Browse jobs freely like modern career platforms. Sign in only when you are ready to apply.
+            </p>
+
+            <div className="grid max-w-2xl grid-cols-1 gap-3 sm:grid-cols-3">
+              <FeatureChip title="Open Job Access" value="No login to view jobs" />
+              <FeatureChip title="GitHub Verified" value="Public profile based" />
+              <FeatureChip title="Fast Apply" value="One-click with GitHub" />
+            </div>
+          </div>
+
+          <div className="w-full">
+            <div className="panel p-6 sm:p-8 lg:p-10">
+              <p className="text-sm font-medium uppercase tracking-[0.16em]" style={{ color: "var(--muted)" }}>
+                Welcome Back
+              </p>
+              <h2 className="mt-3 text-2xl font-extrabold sm:text-3xl" style={{ color: "var(--text)" }}>
+                Continue with GitHub
+              </h2>
+              <p className="mt-2 text-sm sm:text-base" style={{ color: "var(--muted-2)" }}>
+                Apply faster by sharing your open-source footprint and coding signals instantly.
+              </p>
+
+              {errorMessage && (
+                <div
+                  className="mt-5 rounded-xl border px-4 py-3 text-sm"
+                  style={{
+                    background: "rgba(239,68,68,0.08)",
+                    borderColor: "rgba(239,68,68,0.2)",
+                    color: "#f87171",
+                  }}
+                >
+                  {errorMessage}
+                </div>
+              )}
+
+              <form
+                className="mt-6"
+                action={async () => {
+                  "use server";
+                  await signIn("github", { redirectTo });
+                }}
+              >
+                <button
+                  type="submit"
+                  className="w-full flex items-center justify-center gap-3 rounded-xl font-bold text-[0.95rem] transition-all hover:-translate-y-0.5 active:translate-y-0"
+                  style={{
+                    height: "3rem",
+                    color: "#f7fafc",
+                    background: "linear-gradient(180deg, #1f2937 0%, #111827 100%)",
+                    border: "1px solid rgba(255,255,255,0.14)",
+                    boxShadow: "0 14px 36px rgba(0,0,0,0.35)",
+                  }}
+                >
+                  <GitHubSvg />
+                  Continue with GitHub
+                </button>
+              </form>
+
+              <p className="mt-5 text-center text-xs leading-relaxed" style={{ color: "var(--muted)" }}>
+                No password required. We request read-only access to public profile data.
+              </p>
+
+              <p className="mt-2 text-center text-xs" style={{ color: "var(--muted)" }}>
+                By continuing, you agree to our Terms and Privacy Policy.
+              </p>
+            </div>
+          </div>
         </div>
-
-        {/* Footer */}
-        <p className="mt-6 text-center text-xs" style={{ color: "var(--muted)" }}>
-          By continuing, you agree to our Terms &amp; Privacy Policy.
-        </p>
       </div>
+    </div>
+  );
+}
+
+function FeatureChip({ title, value }: { title: string; value: string }) {
+  return (
+    <div
+      className="rounded-xl border px-4 py-3"
+      style={{
+        borderColor: "var(--border)",
+        background: "rgba(255,255,255,0.03)",
+      }}
+    >
+      <p className="text-[0.72rem] uppercase tracking-[0.12em]" style={{ color: "var(--muted)" }}>
+        {title}
+      </p>
+      <p className="mt-1 text-sm font-semibold" style={{ color: "var(--text)" }}>
+        {value}
+      </p>
     </div>
   );
 }
@@ -130,8 +187,8 @@ function GitHubSvg() {
   return (
     <svg
       viewBox="0 0 24 24"
-      width="18"
-      height="18"
+      width="19"
+      height="19"
       fill="currentColor"
       aria-hidden="true"
     >

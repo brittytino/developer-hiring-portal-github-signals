@@ -20,9 +20,14 @@ export function ApplyButton({ jobId, isLoggedIn, jobTitle, companyName }: ApplyB
   const [error, setError] = useState("");
   const router = useRouter();
 
+  const navigateToLogin = () => {
+    const next = typeof window !== "undefined" ? window.location.pathname : "/jobs";
+    router.push(`/login?next=${encodeURIComponent(next)}`);
+  };
+
   const handleApply = async () => {
     if (!isLoggedIn) {
-      router.push("/login");
+      navigateToLogin();
       return;
     }
 
@@ -43,7 +48,7 @@ export function ApplyButton({ jobId, isLoggedIn, jobTitle, companyName }: ApplyB
   if (!isLoggedIn) {
     return (
       <button
-        onClick={() => router.push("/login")}
+        onClick={navigateToLogin}
         className="flex items-center gap-2 px-6 py-3 rounded-xl text-white font-semibold transition-all hover:opacity-90 active:scale-[0.98]"
         style={{ background: 'var(--blue)', boxShadow: 'var(--shadow-lg)' }}
       >
