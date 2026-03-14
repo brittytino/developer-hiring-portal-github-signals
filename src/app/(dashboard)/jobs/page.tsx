@@ -3,7 +3,7 @@ import { prisma } from "@/lib/db";
 import Link from "next/link";
 import { JobCard } from "@/components/job/job-card";
 import { Badge } from "@/components/ui/badge";
-import { Search, Filter, Zap, Briefcase } from "lucide-react";
+import { Search, Filter, Zap, Briefcase, Sparkles } from "lucide-react";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
@@ -92,25 +92,38 @@ export default async function JobsPage({
   ]);
 
   // Get all unique skills for filter chips
-  const allSkills = [...new Set(jobs.flatMap((j) => j.skills))].slice(0, 20);
+  const allSkills = [
+    ...new Set(
+      jobs.flatMap((j) => (Array.isArray(j.skills) ? j.skills : []))
+    ),
+  ].slice(0, 20);
 
   return (
     <div className="space-y-8">
       {/* Header */}
-      <div>
-        <h1 className="page-title">
-          Jobs <span className="gradient-text">Feed</span>
-        </h1>
-        <p className="page-sub">
-          {jobs.length} open position{jobs.length !== 1 ? "s" : ""} — code-first companies only.
-        </p>
+      <div className="panel p-6 sm:p-8 relative overflow-hidden">
+        <div className="absolute -top-24 -right-24 h-56 w-56 rounded-full opacity-60" style={{ background: "radial-gradient(circle, rgba(37,99,235,0.18) 0%, transparent 70%)" }} />
+        <div className="absolute -bottom-28 -left-24 h-56 w-56 rounded-full opacity-60" style={{ background: "radial-gradient(circle, rgba(14,165,233,0.16) 0%, transparent 70%)" }} />
+        <div className="relative">
+          <p className="inline-flex items-center gap-2 text-[11px] uppercase tracking-[0.2em] font-semibold" style={{ color: "var(--muted)" }}>
+            <Sparkles className="h-3.5 w-3.5" style={{ color: "var(--blue)" }} />
+            Code-first roles
+          </p>
+          <h1 className="mt-3 text-3xl sm:text-4xl font-black tracking-tight" style={{ color: "var(--text)" }}>
+            Find work that values real signal.
+          </h1>
+          <p className="mt-2 text-sm sm:text-base" style={{ color: "var(--muted-2)" }}>
+            {jobs.length} open position{jobs.length !== 1 ? "s" : ""} from verified hiring teams.
+            Hiring access is manually reviewed to protect candidate trust.
+          </p>
+        </div>
       </div>
 
       {/* Search & Filter bar */}
       <form method="GET" className="space-y-4">
         {/* Search input */}
         <div className="relative">
-          <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500" />
+          <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4" style={{ color: "var(--muted)" }} />
           <input
             name="q"
             defaultValue={params.q}
@@ -122,7 +135,7 @@ export default async function JobsPage({
 
         {/* Filter row */}
         <div className="flex flex-wrap items-center gap-3">
-          <div className="flex items-center gap-2 text-sm text-gray-500">
+          <div className="flex items-center gap-2 text-sm" style={{ color: "var(--muted-2)" }}>
             <Filter className="h-4 w-4" />
             Filters:
           </div>
@@ -196,10 +209,10 @@ export default async function JobsPage({
 
       {/* Jobs grid */}
       {jobs.length === 0 ? (
-        <div className="text-center py-24">
-          <Briefcase className="h-14 w-14 text-gray-700 mx-auto mb-4" />
-          <h3 className="text-xl font-bold text-gray-400">No jobs found</h3>
-          <p className="text-gray-600 mt-1">
+        <div className="text-center py-20 panel">
+          <Briefcase className="h-12 w-12 mx-auto mb-4" style={{ color: "var(--muted)" }} />
+          <h3 className="text-xl font-bold" style={{ color: "var(--muted-2)" }}>No jobs found</h3>
+          <p className="mt-1 text-sm" style={{ color: "var(--muted)" }}>
             Try adjusting your search or filters.
           </p>
         </div>
@@ -217,13 +230,13 @@ export default async function JobsPage({
       )}
 
       {/* Stats strip */}
-      <div className="flex items-center justify-center gap-8 py-6 border-t border-white/[0.06] text-sm text-gray-500">
-        <span className="flex items-center gap-2">
-          <Zap className="h-4 w-4 text-[#60A5FA]" />
+      <div className="flex items-center justify-center gap-8 py-6 border-t" style={{ borderColor: "var(--border)", color: "var(--muted-2)" }}>
+        <span className="flex items-center gap-2 text-sm">
+          <Zap className="h-4 w-4" style={{ color: "var(--blue)" }} />
           Code-first evaluation
         </span>
-        <span className="flex items-center gap-2">
-          <Briefcase className="h-4 w-4 text-green-400" />
+        <span className="flex items-center gap-2 text-sm">
+          <Briefcase className="h-4 w-4" style={{ color: "var(--green)" }} />
           {jobs.filter((j) => j.isRemote).length} remote positions
         </span>
       </div>

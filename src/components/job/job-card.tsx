@@ -40,17 +40,19 @@ function timeAgo(date: Date): string {
 }
 
 export function JobCard({ job, applied, applicationStatus }: JobCardProps) {
+  const skills = Array.isArray(job.skills) ? job.skills : [];
+
   return (
     <Link href={`/jobs/${job.slug}`} className="block group">
       <div className="panel panel-hover relative p-5">
         {/* Glow on hover */}
-        <div className="absolute inset-0 rounded-xl opacity-0 group-hover:opacity-100 transition-opacity duration-300 bg-gradient-to-br from-[#2563EB]/5 to-transparent pointer-events-none" />
+        <div className="absolute inset-0 rounded-xl opacity-0 group-hover:opacity-100 transition-opacity duration-300 bg-gradient-to-br from-[#2563EB]/10 to-transparent pointer-events-none" />
 
         <div className="relative">
           {/* Header */}
           <div className="flex items-start justify-between gap-3 mb-4">
             <div className="flex-1 min-w-0">
-              <h3 className="text-base font-bold group-hover:text-[#2563eb] transition-colors truncate" style={{ color: 'var(--text)' }}>
+              <h3 className="text-base font-bold group-hover:text-[#2563eb] transition-colors" style={{ color: 'var(--text)' }}>
                 {job.title}
               </h3>
               <p className="mt-0.5 text-sm font-medium" style={{ color: 'var(--muted-2)' }}>
@@ -96,13 +98,16 @@ export function JobCard({ job, applied, applicationStatus }: JobCardProps) {
 
           {/* Skills */}
           <div className="flex flex-wrap gap-1.5 mb-4">
-            {job.skills.slice(0, 5).map((skill) => (
+            {skills.slice(0, 5).map((skill) => (
               <Badge key={skill} variant="secondary">
                 {skill}
               </Badge>
             ))}
-            {job.skills.length > 5 && (
-              <Badge variant="secondary">+{job.skills.length - 5}</Badge>
+            {skills.length > 5 && (
+              <Badge variant="secondary">+{skills.length - 5}</Badge>
+            )}
+            {skills.length === 0 && (
+              <Badge variant="secondary">Skills on request</Badge>
             )}
           </div>
 
