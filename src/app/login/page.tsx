@@ -47,7 +47,7 @@ export default async function LoginPage({
         }}
       />
       <div
-        className="pointer-events-none absolute"
+        className="pointer-events-none absolute hidden sm:block"
         style={{
           top: "15%",
           left: "8%",
@@ -58,7 +58,7 @@ export default async function LoginPage({
         }}
       />
       <div
-        className="pointer-events-none absolute"
+        className="pointer-events-none absolute hidden sm:block"
         style={{
           bottom: "-10%",
           right: "-10%",
@@ -69,8 +69,8 @@ export default async function LoginPage({
         }}
       />
 
-      <div className="relative z-10 mx-auto w-full max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-[1.15fr_0.85fr] lg:gap-14">
+      <div className="relative z-10 mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
+        <div className="grid grid-cols-1 gap-10 lg:min-h-[70vh] lg:grid-cols-[1.15fr_0.85fr] lg:items-center lg:gap-14">
           <div className="space-y-6 lg:space-y-8">
             <p
               className="inline-flex items-center rounded-full border px-3 py-1 text-xs font-semibold tracking-[0.14em] uppercase"
@@ -101,8 +101,8 @@ export default async function LoginPage({
             </div>
           </div>
 
-          <div className="w-full">
-            <div className="panel p-6 sm:p-8 lg:p-10">
+          <div className="w-full lg:justify-self-end">
+            <div className="panel mx-auto max-w-md p-6 sm:p-8 lg:max-w-none lg:p-10">
               <p className="text-sm font-medium uppercase tracking-[0.16em]" style={{ color: "var(--muted)" }}>
                 Secure Sign In
               </p>
@@ -137,7 +137,7 @@ export default async function LoginPage({
                   type="submit"
                   className="w-full flex items-center justify-center gap-3 rounded-xl font-bold text-[0.95rem] transition-all hover:-translate-y-0.5 active:translate-y-0"
                   style={{
-                    height: "3rem",
+                    height: "3.25rem",
                     color: "#f7fafc",
                     background: "linear-gradient(180deg, #1f2937 0%, #111827 100%)",
                     border: "1px solid rgba(255,255,255,0.14)",
