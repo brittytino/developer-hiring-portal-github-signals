@@ -7,11 +7,13 @@ cloudinary.config({
   secure: true,
 });
 
-const ALLOWED_MIME_TYPES = ["application/pdf"];
+const ALLOWED_MIME_TYPES = ["application/pdf", "application/octet-stream"];
 const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024; // 5MB
 
 export async function uploadResume(file: File): Promise<string> {
-  if (!ALLOWED_MIME_TYPES.includes(file.type)) {
+  const isPdfName = file.name?.toLowerCase().endsWith(".pdf");
+  const hasAllowedType = ALLOWED_MIME_TYPES.includes(file.type);
+  if (!hasAllowedType || (file.type === "application/octet-stream" && !isPdfName)) {
     throw new Error("Invalid file type. Only PDF allowed.");
   }
   if (file.size > MAX_FILE_SIZE_BYTES) {

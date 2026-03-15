@@ -174,13 +174,13 @@ export default async function ProfilePage({
               <label className="label">GitHub Username</label>
               <input
                 type="text"
-                name="githubUsername"
-                defaultValue={profile?.githubUsername ?? ""}
-                placeholder="your-username"
+                value={profile?.githubUsername ?? ""}
+                readOnly
                 className="field"
+                style={{ background: "var(--surface-2)", color: "var(--muted-2)" }}
               />
               <p className="text-[11px] mt-1" style={{ color: "var(--muted)" }}>
-                Saving will auto-sync your GitHub stats.
+                Linked from GitHub login and cannot be edited.
               </p>
             </div>
             <Field
