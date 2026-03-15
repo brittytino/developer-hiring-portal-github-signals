@@ -7,17 +7,12 @@ cloudinary.config({
   secure: true,
 });
 
-const ALLOWED_MIME_TYPES = [
-  "application/pdf",
-  "image/png",
-  "image/jpeg",
-  "image/jpg",
-];
+const ALLOWED_MIME_TYPES = ["application/pdf"];
 const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024; // 5MB
 
 export async function uploadResume(file: File): Promise<string> {
   if (!ALLOWED_MIME_TYPES.includes(file.type)) {
-    throw new Error("Invalid file type. Only PDF, PNG, JPG/JPEG allowed.");
+    throw new Error("Invalid file type. Only PDF allowed.");
   }
   if (file.size > MAX_FILE_SIZE_BYTES) {
     throw new Error("File too large. Maximum size is 5MB.");
@@ -31,7 +26,7 @@ export async function uploadResume(file: File): Promise<string> {
       {
         folder: "resumes",
         resource_type: "auto",
-        allowed_formats: ["pdf", "png", "jpg", "jpeg"],
+        allowed_formats: ["pdf"],
         max_bytes: MAX_FILE_SIZE_BYTES,
       },
       (error, result) => {

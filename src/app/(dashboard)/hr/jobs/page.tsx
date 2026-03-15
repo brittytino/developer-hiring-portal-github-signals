@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Briefcase, Plus, Users } from "lucide-react";
 import { cn, jobStatusColor, jobStatusLabel } from "@/lib/utils";
 import type { Metadata } from "next";
+import { expireJobsIfNeeded } from "@/lib/jobs";
 
 export const metadata: Metadata = {
   title: "Manage Jobs",
@@ -18,6 +19,8 @@ export default async function HRJobsPage() {
   if (!session?.user || (session.user.role !== "hr" && session.user.role !== "admin")) {
     redirect("/");
   }
+
+  await expireJobsIfNeeded();
 
   const jobs = await prisma.job.findMany({
     where: session.user.role === "admin" ? undefined : { postedById: session.user.id },
@@ -60,6 +63,9 @@ export default async function HRJobsPage() {
       ) : (
         <div className="space-y-3">
           {jobs.map((job) => (
+            (() => {
+              const status = job.status as string;
+              return (
             <div
               key={job.id}
               className="panel px-5 py-4 flex flex-col sm:flex-row sm:items-center gap-4 hover:border-[#2563EB]/30 transition-all"
@@ -75,7 +81,15 @@ export default async function HRJobsPage() {
                   <div
                     className={cn(
                       "h-2 w-2 rounded-full",
-                      job.status === "live" ? "bg-green-400" : job.status === "review" ? "bg-amber-400" : job.status === "draft" ? "bg-gray-400" : "bg-red-500"
+                      status === "live"
+                        ? "bg-green-400"
+                        : status === "review"
+                        ? "bg-amber-400"
+                        : status === "draft"
+                        ? "bg-gray-400"
+                        : status === "expired"
+                        ? "bg-slate-400"
+                        : "bg-red-500"
                     )}
                   />
                 </div>
@@ -99,8 +113,8 @@ export default async function HRJobsPage() {
                 </div>
 
                 <div className="flex items-center gap-2">
-                  <Badge className={cn("text-[10px] border", jobStatusColor(job.status))}>
-                    {jobStatusLabel(job.status)}
+                  <Badge className={cn("text-[10px] border", jobStatusColor(status))}>
+                    {jobStatusLabel(status)}
                   </Badge>
                   <Link
                     href={`/hr/jobs/${job.id}/edit`}
@@ -118,6 +132,8 @@ export default async function HRJobsPage() {
                 </div>
               </div>
             </div>
+              );
+            })()
           ))}
         </div>
       )}

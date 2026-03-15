@@ -1,25 +1,44 @@
 import type { CandidateProfile } from "@prisma/client";
 
-type ProfileScoreInput = Pick<
-  CandidateProfile,
-  | "githubUsername"
-  | "primaryRole"
-  | "experienceLevel"
-  | "location"
-  | "skills"
-  | "resumeUrl"
-  | "portfolioUrl"
-  | "websiteUrl"
-  | "linkedinUrl"
-  | "availability"
-  | "yearsExperience"
-  | "repoCount"
-  | "stars"
->;
+type ProfileScoreInput = Partial<
+  Pick<
+    CandidateProfile,
+    | "githubUsername"
+    | "primaryRole"
+    | "experienceLevel"
+    | "location"
+    | "skills"
+    | "resumeUrl"
+    | "portfolioUrl"
+    | "websiteUrl"
+    | "linkedinUrl"
+    | "availability"
+    | "yearsExperience"
+    | "repoCount"
+    | "stars"
+    | "bio"
+  >
+> & {
+  name?: string | null;
+  email?: string | null;
+};
 
 export function calculateProfileCompletion(profile: ProfileScoreInput | null) {
   if (!profile) {
-    return { score: 0, missing: ["githubUsername", "primaryRole", "experienceLevel", "location", "skills"] };
+    return {
+      score: 0,
+      missing: [
+        "name",
+        "email",
+        "githubUsername",
+        "primaryRole",
+        "experienceLevel",
+        "location",
+        "skills",
+        "bio",
+        "resumeOrPortfolio",
+      ],
+    };
   }
 
   const skills = Array.isArray(profile.skills)
@@ -29,7 +48,13 @@ export function calculateProfileCompletion(profile: ProfileScoreInput | null) {
   const missing: string[] = [];
   let score = 0;
 
-  if (profile.githubUsername) score += 15;
+  if (profile.name) score += 10;
+  else missing.push("name");
+
+  if (profile.email) score += 10;
+  else missing.push("email");
+
+  if (profile.githubUsername) score += 10;
   else missing.push("githubUsername");
 
   if (profile.primaryRole) score += 10;
@@ -41,17 +66,14 @@ export function calculateProfileCompletion(profile: ProfileScoreInput | null) {
   if (profile.location) score += 10;
   else missing.push("location");
 
-  if (skills.length >= 3) score += 15;
+  if (profile.bio) score += 10;
+  else missing.push("bio");
+
+  if (skills.length >= 3) score += 10;
   else missing.push("skills");
 
-  if (profile.resumeUrl) score += 10;
-  else missing.push("resumeUrl");
-
-  if (profile.portfolioUrl || profile.websiteUrl || profile.linkedinUrl) score += 10;
-  else missing.push("portfolioUrl");
-
-  if (profile.availability || profile.yearsExperience != null) score += 10;
-  else missing.push("availability");
+  if (profile.resumeUrl || profile.portfolioUrl || profile.websiteUrl || profile.linkedinUrl) score += 10;
+  else missing.push("resumeOrPortfolio");
 
   if (profile.repoCount != null || profile.stars != null) score += 10;
   else missing.push("githubStats");

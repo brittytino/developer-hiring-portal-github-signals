@@ -5,6 +5,7 @@ import { JobCard } from "@/components/job/job-card";
 import { Badge } from "@/components/ui/badge";
 import { Search, Filter, Zap, Briefcase, Sparkles } from "lucide-react";
 import type { Metadata } from "next";
+import { expireJobsIfNeeded } from "@/lib/jobs";
 
 export const metadata: Metadata = {
   title: "Browse Developer Jobs",
@@ -48,6 +49,8 @@ export default async function JobsPage({
 }) {
   const session = await auth();
   const params = await searchParams;
+
+  await expireJobsIfNeeded();
 
   const now = new Date();
   const where: Record<string, unknown> = {

@@ -28,7 +28,11 @@ export default async function ProfilePage({
     where: { userId: session.user.id },
   });
 
-  const { score: completionScore } = calculateProfileCompletion(profile);
+  const { score: completionScore } = calculateProfileCompletion({
+    ...profile,
+    name: session.user.name ?? null,
+    email: session.user.email ?? null,
+  });
 
   const skills = Array.isArray(profile?.skills)
     ? (profile.skills as string[]).join(", ")
@@ -348,11 +352,11 @@ export default async function ProfilePage({
           className="space-y-4"
         >
           <div>
-            <label className="label">Upload Resume (PDF, PNG, JPG — max 5 MB)</label>
+            <label className="label">Upload Resume (PDF — max 5 MB)</label>
             <input
               type="file"
               name="resume"
-              accept=".pdf,.png,.jpg,.jpeg"
+                accept="application/pdf"
               className="block w-full text-[13px] cursor-pointer"
               style={{
                 color: "var(--muted-2)",

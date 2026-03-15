@@ -53,6 +53,7 @@ enum JobStatus {
   review
   live
   closed
+  expired
 }
 
 enum HiringAccessStatus {
@@ -115,6 +116,8 @@ model User {
   hiringAccessRequest         HiringAccessRequest?  @relation("HiringRequestOwner")
   reviewedHiringAccessRequests HiringAccessRequest[] @relation("HiringRequestReviewer")
   jobAuditLogs JobAuditLog[] @relation("JobAuditActor")
+
+  @@index([role])
 }
 
 model CandidateProfile {
@@ -220,6 +223,8 @@ model Application {
   job  Job  @relation(fields: [jobId], references: [id], onDelete: Cascade)
 
   @@unique([userId, jobId])
+  @@index([jobId])
+  @@index([userId])
 }
 
 model HiringAccessRequest {

@@ -55,7 +55,7 @@ type JobFormData = {
   workType: WorkType;
   isRemote: boolean;
   isActive: boolean;
-  status: "draft" | "review" | "live" | "closed";
+  status: "draft" | "review" | "live" | "closed" | "expired";
   expiresAt?: string | null;
   publishedAt?: string | null;
   closedAt?: string | null;

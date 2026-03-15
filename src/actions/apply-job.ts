@@ -31,6 +31,7 @@ export async function applyToJob(formData: FormData) {
       primaryRole: true,
       experienceLevel: true,
       location: true,
+      bio: true,
       skills: true,
       resumeUrl: true,
       portfolioUrl: true,
@@ -43,7 +44,11 @@ export async function applyToJob(formData: FormData) {
     },
   });
 
-  const { score } = calculateProfileCompletion(profile);
+  const { score } = calculateProfileCompletion({
+    ...profile,
+    name: session.user.name ?? null,
+    email: session.user.email ?? null,
+  });
   if (score < 80) {
     throw new Error("PROFILE_SCORE_LOW");
   }

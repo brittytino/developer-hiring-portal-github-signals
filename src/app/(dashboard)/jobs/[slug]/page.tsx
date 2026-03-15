@@ -17,6 +17,7 @@ import { cn, difficultyColor } from "@/lib/utils";
 import { ApplyButton } from "@/components/apply-button";
 import type { Metadata } from "next";
 import { calculateProfileCompletion } from "@/lib/profile";
+import { expireJobsIfNeeded } from "@/lib/jobs";
 
 export const revalidate = 60;
 
@@ -65,6 +66,8 @@ export default async function JobDetailPage({
 }) {
   const { slug } = await params;
   const session = await auth();
+
+  await expireJobsIfNeeded();
 
   const job = await prisma.job.findUnique({
     where: { slug },
@@ -120,6 +123,7 @@ export default async function JobDetailPage({
             primaryRole: true,
             experienceLevel: true,
             location: true,
+            bio: true,
             skills: true,
             resumeUrl: true,
             portfolioUrl: true,
@@ -133,7 +137,11 @@ export default async function JobDetailPage({
         })
       : null;
 
-  const { score: profileScore } = calculateProfileCompletion(candidateProfile);
+  const { score: profileScore } = calculateProfileCompletion({
+    ...candidateProfile,
+    name: session?.user?.name ?? null,
+    email: session?.user?.email ?? null,
+  });
   const hasCompleteProfile = profileScore >= 80;
   const needsEmail = session?.user?.role === "candidate" && !session.user.email;
 

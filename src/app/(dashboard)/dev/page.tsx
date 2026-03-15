@@ -23,6 +23,7 @@ import { formatNumber, experienceLevelLabel, statusColor } from "@/lib/utils";
 import { cn } from "@/lib/utils";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { expireJobsIfNeeded } from "@/lib/jobs";
 
 export const metadata: Metadata = { title: "Developer Dashboard" };
 
@@ -71,6 +72,8 @@ export default async function DevDashboardPage() {
   const totalLangBytes = topLangs.reduce((s, [, v]) => s + v, 0);
 
   const now = new Date();
+
+  await expireJobsIfNeeded();
 
   const recentJobs = await prisma.job.findMany({
     where: {

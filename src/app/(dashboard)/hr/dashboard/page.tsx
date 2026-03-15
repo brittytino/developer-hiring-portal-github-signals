@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { cn, statusColor } from "@/lib/utils";
 import type { Metadata } from "next";
+import { expireJobsIfNeeded } from "@/lib/jobs";
 
 export const metadata: Metadata = {
   title: "HR Dashboard",
@@ -26,6 +27,8 @@ export default async function HRDashboardPage() {
   }
 
   const now = new Date();
+
+  await expireJobsIfNeeded();
 
   const [stats, recentApplications] = await Promise.all([
     prisma.$transaction([

@@ -16,7 +16,7 @@ export async function updateAccountEmail(formData: FormData) {
 
   const parsed = emailSchema.safeParse({ email: formData.get("email") });
   if (!parsed.success) {
-    return { error: parsed.error.issues[0]?.message ?? "Invalid email" };
+    return;
   }
 
   await prisma.user.update({
@@ -25,5 +25,5 @@ export async function updateAccountEmail(formData: FormData) {
   });
 
   revalidatePath("/profile");
-  return { success: true };
+  return;
 }
