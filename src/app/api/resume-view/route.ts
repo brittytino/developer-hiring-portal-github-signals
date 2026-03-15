@@ -11,6 +11,11 @@ cloudinary.config({
   secure: true,
 });
 
+const hasCloudinaryCredentials =
+  !!process.env.CLOUDINARY_CLOUD_NAME &&
+  !!process.env.CLOUDINARY_API_KEY &&
+  !!process.env.CLOUDINARY_API_SECRET;
+
 function parseCloudinaryPublicId(
   rawUrl: string
 ): { publicId: string; format: string; resourceType: "raw" | "image" } | null {
@@ -66,8 +71,8 @@ export async function GET(req: Request) {
     let response = await fetchResume(url);
     if (!response.ok || !response.body) {
       const parsed = parseCloudinaryPublicId(url);
-      if (!parsed) {
-        return NextResponse.json({ error: "Resume fetch failed" }, { status: 400 });
+      if (!parsed || !hasCloudinaryCredentials) {
+        return NextResponse.redirect(url, { status: 307 });
       }
 
       const trySigned = async (resourceType: "raw" | "image") => {
@@ -84,7 +89,7 @@ export async function GET(req: Request) {
         const fallbackType = parsed.resourceType === "raw" ? "image" : "raw";
         response = await trySigned(fallbackType);
         if (!response.ok || !response.body) {
-          return NextResponse.json({ error: "Resume fetch failed" }, { status: 400 });
+          return NextResponse.redirect(url, { status: 307 });
         }
       }
     }
@@ -93,6 +98,8 @@ export async function GET(req: Request) {
     headers.set("Content-Type", response.headers.get("content-type") ?? "application/pdf");
     headers.set("Content-Disposition", "inline; filename=\"resume.pdf\"");
     headers.set("Cache-Control", "private, max-age=60");
+    headers.set("X-Frame-Options", "SAMEORIGIN");
+    headers.set("Content-Security-Policy", "frame-ancestors 'self'");
 
     return new NextResponse(response.body, {
       status: 200,
