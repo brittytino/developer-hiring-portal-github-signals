@@ -32,7 +32,9 @@ export async function uploadResume(file: File): Promise<string> {
     const stream = cloudinary.uploader.upload_stream(
       {
         folder: "resumes",
-        resource_type: "auto",
+        resource_type: "raw",
+        access_mode: "public",
+        type: "upload",
         allowed_formats: ["pdf"],
         max_bytes: MAX_FILE_SIZE_BYTES,
       },

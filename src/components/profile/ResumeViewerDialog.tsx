@@ -26,9 +26,8 @@ export function ResumeViewerDialog({
   buttonClassName,
   buttonStyle,
 }: ResumeViewerDialogProps) {
-  const viewerUrl = resumeUrl.includes("#")
-    ? resumeUrl
-    : `${resumeUrl}#toolbar=0&navpanes=0&scrollbar=0`;
+  const baseUrl = `/api/resume-view?url=${encodeURIComponent(resumeUrl)}`;
+  const viewerUrl = `${baseUrl}#toolbar=0&navpanes=0&scrollbar=0`;
 
   return (
     <Dialog>
@@ -62,7 +61,7 @@ export function ResumeViewerDialog({
         </div>
         <DialogFooter className="sm:justify-between gap-2">
           <a
-            href={resumeUrl}
+            href={baseUrl}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center gap-2 text-sm font-medium underline"

@@ -3,7 +3,7 @@
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { uploadResumeAction } from "@/actions/upload-resume";
-import { AlertCircle, CheckCircle2, UploadCloud } from "lucide-react";
+import { AlertCircle, CheckCircle2, UploadCloud, FileText } from "lucide-react";
 import {
   Dialog,
   DialogClose,
@@ -85,10 +85,25 @@ export function ResumeUploadCard({ resumeUrl }: ResumeUploadCardProps) {
             type="file"
             name="resume"
             accept=".pdf,application/pdf"
-            className="block w-full text-[13px] cursor-pointer"
-            style={{ color: "var(--muted-2)" }}
+            className="sr-only"
             onChange={(event) => handlePick(event.target.files?.[0] ?? null)}
           />
+          <button
+            type="button"
+            onClick={() => inputRef.current?.click()}
+            className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium transition-colors"
+            style={{ borderColor: "var(--border)", color: "var(--text)", background: "var(--surface)" }}
+          >
+            <UploadCloud className="h-4 w-4" />
+            Choose file
+          </button>
+          <div
+            className="flex-1 rounded-lg border px-3 py-2 text-xs flex items-center gap-2"
+            style={{ borderColor: "var(--border)", color: "var(--muted-2)", background: "var(--surface)" }}
+          >
+            <FileText className="h-3.5 w-3.5" />
+            {file ? file.name : "No file selected"}
+          </div>
           <button
             type="button"
             onClick={openConfirm}
@@ -99,7 +114,7 @@ export function ResumeUploadCard({ resumeUrl }: ResumeUploadCardProps) {
         </div>
         {file && (
           <p className="mt-2 text-[12px]" style={{ color: "var(--muted-2)" }}>
-            Selected: {file.name} · {(file.size / (1024 * 1024)).toFixed(2)} MB
+            {file.name} · {(file.size / (1024 * 1024)).toFixed(2)} MB
           </p>
         )}
       </div>
