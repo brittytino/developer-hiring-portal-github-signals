@@ -1,7 +1,7 @@
 {
   "framework": "nextjs",
   "installCommand": "bun install",
-  "buildCommand": "bunx prisma generate && bun run build",
+  "buildCommand": "bunx prisma migrate deploy && bunx prisma generate && bun run build",
   "outputDirectory": ".next",
   "regions": ["sin1"],
   "env": {

@@ -5,6 +5,14 @@ import { prisma } from "@/lib/db";
 
 const prismaWithResume = prisma as typeof prisma & { resumeBlob: any };
 
+function isMissingResumeBlobTable(error: unknown) {
+  if (!(error instanceof Error)) return false;
+  return (
+    error.message.includes("public.ResumeBlob") ||
+    error.message.includes("table") && error.message.includes("does not exist")
+  );
+}
+
 const CLOUDINARY_HOST = "res.cloudinary.com";
 
 cloudinary.config({
@@ -51,6 +59,17 @@ async function fetchResume(url: string) {
   return fetch(url, { cache: "no-store" });
 }
 
+function htmlPreviewMessage(message: string, status = 200) {
+  const headers = new Headers();
+  headers.set("Content-Type", "text/html; charset=utf-8");
+  headers.set("X-Frame-Options", "SAMEORIGIN");
+  headers.set("Content-Security-Policy", "frame-ancestors 'self'");
+  return new NextResponse(
+    `<!doctype html><html><body style="margin:0;font-family:system-ui;background:#f8fafc;color:#0f172a"><div style="max-width:680px;margin:24px auto;padding:16px;border:1px solid #e2e8f0;border-radius:12px;background:#fff"><h3 style="margin:0 0 8px 0;font-size:16px">Resume preview unavailable</h3><p style="margin:0;font-size:13px;line-height:1.5;color:#334155">${message}</p></div></body></html>`,
+    { status, headers }
+  );
+}
+
 export async function GET(req: Request) {
   const session = await auth();
   if (!session?.user?.id) {
@@ -69,21 +88,35 @@ export async function GET(req: Request) {
     select: { userId: true },
   });
 
-  if (linkedProfile?.userId) {
-    const storedResume = await prismaWithResume.resumeBlob.findUnique({
+  if (!linkedProfile?.userId) {
+    return NextResponse.json({ error: "Resume not found" }, { status: 404 });
+  }
+
+  const role = session.user.role;
+  const isOwner = session.user.id === linkedProfile.userId;
+  const isPrivileged = role === "admin" || role === "hr";
+  if (!isOwner && !isPrivileged) {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
+
+  let storedResume: { data: Buffer; contentType: string | null } | null = null;
+  try {
+    storedResume = await prismaWithResume.resumeBlob.findUnique({
       where: { userId: linkedProfile.userId },
       select: { data: true, contentType: true },
     });
+  } catch (blobErr) {
+    if (!isMissingResumeBlobTable(blobErr)) throw blobErr;
+  }
 
-    if (storedResume?.data) {
-      const headers = new Headers();
-      headers.set("Content-Type", storedResume.contentType || "application/pdf");
-      headers.set("Content-Disposition", "inline; filename=\"resume.pdf\"");
-      headers.set("Cache-Control", "private, max-age=60");
-      headers.set("X-Frame-Options", "SAMEORIGIN");
-      headers.set("Content-Security-Policy", "frame-ancestors 'self'");
-      return new NextResponse(storedResume.data, { status: 200, headers });
-    }
+  if (storedResume?.data) {
+    const headers = new Headers();
+    headers.set("Content-Type", storedResume.contentType || "application/pdf");
+    headers.set("Content-Disposition", "inline; filename=\"resume.pdf\"");
+    headers.set("Cache-Control", "private, max-age=60");
+    headers.set("X-Frame-Options", "SAMEORIGIN");
+    headers.set("Content-Security-Policy", "frame-ancestors 'self'");
+    return new NextResponse(new Uint8Array(storedResume.data), { status: 200, headers });
   }
 
   try {
@@ -97,10 +130,7 @@ export async function GET(req: Request) {
     if (!response.ok || !response.body) {
       const parsed = parseCloudinaryPublicId(url);
       if (!parsed || !hasCloudinaryCredentials) {
-        return new NextResponse(
-          `<!doctype html><html><body style="font-family:system-ui;padding:16px;color:#111">Resume preview unavailable. Please ask the candidate to re-upload the resume once.</body></html>`,
-          { status: 502, headers: { "Content-Type": "text/html; charset=utf-8" } }
-        );
+        return htmlPreviewMessage("Please ask the candidate to re-upload the resume once.");
       }
 
       const trySigned = async (resourceType: "raw" | "image") => {
@@ -117,10 +147,7 @@ export async function GET(req: Request) {
         const fallbackType = parsed.resourceType === "raw" ? "image" : "raw";
         response = await trySigned(fallbackType);
         if (!response.ok || !response.body) {
-          return new NextResponse(
-            `<!doctype html><html><body style="font-family:system-ui;padding:16px;color:#111">Cloud storage blocked this PDF for inline preview. Ask the candidate to re-upload; the new upload will preview correctly.</body></html>`,
-            { status: 502, headers: { "Content-Type": "text/html; charset=utf-8" } }
-          );
+          return htmlPreviewMessage("Cloud storage blocked this file for inline preview. Ask the candidate to re-upload; new uploads will preview reliably.");
         }
       }
     }

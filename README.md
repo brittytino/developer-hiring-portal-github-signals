@@ -148,6 +148,22 @@ Deploy to Vercel:
 3. Set all env vars in Vercel project settings
 4. Deploy
 
+### Production Checklist
+
+Run these for stable production deployments:
+
+1. Ensure Prisma migrations are applied (`bunx prisma migrate deploy`)
+2. Ensure Prisma client is generated (`bunx prisma generate`)
+3. Build and deploy (`bun run build`)
+
+This project's Vercel build command already runs migration + generate + build in order.
+
+### Resume Preview Reliability
+
+- New uploads are persisted in both Cloudinary and database-backed blob storage.
+- If Cloudinary delivery blocks inline PDF (e.g. 401), preview still works from blob storage after migration is applied.
+- If preview shows unavailable for an old file, re-upload the resume once.
+
 ## GitHub OAuth Setup
 
 1. Go to GitHub Settings > Developer Settings > OAuth Apps > New OAuth App
