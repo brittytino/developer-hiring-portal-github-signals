@@ -1,7 +1,44 @@
 import { auth } from "@/lib/auth";
 import { NextResponse } from "next/server";
+import { v2 as cloudinary } from "cloudinary";
 
 const CLOUDINARY_HOST = "res.cloudinary.com";
+
+cloudinary.config({
+  cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
+  api_key: process.env.CLOUDINARY_API_KEY,
+  api_secret: process.env.CLOUDINARY_API_SECRET,
+  secure: true,
+});
+
+function parseCloudinaryPublicId(rawUrl: string): { publicId: string; format: string } | null {
+  try {
+    const parsed = new URL(rawUrl);
+    const parts = parsed.pathname.split("/").filter(Boolean);
+    const uploadIndex = parts.findIndex((p) => p === "upload");
+    if (uploadIndex === -1 || uploadIndex === parts.length - 1) return null;
+
+    const afterUpload = parts.slice(uploadIndex + 1);
+    const first = afterUpload[0];
+    const withoutVersion = first?.startsWith("v") && /^v\d+$/.test(first)
+      ? afterUpload.slice(1)
+      : afterUpload;
+
+    const last = withoutVersion[withoutVersion.length - 1];
+    if (!last || !last.includes(".")) return null;
+
+    const format = last.split(".").pop() ?? "pdf";
+    const publicId = withoutVersion.join("/").replace(new RegExp(`\\.${format}$`), "");
+    if (!publicId) return null;
+    return { publicId, format };
+  } catch {
+    return null;
+  }
+}
+
+async function fetchResume(url: string) {
+  return fetch(url, { cache: "no-store" });
+}
 
 export async function GET(req: Request) {
   const session = await auth();
@@ -24,9 +61,23 @@ export async function GET(req: Request) {
       return NextResponse.json({ error: "Invalid resume url" }, { status: 400 });
     }
 
-    const response = await fetch(url, { cache: "no-store" });
+    let response = await fetchResume(url);
     if (!response.ok || !response.body) {
-      return NextResponse.json({ error: "Resume fetch failed" }, { status: 400 });
+      const parsed = parseCloudinaryPublicId(url);
+      if (!parsed) {
+        return NextResponse.json({ error: "Resume fetch failed" }, { status: 400 });
+      }
+
+      const signedUrl = cloudinary.utils.private_download_url(
+        parsed.publicId,
+        parsed.format,
+        { resource_type: "raw" }
+      );
+
+      response = await fetchResume(signedUrl);
+      if (!response.ok || !response.body) {
+        return NextResponse.json({ error: "Resume fetch failed" }, { status: 400 });
+      }
     }
 
     const headers = new Headers();
