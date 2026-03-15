@@ -43,6 +43,8 @@ export default async function EditJobPage({
         difficulty: job.difficulty,
         workType: job.workType as "full_time" | "contract" | "freelance" | "open_source",
         isRemote: job.isRemote,
+        isActive: job.isActive,
+        slug: job.slug,
         skills: job.skills,
         requirements: job.requirements,
       }}

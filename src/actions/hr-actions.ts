@@ -162,6 +162,40 @@ export async function deleteJob(formData: FormData) {
   return { success: true };
 }
 
+export async function updateJobStatus(formData: FormData) {
+  const session = await auth();
+  if (!session?.user?.id) redirect("/login");
+  if (session.user.role !== "hr" && session.user.role !== "admin") {
+    return { error: "Unauthorized" };
+  }
+
+  const jobId = formData.get("jobId") as string;
+  const isActive = formData.get("isActive") as string;
+  if (!jobId || (isActive !== "true" && isActive !== "false")) {
+    return { error: "Invalid request" };
+  }
+
+  const job = await prisma.job.findUnique({
+    where: { id: jobId },
+    select: { id: true, postedById: true, slug: true },
+  });
+
+  if (!job) return { error: "Job not found" };
+  if (session.user.role !== "admin" && job.postedById !== session.user.id) {
+    return { error: "Not authorized" };
+  }
+
+  await prisma.job.update({
+    where: { id: jobId },
+    data: { isActive: isActive === "true" },
+  });
+
+  revalidatePath("/jobs");
+  revalidatePath("/hr/jobs");
+  revalidatePath(`/jobs/${job.slug}`);
+  return { success: true };
+}
+
 export async function updateApplicationStatus(formData: FormData) {
   const session = await auth();
   if (!session?.user?.id) redirect("/login");

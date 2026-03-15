@@ -1,6 +1,6 @@
 "use client";
 
-import { createJob, updateJob, deleteJob } from "@/actions/hr-actions";
+import { createJob, updateJob, deleteJob, updateJobStatus } from "@/actions/hr-actions";
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
 import { Plus, X, Briefcase, ArrowLeft, Trash2 } from "lucide-react";
@@ -49,6 +49,8 @@ type JobFormData = {
   difficulty: string;
   workType: WorkType;
   isRemote: boolean;
+  isActive: boolean;
+  slug: string;
   skills: string[];
   requirements: string[];
 };
