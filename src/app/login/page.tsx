@@ -70,8 +70,8 @@ export default async function LoginPage({
       />
 
       <div className="relative z-10 mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
-        <div className="grid grid-cols-1 gap-10 lg:min-h-[70vh] lg:grid-cols-[1.15fr_0.85fr] lg:items-center lg:gap-14">
-          <div className="space-y-6 lg:space-y-8">
+        <div className="grid grid-cols-1 gap-10 lg:min-h-[72vh] lg:grid-cols-[1.1fr_0.9fr] lg:items-center lg:gap-14">
+          <div className="order-2 space-y-6 lg:order-1 lg:space-y-8">
             <p
               className="inline-flex items-center rounded-full border px-3 py-1 text-xs font-semibold tracking-[0.14em] uppercase"
               style={{
@@ -94,14 +94,14 @@ export default async function LoginPage({
               Crew is a code-first hiring portal where candidates apply with verified GitHub data and hiring teams are manually approved.
             </p>
 
-            <div className="grid max-w-2xl grid-cols-1 gap-3 sm:grid-cols-3">
+            <div className="grid max-w-2xl grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
               <FeatureChip title="Open Job Access" value="Browse roles without login" />
               <FeatureChip title="GitHub Identity" value="One verified login" />
               <FeatureChip title="Trusted Hiring" value="Manual team approval" />
             </div>
           </div>
 
-          <div className="w-full lg:justify-self-end">
+          <div className="order-1 w-full lg:order-2 lg:justify-self-end">
             <div className="panel mx-auto max-w-md p-6 sm:p-8 lg:max-w-none lg:p-10">
               <p className="text-sm font-medium uppercase tracking-[0.16em]" style={{ color: "var(--muted)" }}>
                 Secure Sign In
@@ -148,6 +148,17 @@ export default async function LoginPage({
                   Continue with GitHub
                 </button>
               </form>
+
+              <div className="mt-5 rounded-xl border px-4 py-3" style={{ borderColor: "var(--border)", background: "rgba(255,255,255,0.02)" }}>
+                <p className="text-xs font-semibold uppercase tracking-[0.18em]" style={{ color: "var(--muted)" }}>
+                  What happens next
+                </p>
+                <ul className="mt-2 space-y-2 text-xs" style={{ color: "var(--muted-2)" }}>
+                  <li>1. GitHub verifies your identity.</li>
+                  <li>2. Your developer signal syncs automatically.</li>
+                  <li>3. You can apply once your profile is ready.</li>
+                </ul>
+              </div>
 
               <p className="mt-5 text-center text-xs leading-relaxed" style={{ color: "var(--muted)" }}>
                 No password required. We only request read-only access to public profile data.
