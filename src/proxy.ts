@@ -2,46 +2,61 @@ import { auth } from "@/lib/auth";
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
+function getDashboardForRole(role?: string | null) {
+  if (role === "admin") return "/admin/users";
+  if (role === "hr") return "/hr/dashboard";
+  return "/dev";
+}
+
 export default auth((req: NextRequest & { auth: { user?: { role?: string } } | null }) => {
   const { pathname } = req.nextUrl;
   const session = req.auth;
 
   const isLoggedIn = !!session?.user;
   const role = session?.user?.role;
+  const target = getDashboardForRole(role);
 
   // Public routes
   if (
+    pathname === "/" ||
+    pathname.startsWith("/jobs") ||
     pathname.startsWith("/login") ||
-    pathname.startsWith("/api/auth") ||
-    pathname === "/"
+    pathname.startsWith("/api/auth")
   ) {
     return NextResponse.next();
   }
 
-  // HR routes — hr or admin only
-  if (pathname.startsWith("/hr")) {
-    if (!isLoggedIn || (role !== "hr" && role !== "admin")) {
-      return NextResponse.redirect(new URL("/login?error=unauthorized", req.url));
-    }
+  if (!isLoggedIn) {
+    const url = req.nextUrl.clone();
+    url.pathname = "/login";
+    url.searchParams.set("next", pathname);
+    return NextResponse.redirect(url);
   }
 
-  // Admin routes — admin only
   if (pathname.startsWith("/admin")) {
-    if (!isLoggedIn || role !== "admin") {
-      return NextResponse.redirect(new URL("/login?error=unauthorized", req.url));
-    }
+    if (role !== "admin") return NextResponse.redirect(new URL(target, req.url));
+    return NextResponse.next();
   }
 
-  // Dashboard / dev / profile — must be logged in
+  if (pathname.startsWith("/hr")) {
+    if (role !== "hr" && role !== "admin") {
+      return NextResponse.redirect(new URL(target, req.url));
+    }
+    return NextResponse.next();
+  }
+
+  if (pathname.startsWith("/dashboard")) {
+    if (role !== "candidate") return NextResponse.redirect(new URL(target, req.url));
+    return NextResponse.redirect(new URL("/dev", req.url));
+  }
+
   if (
     pathname.startsWith("/dev") ||
     pathname.startsWith("/applications") ||
     pathname.startsWith("/profile") ||
     pathname.startsWith("/hiring")
   ) {
-    if (!isLoggedIn) {
-      return NextResponse.redirect(new URL("/login", req.url));
-    }
+    if (role !== "candidate") return NextResponse.redirect(new URL(target, req.url));
   }
 
   return NextResponse.next();
