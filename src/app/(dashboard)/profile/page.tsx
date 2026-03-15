@@ -4,6 +4,8 @@ import { redirect } from "next/navigation";
 import { updateProfile, updateSkills } from "@/actions/update-profile";
 import { updateAccountEmail } from "@/actions/update-account";
 import { SyncGitHubButton } from "@/components/profile/SyncGitHubButton";
+import { ResumeUploadCard } from "@/components/profile/ResumeUploadCard";
+import { ResumeViewerDialog } from "@/components/profile/ResumeViewerDialog";
 import { User, Code2, Briefcase, Globe, Star, GitBranch, Users, MapPin, Calendar } from "lucide-react";
 import type { Metadata } from "next";
 import { calculateProfileCompletion } from "@/lib/profile";
@@ -317,43 +319,7 @@ export default async function ProfilePage({
 
       {/* Resume */}
       <Section icon={Briefcase} title="Resume">
-        <form
-          action="/api/upload-resume"
-          method="POST"
-          encType="multipart/form-data"
-          className="space-y-4"
-        >
-          <div className="rounded-xl border p-4" style={{ borderColor: "var(--border)", background: "var(--surface-2)" }}>
-            <label className="label">Upload Resume</label>
-            <p className="text-[12px]" style={{ color: "var(--muted)" }}>
-              PDF only · Max 5 MB
-            </p>
-            <div className="mt-3 flex items-center justify-between gap-3 flex-wrap">
-              <input
-                type="file"
-                name="resume"
-                accept=".pdf,application/pdf"
-                className="block w-full text-[13px] cursor-pointer"
-                style={{ color: "var(--muted-2)" }}
-              />
-            </div>
-          </div>
-          {profile?.resumeUrl && (
-            <div className="rounded-lg border px-3 py-2 text-[12px] flex items-center justify-between" style={{ borderColor: "rgba(34,197,94,0.3)", color: "var(--green)" }}>
-              <span>✓ Resume uploaded</span>
-              <a
-                href={profile.resumeUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="underline"
-                style={{ color: "var(--green)" }}
-              >
-                View current
-              </a>
-            </div>
-          )}
-          <SubmitButton label={profile?.resumeUrl ? "Replace Resume" : "Upload Resume"} />
-        </form>
+        <ResumeUploadCard resumeUrl={profile?.resumeUrl ?? null} />
       </Section>
         </div>
 
@@ -415,15 +381,14 @@ export default async function ProfilePage({
               {profile?.resumeUrl ? "Resume uploaded" : "No resume uploaded"}
             </p>
             {profile?.resumeUrl && (
-              <a
-                href={profile.resumeUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="mt-3 inline-flex text-xs font-semibold underline"
-                style={{ color: "var(--blue)" }}
-              >
-                View resume
-              </a>
+              <div className="mt-3">
+                <ResumeViewerDialog
+                  resumeUrl={profile.resumeUrl}
+                  triggerLabel="View resume"
+                  buttonClassName="text-xs font-semibold underline"
+                  buttonStyle={{ color: "var(--blue)" }}
+                />
+              </div>
             )}
           </div>
         </div>

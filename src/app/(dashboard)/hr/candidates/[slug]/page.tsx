@@ -2,9 +2,10 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { redirect, notFound } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
+import { ResumeViewerDialog } from "@/components/profile/ResumeViewerDialog";
 import { ApplicationStatusChanger } from "@/components/application-status-changer";
 import { statusColor, difficultyColor } from "@/lib/utils";
-import { Star, GitBranch, Users, MapPin, ExternalLink, Award, FileText } from "lucide-react";
+import { Star, GitBranch, Users, MapPin, ExternalLink, Award } from "lucide-react";
 import type { Metadata } from "next";
 import type { ApplicationStatus } from "@prisma/client";
 
@@ -146,20 +147,16 @@ export default async function HRCandidatePage({ params }: Props) {
           {profile.resumeUrl && (
             <div className="panel p-5">
               <h2 className="text-sm font-semibold uppercase tracking-wider mb-3" style={{ color: 'var(--muted-2)' }}>Resume</h2>
-              <a
-                href={profile.resumeUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm transition-colors"
-                style={{
+              <ResumeViewerDialog
+                resumeUrl={profile.resumeUrl}
+                triggerLabel="View Resume"
+                buttonClassName="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm transition-colors"
+                buttonStyle={{
                   background: 'var(--blue-dim)',
                   color: 'var(--blue)',
                   border: '1px solid var(--blue-glow)'
                 }}
-              >
-                <FileText className="h-4 w-4" />
-                View Resume
-              </a>
+              />
             </div>
           )}
         </div>

@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/db";
 import { notFound } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
+import { ResumeViewerDialog } from "@/components/profile/ResumeViewerDialog";
 import {
   Star,
   GitBranch,
@@ -9,7 +10,6 @@ import {
   Globe,
   Linkedin,
   Twitter,
-  FileText,
   Zap,
   Code2,
   ExternalLink,
@@ -227,16 +227,12 @@ export default async function CandidateProfilePage({
                 </a>
               )}
               {profile?.resumeUrl && (
-                <a
-                  href={profile.resumeUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg text-sm font-medium transition-all"
-                  style={{ background: 'var(--blue-dim)', color: 'var(--blue)', border: '1px solid var(--blue-glow)' }}
-                >
-                  <FileText className="h-3.5 w-3.5" />
-                  Resume
-                </a>
+                <ResumeViewerDialog
+                  resumeUrl={profile.resumeUrl}
+                  triggerLabel="Resume"
+                  buttonClassName="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg text-sm font-medium transition-all"
+                  buttonStyle={{ background: 'var(--blue-dim)', color: 'var(--blue)', border: '1px solid var(--blue-glow)' }}
+                />
               )}
             </div>
           </div>

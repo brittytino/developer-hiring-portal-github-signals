@@ -8,28 +8,38 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { calcReputationScore } from "@/lib/github";
 
-export async function uploadResumeAction(formData: FormData) {
+export async function uploadResumeAction(
+  formData: FormData
+): Promise<{ success: boolean; error?: string; url?: string }> {
   const session = await auth();
   if (!session?.user?.id) redirect("/login");
 
   // Rate limit uploads
   const { success } = await uploadRatelimit.limit(session.user.id);
   if (!success) {
-    throw new Error("Upload limit reached. Try again later.");
+    return { success: false, error: "Upload limit reached. Try again later." };
   }
 
   const file = formData.get("resume");
-  if (!(file instanceof File)) throw new Error("No file provided");
+  if (!(file instanceof File)) {
+    return { success: false, error: "No file provided." };
+  }
 
-  const url = await uploadResume(file);
+  try {
+    const url = await uploadResume(file);
 
-  await prisma.candidateProfile.upsert({
-    where: { userId: session.user.id },
-    create: { userId: session.user.id, resumeUrl: url },
-    update: { resumeUrl: url },
-  });
+    await prisma.candidateProfile.upsert({
+      where: { userId: session.user.id },
+      create: { userId: session.user.id, resumeUrl: url },
+      update: { resumeUrl: url },
+    });
 
-  revalidatePath("/profile");
+    revalidatePath("/profile");
+    return { success: true, url };
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Upload failed.";
+    return { success: false, error: message };
+  }
 }
 
 export async function refreshGitHubStats(
