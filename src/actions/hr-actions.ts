@@ -74,6 +74,94 @@ export async function createJob(formData: FormData) {
   redirect("/hr/jobs");
 }
 
+export async function updateJob(formData: FormData) {
+  const session = await auth();
+  if (!session?.user?.id) redirect("/login");
+  if (session.user.role !== "hr" && session.user.role !== "admin") {
+    return { error: "Unauthorized" };
+  }
+
+  const jobId = formData.get("jobId") as string;
+  if (!jobId) return { error: "Missing job ID" };
+
+  const raw = Object.fromEntries(formData.entries());
+  const parsed = jobSchema.safeParse(raw);
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message ?? "Validation failed" };
+  }
+
+  const job = await prisma.job.findUnique({
+    where: { id: jobId },
+    select: { id: true, postedById: true, slug: true },
+  });
+
+  if (!job) return { error: "Job not found" };
+  if (session.user.role !== "admin" && job.postedById !== session.user.id) {
+    return { error: "Not authorized" };
+  }
+
+  const { skills, requirements, difficulty, workType, salaryMin, salaryMax, remotePreference, experienceLevel, ...rest } = parsed.data;
+
+  const salary =
+    salaryMin && salaryMax
+      ? `$${salaryMin.toLocaleString()} - $${salaryMax.toLocaleString()}`
+      : salaryMin
+      ? `From $${salaryMin.toLocaleString()}`
+      : salaryMax
+      ? `Up to $${salaryMax.toLocaleString()}`
+      : undefined;
+
+  const isRemote = remotePreference === "remote" || remotePreference === "hybrid";
+
+  await prisma.job.update({
+    where: { id: jobId },
+    data: {
+      ...rest,
+      skills,
+      requirements,
+      salary,
+      isRemote,
+      difficulty: difficulty as JobDifficulty,
+      workType: workType as WorkType,
+    },
+  });
+
+  revalidatePath("/jobs");
+  revalidatePath("/hr/jobs");
+  revalidatePath(`/jobs/${job.slug}`);
+  return { success: true };
+}
+
+export async function deleteJob(formData: FormData) {
+  const session = await auth();
+  if (!session?.user?.id) redirect("/login");
+  if (session.user.role !== "hr" && session.user.role !== "admin") {
+    return { error: "Unauthorized" };
+  }
+
+  const jobId = formData.get("jobId") as string;
+  if (!jobId) return { error: "Missing job ID" };
+
+  const job = await prisma.job.findUnique({
+    where: { id: jobId },
+    select: { id: true, postedById: true, slug: true },
+  });
+
+  if (!job) return { error: "Job not found" };
+  if (session.user.role !== "admin" && job.postedById !== session.user.id) {
+    return { error: "Not authorized" };
+  }
+
+  await prisma.job.delete({
+    where: { id: jobId },
+  });
+
+  revalidatePath("/jobs");
+  revalidatePath("/hr/jobs");
+  revalidatePath(`/jobs/${job.slug}`);
+  return { success: true };
+}
+
 export async function updateApplicationStatus(formData: FormData) {
   const session = await auth();
   if (!session?.user?.id) redirect("/login");

@@ -10,6 +10,7 @@ interface MarkdownEditorProps {
   required?: boolean;
   rows?: number;
   className?: string;
+  defaultValue?: string;
 }
 
 export function MarkdownEditor({
@@ -18,9 +19,10 @@ export function MarkdownEditor({
   required,
   rows = 6,
   className,
+  defaultValue = "",
 }: MarkdownEditorProps) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
-  const [content, setContent] = useState("");
+  const [content, setContent] = useState(defaultValue);
 
   const insertFormat = (prefix: string, suffix: string = "") => {
     const textarea = textareaRef.current;
@@ -88,6 +90,7 @@ export function MarkdownEditor({
         rows={rows}
         placeholder={placeholder}
         className="w-full p-3 bg-transparent resize-y outline-none min-h-[150px]"
+        value={content}
         onChange={(e) => setContent(e.target.value)}
       />
     </div>

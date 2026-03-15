@@ -20,8 +20,11 @@ export default async function HRJobsPage() {
   }
 
   const jobs = await prisma.job.findMany({
-    where: { postedById: session.user.id },
-    include: { _count: { select: { applications: true } } },
+    where: session.user.role === "admin" ? undefined : { postedById: session.user.id },
+    include: {
+      _count: { select: { applications: true } },
+      postedBy: session.user.role === "admin" ? { select: { name: true } } : false,
+    },
     orderBy: { createdAt: "desc" },
   });
 
@@ -78,6 +81,7 @@ export default async function HRJobsPage() {
                 </div>
                 <p className="text-sm" style={{ color: 'var(--muted-2)' }}>
                   {job.company} · {job.difficulty} · {new Date(job.createdAt).toLocaleDateString()}
+                  {job.postedBy?.name ? ` · posted by ${job.postedBy.name}` : ""}
                 </p>
                 <div className="flex flex-wrap gap-1.5 mt-2">
                   {job.skills.slice(0, 4).map((s) => (
@@ -97,6 +101,13 @@ export default async function HRJobsPage() {
                   <Badge variant={job.isActive ? "success" : "secondary"}>
                     {job.isActive ? "Active" : "Closed"}
                   </Badge>
+                  <Link
+                    href={`/hr/jobs/${job.id}/edit`}
+                    className="text-xs transition-colors hover:text-[#2563eb]"
+                    style={{ color: 'var(--muted)' }}
+                  >
+                    Edit
+                  </Link>
                   <Link
                     href={`/jobs/${job.slug}`}
                     className="text-xs transition-colors hover:text-[#2563eb]" style={{ color: 'var(--muted)' }}
