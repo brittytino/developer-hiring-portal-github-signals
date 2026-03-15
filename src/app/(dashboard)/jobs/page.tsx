@@ -49,14 +49,22 @@ export default async function JobsPage({
   const session = await auth();
   const params = await searchParams;
 
-  const where: Record<string, unknown> = { isActive: true };
+  const now = new Date();
+  const where: Record<string, unknown> = {
+    isActive: true,
+    status: "live",
+    AND: [{ OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] }],
+  };
 
   if (params.q) {
-    where.OR = [
-      { title: { contains: params.q, mode: "insensitive" } },
-      { company: { contains: params.q, mode: "insensitive" } },
-      { description: { contains: params.q, mode: "insensitive" } },
-    ];
+    const search = {
+      OR: [
+        { title: { contains: params.q, mode: "insensitive" } },
+        { company: { contains: params.q, mode: "insensitive" } },
+        { description: { contains: params.q, mode: "insensitive" } },
+      ],
+    };
+    where.AND = [...(where.AND as unknown[]), search];
   }
 
   if (params.skill) {

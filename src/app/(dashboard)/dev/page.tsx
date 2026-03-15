@@ -70,8 +70,14 @@ export default async function DevDashboardPage() {
     .slice(0, 5);
   const totalLangBytes = topLangs.reduce((s, [, v]) => s + v, 0);
 
+  const now = new Date();
+
   const recentJobs = await prisma.job.findMany({
-    where: { isActive: true },
+    where: {
+      isActive: true,
+      status: "live",
+      OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
+    },
     orderBy: { createdAt: "desc" },
     take: 4,
     include: { _count: { select: { applications: true } } },

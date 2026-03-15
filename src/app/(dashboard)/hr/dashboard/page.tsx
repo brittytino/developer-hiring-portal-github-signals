@@ -25,10 +25,19 @@ export default async function HRDashboardPage() {
     redirect("/");
   }
 
+  const now = new Date();
+
   const [stats, recentApplications] = await Promise.all([
     prisma.$transaction([
       prisma.user.count({ where: { role: "candidate" } }),
-      prisma.job.count({ where: { isActive: true, postedById: session.user.id } }),
+      prisma.job.count({
+        where: {
+          postedById: session.user.id,
+          isActive: true,
+          status: "live",
+          OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
+        },
+      }),
       prisma.application.count({ where: { job: { postedById: session.user.id } } }),
       prisma.application.count({ where: { status: "offer", job: { postedById: session.user.id } } }),
     ]),

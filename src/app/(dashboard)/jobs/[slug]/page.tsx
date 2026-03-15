@@ -87,7 +87,7 @@ export default async function JobDetailPage({
     },
   });
 
-  if (!job || !job.isActive) notFound();
+  if (!job) notFound();
 
   const existing = session?.user
     ? await prisma.application.findUnique({
@@ -103,10 +103,28 @@ export default async function JobDetailPage({
     (session.user.role === "admin" ||
       (session.user.role === "hr" && job.postedById === session.user.id));
 
+  const isExpired = !!job.expiresAt && job.expiresAt.getTime() <= Date.now();
+  const canPreview =
+    session?.user?.role === "admin" ||
+    (session?.user?.role === "hr" && job.postedById === session.user.id);
+
+  const isPubliclyLive = job.isActive && job.status === "live" && !isExpired;
+
+  if ((!job.isActive || job.status !== "live" || isExpired) && !canPreview) {
+    notFound();
+  }
+
   const alreadyApplied = !!existing;
 
   return (
     <div className="max-w-4xl mx-auto space-y-8">
+      {canPreview && (!job.isActive || job.status !== "live" || isExpired) && (
+        <div className="panel p-4 border" style={{ borderColor: "rgba(251, 191, 36, 0.4)", background: "rgba(251, 191, 36, 0.08)" }}>
+          <p className="text-sm" style={{ color: "var(--text)" }}>
+            This job is not publicly visible. Status: {job.status}{isExpired ? " (expired)" : ""}.
+          </p>
+        </div>
+      )}
       {/* Back */}
       <Link
         href="/jobs"
@@ -174,7 +192,11 @@ export default async function JobDetailPage({
 
             {/* Apply button */}
             <div className="flex-shrink-0">
-              {isOwner ? (
+              {!isPubliclyLive ? (
+                <div className="flex items-center gap-2 px-6 py-3 rounded-xl border font-medium" style={{ borderColor: 'var(--border)', color: 'var(--muted-2)', background: 'var(--surface-2)' }}>
+                  Not live
+                </div>
+              ) : isOwner ? (
                 <div className="flex items-center gap-2 px-6 py-3 rounded-xl border font-medium" style={{ borderColor: 'var(--blue-glow)', color: 'var(--blue)', background: 'var(--blue-dim)' }}>
                   You posted this job
                 </div>

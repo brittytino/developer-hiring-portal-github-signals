@@ -55,3 +55,23 @@ export function statusColor(status: string): string {
   };
   return map[status] ?? "text-gray-400 bg-gray-400/10";
 }
+
+export function jobStatusLabel(status: string): string {
+  const map: Record<string, string> = {
+    draft: "Draft",
+    review: "In Review",
+    live: "Live",
+    closed: "Closed",
+  };
+  return map[status] ?? status;
+}
+
+export function jobStatusColor(status: string): string {
+  const map: Record<string, string> = {
+    draft: "text-gray-300 bg-gray-500/15 border-gray-500/30",
+    review: "text-amber-300 bg-amber-500/15 border-amber-500/30",
+    live: "text-green-300 bg-green-500/15 border-green-500/30",
+    closed: "text-red-300 bg-red-500/15 border-red-500/30",
+  };
+  return map[status] ?? "text-gray-300 bg-gray-500/15 border-gray-500/30";
+}

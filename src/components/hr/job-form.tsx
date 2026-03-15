@@ -1,10 +1,13 @@
 "use client";
 
-import { createJob, updateJob, deleteJob, updateJobStatus } from "@/actions/hr-actions";
+import { createJob, updateJob, deleteJob, updateJobStatus, updateJobWorkflow } from "@/actions/hr-actions";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { useRef, useState, useTransition } from "react";
-import { Plus, X, Briefcase, ArrowLeft, Trash2 } from "lucide-react";
+import { Plus, X, Briefcase, ArrowLeft, Trash2, Eye, CheckCircle } from "lucide-react";
 import { MarkdownEditor } from "@/components/ui/markdown-editor";
+import { Badge } from "@/components/ui/badge";
+import { cn, jobStatusColor, jobStatusLabel } from "@/lib/utils";
 
 // ── Enums must match Prisma schema exactly ──────────────────
 const WORK_TYPES = [
@@ -39,6 +42,8 @@ type WorkType = (typeof WORK_TYPES)[number]["value"];
 
 type JobFormMode = "create" | "edit";
 
+type ViewerRole = "hr" | "admin";
+
 type JobFormData = {
   id: string;
   title: string;
@@ -50,6 +55,10 @@ type JobFormData = {
   workType: WorkType;
   isRemote: boolean;
   isActive: boolean;
+  status: "draft" | "review" | "live" | "closed";
+  expiresAt?: string | null;
+  publishedAt?: string | null;
+  closedAt?: string | null;
   slug: string;
   skills: string[];
   requirements: string[];
@@ -74,7 +83,14 @@ function parseSalaryRange(salary?: string | null) {
   return { min: digits(salary), max: "" };
 }
 
-export function JobForm({ mode, job }: { mode: JobFormMode; job?: JobFormData }) {
+function formatDateInput(value?: string | null) {
+  if (!value) return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  return date.toISOString().slice(0, 10);
+}
+
+export function JobForm({ mode, job, viewerRole }: { mode: JobFormMode; job?: JobFormData; viewerRole?: ViewerRole }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -85,6 +101,13 @@ export function JobForm({ mode, job }: { mode: JobFormMode; job?: JobFormData })
   const skillInput = useRef<HTMLInputElement>(null);
 
   const salaryDefaults = parseSalaryRange(job?.salary);
+  const status = job?.status ?? "draft";
+  const expiresDefault = formatDateInput(job?.expiresAt);
+
+  const canSubmitReview = mode === "edit" && viewerRole === "hr" && status === "draft";
+  const canPublish = mode === "edit" && viewerRole === "admin" && (status === "review" || status === "draft");
+  const canClose = mode === "edit" && status === "live";
+  const canReopen = mode === "edit" && status === "closed";
 
   function addSkill() {
     const val = skillInput.current?.value.trim();
@@ -137,6 +160,38 @@ export function JobForm({ mode, job }: { mode: JobFormMode; job?: JobFormData })
     });
   }
 
+  async function handleWorkflowChange(nextStatus: "draft" | "review" | "live" | "closed") {
+    if (!job?.id) return;
+    setError(null);
+    startTransition(async () => {
+      const formData = new FormData();
+      formData.set("jobId", job.id);
+      formData.set("status", nextStatus);
+      const result = await updateJobWorkflow(formData);
+      if ((result as { error?: string })?.error) {
+        setError((result as { error: string }).error);
+      } else {
+        router.refresh();
+      }
+    });
+  }
+
+  async function handleToggleActive(nextActive: boolean) {
+    if (!job?.id) return;
+    setError(null);
+    startTransition(async () => {
+      const formData = new FormData();
+      formData.set("jobId", job.id);
+      formData.set("isActive", String(nextActive));
+      const result = await updateJobStatus(formData);
+      if ((result as { error?: string })?.error) {
+        setError((result as { error: string }).error);
+      } else {
+        router.refresh();
+      }
+    });
+  }
+
   const salaryLabel = isFreelance(workType)
     ? { min: "Min Rate ($/hr)", max: "Max Rate ($/hr)" }
     : isOpenSource(workType)
@@ -168,6 +223,78 @@ export function JobForm({ mode, job }: { mode: JobFormMode; job?: JobFormData })
             ? "Update your listing. Candidates will see changes immediately."
             : "Fill in the details below. Candidates are matched using real GitHub signals."}
         </p>
+
+        {mode === "edit" && job?.id && (
+          <div className="flex flex-wrap items-center gap-3 mt-3">
+            <Badge className={cn("text-[10px] border", jobStatusColor(status))}>
+              {jobStatusLabel(status)}
+            </Badge>
+            {job?.publishedAt && (
+              <span className="text-xs" style={{ color: "var(--muted)" }}>
+                Published {new Date(job.publishedAt).toLocaleDateString()}
+              </span>
+            )}
+            {job?.expiresAt && (
+              <span className="text-xs" style={{ color: "var(--muted)" }}>
+                Expires {new Date(job.expiresAt).toLocaleDateString()}
+              </span>
+            )}
+          </div>
+        )}
+
+        {mode === "edit" && job?.id && (
+          <div className="flex flex-wrap gap-2 mt-4">
+            <Link href={`/jobs/${job.slug}`} className="btn btn-ghost btn-sm">
+              <Eye className="h-3.5 w-3.5" />
+              Preview
+            </Link>
+            <a href={`/hr/jobs/${job.id}/export`} className="btn btn-ghost btn-sm">
+              Export CSV
+            </a>
+            {canSubmitReview && (
+              <button
+                type="button"
+                className="btn btn-primary btn-sm"
+                disabled={isPending}
+                onClick={() => handleWorkflowChange("review")}
+              >
+                <CheckCircle className="h-3.5 w-3.5" />
+                Submit for review
+              </button>
+            )}
+            {canPublish && (
+              <button
+                type="button"
+                className="btn btn-primary btn-sm"
+                disabled={isPending}
+                onClick={() => handleWorkflowChange("live")}
+              >
+                <CheckCircle className="h-3.5 w-3.5" />
+                Publish
+              </button>
+            )}
+            {canClose && (
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm"
+                disabled={isPending}
+                onClick={() => handleToggleActive(false)}
+              >
+                Close job
+              </button>
+            )}
+            {canReopen && (
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm"
+                disabled={isPending}
+                onClick={() => handleToggleActive(true)}
+              >
+                {viewerRole === "admin" ? "Reopen job" : "Reopen for review"}
+              </button>
+            )}
+          </div>
+        )}
       </div>
 
       <form action={handleSubmit} className="space-y-4">
@@ -325,6 +452,37 @@ export function JobForm({ mode, job }: { mode: JobFormMode; job?: JobFormData })
                 ))}
               </select>
             </Field>
+          </div>
+        </Section>
+
+        {/* ── Posting Schedule */}
+        <Section title="Posting Schedule">
+          <div className="grid gap-4">
+            <Field label="Auto-close date">
+              <input
+                name="expiresAt"
+                type="date"
+                defaultValue={expiresDefault}
+                className="field"
+              />
+            </Field>
+            {mode === "create" && (
+              <label className="flex items-center gap-2 text-sm" style={{ color: "var(--muted-2)" }}>
+                <input
+                  type="checkbox"
+                  name="readyToPublish"
+                  value="true"
+                  defaultChecked
+                  className="accent-[#2563EB]"
+                />
+                Ready to publish (HR submissions go to review)
+              </label>
+            )}
+            {mode === "edit" && viewerRole === "hr" && status === "review" && (
+              <p className="text-xs" style={{ color: "var(--muted)" }}>
+                This job is in review. Admin approval is required to go live.
+              </p>
+            )}
           </div>
         </Section>
 

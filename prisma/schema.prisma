@@ -48,6 +48,13 @@ enum JobDifficulty {
   staff
 }
 
+enum JobStatus {
+  draft
+  review
+  live
+  closed
+}
+
 enum HiringAccessStatus {
   pending
   approved
@@ -107,6 +114,7 @@ model User {
   postedJobs   Job[]
   hiringAccessRequest         HiringAccessRequest?  @relation("HiringRequestOwner")
   reviewedHiringAccessRequests HiringAccessRequest[] @relation("HiringRequestReviewer")
+  jobAuditLogs JobAuditLog[] @relation("JobAuditActor")
 }
 
 model CandidateProfile {
@@ -167,12 +175,36 @@ model Job {
   workType     WorkType      @default(full_time)
   isRemote     Boolean       @default(true)
   isActive     Boolean       @default(true)
+  status       JobStatus     @default(live)
+  publishedAt  DateTime?
+  closedAt     DateTime?
+  expiresAt    DateTime?
   postedById   String
   createdAt    DateTime      @default(now())
   updatedAt    DateTime      @updatedAt
 
   postedBy     User          @relation(fields: [postedById], references: [id])
   applications Application[]
+  auditLogs    JobAuditLog[]
+
+  @@index([status])
+  @@index([expiresAt])
+}
+
+model JobAuditLog {
+  id         String     @id @default(cuid())
+  jobId      String
+  actorId    String
+  action     String
+  fromStatus JobStatus?
+  toStatus   JobStatus?
+  note       String?
+  createdAt  DateTime   @default(now())
+
+  job   Job  @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  actor User @relation("JobAuditActor", fields: [actorId], references: [id], onDelete: Cascade)
+
+  @@index([jobId, createdAt])
 }
 
 model Application {

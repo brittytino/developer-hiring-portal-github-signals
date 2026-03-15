@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { Briefcase, Plus, Users } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { cn, jobStatusColor, jobStatusLabel } from "@/lib/utils";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
@@ -75,12 +75,13 @@ export default async function HRJobsPage() {
                   <div
                     className={cn(
                       "h-2 w-2 rounded-full",
-                      job.isActive ? "bg-green-400" : "bg-gray-600"
+                      job.status === "live" ? "bg-green-400" : job.status === "review" ? "bg-amber-400" : job.status === "draft" ? "bg-gray-400" : "bg-red-500"
                     )}
                   />
                 </div>
                 <p className="text-sm" style={{ color: 'var(--muted-2)' }}>
                   {job.company} · {job.difficulty} · {new Date(job.createdAt).toLocaleDateString()}
+                  {job.expiresAt ? ` · expires ${new Date(job.expiresAt).toLocaleDateString()}` : ""}
                   {job.postedBy?.name ? ` · posted by ${job.postedBy.name}` : ""}
                 </p>
                 <div className="flex flex-wrap gap-1.5 mt-2">
@@ -98,8 +99,8 @@ export default async function HRJobsPage() {
                 </div>
 
                 <div className="flex items-center gap-2">
-                  <Badge variant={job.isActive ? "success" : "secondary"}>
-                    {job.isActive ? "Active" : "Closed"}
+                  <Badge className={cn("text-[10px] border", jobStatusColor(job.status))}>
+                    {jobStatusLabel(job.status)}
                   </Badge>
                   <Link
                     href={`/hr/jobs/${job.id}/edit`}

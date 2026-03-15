@@ -31,10 +31,16 @@ export async function applyToJob(formData: FormData) {
   const { jobId } = parsed.data;
 
   const job = await prisma.job.findUnique({
-    where: { id: jobId, isActive: true },
-    select: { id: true, postedById: true },
+    where: { id: jobId },
+    select: { id: true, postedById: true, status: true, isActive: true, expiresAt: true, slug: true },
   });
-  if (!job) throw new Error("Job not found or no longer active.");
+  if (!job || !job.isActive || job.status !== "live") {
+    throw new Error("Job not found or no longer active.");
+  }
+
+  if (job.expiresAt && job.expiresAt.getTime() <= Date.now()) {
+    throw new Error("Job posting has expired.");
+  }
 
   if (job.postedById === session.user.id) {
     throw new Error("You cannot apply to a job you posted.");
@@ -49,7 +55,7 @@ export async function applyToJob(formData: FormData) {
     data: { userId: session.user.id, jobId },
   });
 
-  revalidatePath(`/jobs/${jobId}`);
+  revalidatePath(`/jobs/${job.slug}`);
   revalidatePath("/applications");
   revalidatePath("/dev");
 }
