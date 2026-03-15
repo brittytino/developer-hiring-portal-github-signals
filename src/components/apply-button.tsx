@@ -18,6 +18,7 @@ export function ApplyButton({ jobId, isLoggedIn, jobTitle, companyName }: ApplyB
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
   const [error, setError] = useState("");
+  const [needsProfile, setNeedsProfile] = useState(false);
   const router = useRouter();
 
   const navigateToLogin = () => {
@@ -40,7 +41,12 @@ export function ApplyButton({ jobId, isLoggedIn, jobTitle, companyName }: ApplyB
       await applyToJob(formData);
       setIsSuccess(true);
     } catch (e: any) {
-      setError(e.message || "Failed to submit application. Please try again.");
+      if (e?.message === "PROFILE_INCOMPLETE") {
+        setNeedsProfile(true);
+        setError("");
+      } else {
+        setError(e.message || "Failed to submit application. Please try again.");
+      }
       setIsSubmitting(false);
     }
   };
@@ -74,7 +80,26 @@ export function ApplyButton({ jobId, isLoggedIn, jobTitle, companyName }: ApplyB
         </button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-md bg-[var(--surface)] text-[var(--text)] border-[var(--border)]">
-        {isSuccess ? (
+        {needsProfile ? (
+          <div className="flex flex-col items-center justify-center p-6 text-center space-y-4 animate-in fade-in zoom-in duration-300">
+            <div className="h-16 w-16 rounded-full bg-amber-500/20 flex items-center justify-center mb-2">
+              <AlertCircle className="h-10 w-10 text-amber-500" />
+            </div>
+            <DialogTitle className="text-2xl font-bold">Complete your profile</DialogTitle>
+            <DialogDescription className="text-base">
+              Add your GitHub username, role, experience level, location, and skills before applying.
+            </DialogDescription>
+            <DialogFooter className="w-full sm:justify-center mt-6">
+              <button
+                type="button"
+                onClick={() => router.push(`/profile?next=${encodeURIComponent(window.location.pathname)}`)}
+                className="w-full px-4 py-2 rounded-lg bg-[var(--blue)] text-white font-medium"
+              >
+                Update profile
+              </button>
+            </DialogFooter>
+          </div>
+        ) : isSuccess ? (
           <div className="flex flex-col items-center justify-center p-6 text-center space-y-4 animate-in fade-in zoom-in duration-300">
             <div className="h-16 w-16 rounded-full bg-green-500/20 flex items-center justify-center mb-2">
               <CheckCircle2 className="h-10 w-10 text-green-500" />

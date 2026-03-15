@@ -13,6 +13,53 @@ function getAdminList() {
     .filter(Boolean);
 }
 
+async function syncGitHubProfile(userId: string, githubLogin: string) {
+  const profile = await prisma.candidateProfile.findUnique({
+    where: { userId },
+    select: { repoCount: true, stars: true, followers: true, mergedPRs: true },
+  });
+
+  const hasStats =
+    profile?.repoCount != null ||
+    profile?.stars != null ||
+    profile?.followers != null;
+
+  if (hasStats) return;
+
+  const { getGitHubStats, calcReputationScore } = await import("@/lib/github");
+  const ghStats = await getGitHubStats(githubLogin);
+  const reputationScore = calcReputationScore({
+    stars: ghStats.stars,
+    repoCount: ghStats.repoCount,
+    followers: ghStats.followers,
+    mergedPRs: profile?.mergedPRs ?? 0,
+  });
+
+  await prisma.candidateProfile.update({
+    where: { userId },
+    data: {
+      repoCount: ghStats.repoCount,
+      stars: ghStats.stars,
+      followers: ghStats.followers,
+      following: ghStats.following,
+      topLanguages: ghStats.topLanguages,
+      languageBreakdown: ghStats.languageBreakdown as object,
+      topRepo: ghStats.topRepo,
+      topRepoUrl: ghStats.topRepoUrl,
+      topRepoStars: ghStats.topRepoStars,
+      pinnedRepos: ghStats.pinnedRepos as object[],
+      reputationScore,
+      bio: ghStats.bio ?? undefined,
+      company: ghStats.company ?? undefined,
+      githubBlog: ghStats.blog ?? undefined,
+      twitterUrl: ghStats.twitterUsername
+        ? `https://twitter.com/${ghStats.twitterUsername}`
+        : undefined,
+      githubCreatedAt: ghStats.createdAt ?? undefined,
+    },
+  });
+}
+
 export const { handlers, auth, signIn, signOut } = NextAuth({
   adapter: PrismaAdapter(prisma),
   providers: [
@@ -53,6 +100,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
               where: { userId: user.id, NOT: { githubUsername: githubLogin } },
               data: { githubUsername: githubLogin },
             });
+            await syncGitHubProfile(user.id, githubLogin);
           } catch {
             // non-critical — don't block sign-in
           }
@@ -99,37 +147,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
 
             // Trigger initial GitHub stats sync for new users
             try {
-              const { getGitHubStats, calcReputationScore } = await import("@/lib/github");
-              const ghStats = await getGitHubStats(githubLogin);
-              const reputationScore = calcReputationScore({
-                stars: ghStats.stars,
-                repoCount: ghStats.repoCount,
-                followers: ghStats.followers,
-                mergedPRs: 0,
-              });
-              await prisma.candidateProfile.update({
-                where: { userId: uid },
-                data: {
-                  repoCount: ghStats.repoCount,
-                  stars: ghStats.stars,
-                  followers: ghStats.followers,
-                  following: ghStats.following,
-                  topLanguages: ghStats.topLanguages,
-                  languageBreakdown: ghStats.languageBreakdown as object,
-                  topRepo: ghStats.topRepo,
-                  topRepoUrl: ghStats.topRepoUrl,
-                  topRepoStars: ghStats.topRepoStars,
-                  pinnedRepos: ghStats.pinnedRepos as object[],
-                  reputationScore,
-                  bio: ghStats.bio ?? undefined,
-                  company: ghStats.company ?? undefined,
-                  githubBlog: ghStats.blog ?? undefined,
-                  twitterUrl: ghStats.twitterUsername
-                    ? `https://twitter.com/${ghStats.twitterUsername}`
-                    : undefined,
-                  githubCreatedAt: ghStats.createdAt ?? undefined,
-                },
-              });
+              await syncGitHubProfile(uid, githubLogin);
             } catch (syncErr) {
               console.error("[auth] linkAccount github sync failed:", syncErr);
             }

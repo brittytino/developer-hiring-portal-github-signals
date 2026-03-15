@@ -8,9 +8,15 @@ import type { Metadata } from "next";
 
 export const metadata: Metadata = { title: "Edit Profile" };
 
-export default async function ProfilePage() {
+export default async function ProfilePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ next?: string }>;
+}) {
   const session = await auth();
   if (!session?.user) redirect("/login");
+
+  const params = await searchParams;
 
   if (session.user.role === "admin" || session.user.role === "hr") {
     redirect("/hr/dashboard");
@@ -29,6 +35,24 @@ export default async function ProfilePage() {
 
   return (
     <div className="space-y-5 fade-in">
+      {params.next && (
+        <div
+          className="rounded-xl px-5 py-4 flex items-center justify-between gap-4"
+          style={{ background: "rgba(37,99,235,0.08)", border: "1px solid rgba(37,99,235,0.2)" }}
+        >
+          <div>
+            <p className="text-[13px] font-semibold" style={{ color: "var(--text)" }}>
+              Finish your profile to apply
+            </p>
+            <p className="text-[12px] mt-0.5" style={{ color: "var(--muted-2)" }}>
+              Complete the required fields and return to the job when you&rsquo;re ready.
+            </p>
+          </div>
+          <a href={params.next} className="btn btn-ghost btn-sm">
+            Back to job
+          </a>
+        </div>
+      )}
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>

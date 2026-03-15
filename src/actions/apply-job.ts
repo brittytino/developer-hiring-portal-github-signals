@@ -19,6 +19,31 @@ export async function applyToJob(formData: FormData) {
     throw new Error("Hiring team accounts cannot apply to jobs.");
   }
 
+  const profile = await prisma.candidateProfile.findUnique({
+    where: { userId: session.user.id },
+    select: {
+      githubUsername: true,
+      primaryRole: true,
+      experienceLevel: true,
+      location: true,
+      skills: true,
+    },
+  });
+
+  const skills = Array.isArray(profile?.skills)
+    ? (profile?.skills as string[])
+    : [];
+  const hasProfile =
+    !!profile?.githubUsername &&
+    !!profile?.primaryRole &&
+    !!profile?.experienceLevel &&
+    !!profile?.location &&
+    skills.length > 0;
+
+  if (!hasProfile) {
+    throw new Error("PROFILE_INCOMPLETE");
+  }
+
   // Rate limit by user
   const { success } = await apiRatelimit.limit(session.user.id);
   if (!success) {

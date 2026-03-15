@@ -110,6 +110,30 @@ export default async function JobDetailPage({
 
   const isPubliclyLive = job.isActive && job.status === "live" && !isExpired;
 
+  const candidateProfile =
+    session?.user?.role === "candidate"
+      ? await prisma.candidateProfile.findUnique({
+          where: { userId: session.user.id },
+          select: {
+            githubUsername: true,
+            primaryRole: true,
+            experienceLevel: true,
+            location: true,
+            skills: true,
+          },
+        })
+      : null;
+
+  const candidateSkills = Array.isArray(candidateProfile?.skills)
+    ? (candidateProfile?.skills as string[])
+    : [];
+  const hasCompleteProfile =
+    !!candidateProfile?.githubUsername &&
+    !!candidateProfile?.primaryRole &&
+    !!candidateProfile?.experienceLevel &&
+    !!candidateProfile?.location &&
+    candidateSkills.length > 0;
+
   if ((!job.isActive || job.status !== "live" || isExpired) && !canPreview) {
     notFound();
   }
@@ -204,6 +228,14 @@ export default async function JobDetailPage({
                 <div className="flex items-center gap-2 px-6 py-3 rounded-xl border font-medium" style={{ borderColor: 'var(--border)', color: 'var(--muted-2)', background: 'var(--surface-2)' }}>
                   Hiring accounts cannot apply
                 </div>
+              ) : session?.user?.role === "candidate" && !hasCompleteProfile ? (
+                <Link
+                  href={`/profile?next=${encodeURIComponent(`/jobs/${job.slug}`)}`}
+                  className="flex items-center gap-2 px-6 py-3 rounded-xl text-white font-semibold transition-all hover:opacity-90"
+                  style={{ background: 'var(--blue)', boxShadow: 'var(--shadow-lg)' }}
+                >
+                  Complete profile to apply
+                </Link>
               ) : alreadyApplied ? (
                 <div className="flex items-center gap-2 px-6 py-3 rounded-xl bg-green-500/10 border border-green-500/20 text-green-600 dark:text-green-400 font-medium">
                   <CheckCircle className="h-5 w-5" />
