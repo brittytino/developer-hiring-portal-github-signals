@@ -11,10 +11,13 @@ cloudinary.config({
   secure: true,
 });
 
-function parseCloudinaryPublicId(rawUrl: string): { publicId: string; format: string } | null {
+function parseCloudinaryPublicId(
+  rawUrl: string
+): { publicId: string; format: string; resourceType: "raw" | "image" } | null {
   try {
     const parsed = new URL(rawUrl);
     const parts = parsed.pathname.split("/").filter(Boolean);
+    const resourceType = parts[1] === "image" ? "image" : "raw";
     const uploadIndex = parts.findIndex((p) => p === "upload");
     if (uploadIndex === -1 || uploadIndex === parts.length - 1) return null;
 
@@ -30,7 +33,7 @@ function parseCloudinaryPublicId(rawUrl: string): { publicId: string; format: st
     const format = last.split(".").pop() ?? "pdf";
     const publicId = withoutVersion.join("/").replace(new RegExp(`\\.${format}$`), "");
     if (!publicId) return null;
-    return { publicId, format };
+    return { publicId, format, resourceType };
   } catch {
     return null;
   }
@@ -56,8 +59,7 @@ export async function GET(req: Request) {
   try {
     const parsed = new URL(url);
     const isCloudinary = parsed.hostname.endsWith(CLOUDINARY_HOST);
-    const isResumePath = parsed.pathname.includes("/resumes/");
-    if (!isCloudinary || !isResumePath) {
+    if (!isCloudinary) {
       return NextResponse.json({ error: "Invalid resume url" }, { status: 400 });
     }
 
@@ -68,15 +70,22 @@ export async function GET(req: Request) {
         return NextResponse.json({ error: "Resume fetch failed" }, { status: 400 });
       }
 
-      const signedUrl = cloudinary.utils.private_download_url(
-        parsed.publicId,
-        parsed.format,
-        { resource_type: "raw" }
-      );
+      const trySigned = async (resourceType: "raw" | "image") => {
+        const signedUrl = cloudinary.utils.private_download_url(
+          parsed.publicId,
+          parsed.format,
+          { resource_type: resourceType }
+        );
+        return fetchResume(signedUrl);
+      };
 
-      response = await fetchResume(signedUrl);
+      response = await trySigned(parsed.resourceType);
       if (!response.ok || !response.body) {
-        return NextResponse.json({ error: "Resume fetch failed" }, { status: 400 });
+        const fallbackType = parsed.resourceType === "raw" ? "image" : "raw";
+        response = await trySigned(fallbackType);
+        if (!response.ok || !response.body) {
+          return NextResponse.json({ error: "Resume fetch failed" }, { status: 400 });
+        }
       }
     }
 
