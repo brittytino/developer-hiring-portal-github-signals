@@ -26,6 +26,7 @@ export function ResumeViewerDialog({
   buttonClassName,
   buttonStyle,
 }: ResumeViewerDialogProps) {
+  const [loadFailed, setLoadFailed] = React.useState(false);
   const baseUrl = `/api/resume-view?url=${encodeURIComponent(resumeUrl)}`;
   const viewerUrl = `${baseUrl}#toolbar=0&navpanes=0&scrollbar=0`;
 
@@ -57,8 +58,17 @@ export function ResumeViewerDialog({
             src={viewerUrl}
             className="w-full"
             style={{ height: "70vh" }}
+            onError={() => setLoadFailed(true)}
           />
         </div>
+        {loadFailed && (
+          <div
+            className="rounded-lg border px-3 py-2 text-xs"
+            style={{ borderColor: "rgba(250,204,21,0.35)", color: "rgb(202 138 4)", background: "rgba(250,204,21,0.08)" }}
+          >
+            Preview could not be rendered inline. Open in new tab, then ask the candidate to re-upload once.
+          </div>
+        )}
         <DialogFooter className="sm:justify-between gap-2">
           <a
             href={baseUrl}

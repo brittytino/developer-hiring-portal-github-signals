@@ -32,7 +32,24 @@ export async function POST(req: Request) {
   }
 
   try {
+    const arrayBuffer = await file.arrayBuffer();
+    const binary = Buffer.from(arrayBuffer);
     const url = await uploadResume(file);
+
+    await prisma.resumeBlob.upsert({
+      where: { userId: session.user.id },
+      create: {
+        userId: session.user.id,
+        data: binary,
+        contentType: file.type || "application/pdf",
+        fileName: file.name || "resume.pdf",
+      },
+      update: {
+        data: binary,
+        contentType: file.type || "application/pdf",
+        fileName: file.name || "resume.pdf",
+      },
+    });
 
     await prisma.candidateProfile.upsert({
       where: { userId: session.user.id },

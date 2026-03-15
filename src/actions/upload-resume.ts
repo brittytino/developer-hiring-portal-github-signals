@@ -8,6 +8,8 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { calcReputationScore } from "@/lib/github";
 
+const prismaWithResume = prisma as typeof prisma & { resumeBlob: any };
+
 export async function uploadResumeAction(
   formData: FormData
 ): Promise<{ success: boolean; error?: string; url?: string }> {
@@ -25,8 +27,26 @@ export async function uploadResumeAction(
     return { success: false, error: "No file provided." };
   }
 
+  const arrayBuffer = await file.arrayBuffer();
+  const binary = Buffer.from(arrayBuffer);
+
   try {
     const url = await uploadResume(file);
+
+    await prismaWithResume.resumeBlob.upsert({
+      where: { userId: session.user.id },
+      create: {
+        userId: session.user.id,
+        data: binary,
+        contentType: file.type || "application/pdf",
+        fileName: file.name || "resume.pdf",
+      },
+      update: {
+        data: binary,
+        contentType: file.type || "application/pdf",
+        fileName: file.name || "resume.pdf",
+      },
+    });
 
     await prisma.candidateProfile.upsert({
       where: { userId: session.user.id },

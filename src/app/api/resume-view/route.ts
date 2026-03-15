@@ -1,6 +1,9 @@
 import { auth } from "@/lib/auth";
 import { NextResponse } from "next/server";
 import { v2 as cloudinary } from "cloudinary";
+import { prisma } from "@/lib/db";
+
+const prismaWithResume = prisma as typeof prisma & { resumeBlob: any };
 
 const CLOUDINARY_HOST = "res.cloudinary.com";
 
@@ -61,6 +64,28 @@ export async function GET(req: Request) {
     return NextResponse.json({ error: "Missing url" }, { status: 400 });
   }
 
+  const linkedProfile = await prisma.candidateProfile.findFirst({
+    where: { resumeUrl: url },
+    select: { userId: true },
+  });
+
+  if (linkedProfile?.userId) {
+    const storedResume = await prismaWithResume.resumeBlob.findUnique({
+      where: { userId: linkedProfile.userId },
+      select: { data: true, contentType: true },
+    });
+
+    if (storedResume?.data) {
+      const headers = new Headers();
+      headers.set("Content-Type", storedResume.contentType || "application/pdf");
+      headers.set("Content-Disposition", "inline; filename=\"resume.pdf\"");
+      headers.set("Cache-Control", "private, max-age=60");
+      headers.set("X-Frame-Options", "SAMEORIGIN");
+      headers.set("Content-Security-Policy", "frame-ancestors 'self'");
+      return new NextResponse(storedResume.data, { status: 200, headers });
+    }
+  }
+
   try {
     const parsed = new URL(url);
     const isCloudinary = parsed.hostname.endsWith(CLOUDINARY_HOST);
@@ -72,7 +97,10 @@ export async function GET(req: Request) {
     if (!response.ok || !response.body) {
       const parsed = parseCloudinaryPublicId(url);
       if (!parsed || !hasCloudinaryCredentials) {
-        return NextResponse.redirect(url, { status: 307 });
+        return new NextResponse(
+          `<!doctype html><html><body style="font-family:system-ui;padding:16px;color:#111">Resume preview unavailable. Please ask the candidate to re-upload the resume once.</body></html>`,
+          { status: 502, headers: { "Content-Type": "text/html; charset=utf-8" } }
+        );
       }
 
       const trySigned = async (resourceType: "raw" | "image") => {
@@ -89,7 +117,10 @@ export async function GET(req: Request) {
         const fallbackType = parsed.resourceType === "raw" ? "image" : "raw";
         response = await trySigned(fallbackType);
         if (!response.ok || !response.body) {
-          return NextResponse.redirect(url, { status: 307 });
+          return new NextResponse(
+            `<!doctype html><html><body style="font-family:system-ui;padding:16px;color:#111">Cloud storage blocked this PDF for inline preview. Ask the candidate to re-upload; the new upload will preview correctly.</body></html>`,
+            { status: 502, headers: { "Content-Type": "text/html; charset=utf-8" } }
+          );
         }
       }
     }
