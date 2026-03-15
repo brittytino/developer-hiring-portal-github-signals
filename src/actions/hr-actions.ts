@@ -395,13 +395,17 @@ export async function updateApplicationStatus(formData: FormData) {
 
   if (!applicationId || !status) throw new Error("Missing fields");
 
-  // Verify the application belongs to a job posted by this HR
+  // Verify the application belongs to a job posted by this HR (admins can update all)
   const app = await prisma.application.findUnique({
     where: { id: applicationId },
     include: { job: { select: { postedById: true } } },
   });
 
-  if (!app || app.job.postedById !== session.user.id) {
+  if (!app) {
+    throw new Error("Application not found.");
+  }
+
+  if (session.user.role !== "admin" && app.job.postedById !== session.user.id) {
     throw new Error("Not authorized to update this application.");
   }
 

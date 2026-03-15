@@ -35,7 +35,7 @@ export default async function LoginPage({
 
   return (
     <div
-      style={{ height: "100dvh", background: "var(--bg)" }}
+      style={{ minHeight: "100dvh", background: "var(--bg)" }}
       className="relative overflow-hidden"
     >
       <div
@@ -69,8 +69,8 @@ export default async function LoginPage({
         }}
       />
 
-      <div className="relative z-10 mx-auto h-full w-full max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="grid h-full grid-cols-1 items-center gap-10 py-8 lg:grid-cols-[1.25fr_0.75fr] lg:gap-14">
+      <div className="relative z-10 mx-auto w-full max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+        <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-[1.15fr_0.85fr] lg:gap-14">
           <div className="space-y-6 lg:space-y-8">
             <p
               className="inline-flex items-center rounded-full border px-3 py-1 text-xs font-semibold tracking-[0.14em] uppercase"
@@ -80,37 +80,37 @@ export default async function LoginPage({
                 background: "rgba(37,99,235,0.1)",
               }}
             >
-              Developer Careers, Rebuilt
+              Developer Hiring, Rebuilt
             </p>
 
             <h1
-              className="max-w-3xl text-4xl font-black leading-[1.02] sm:text-5xl md:text-6xl xl:text-7xl"
+              className="max-w-3xl text-3xl font-black leading-tight sm:text-4xl md:text-5xl lg:text-6xl"
               style={{ color: "var(--text)" }}
             >
-              Land your next role with your GitHub, not a boring resume.
+              Hire and get hired using real GitHub signal.
             </h1>
 
-            <p className="max-w-2xl text-base sm:text-lg md:text-xl" style={{ color: "var(--muted-2)" }}>
-              One GitHub login for both candidates and hiring teams. Hiring access is enabled only after manual verification.
+            <p className="max-w-2xl text-base sm:text-lg" style={{ color: "var(--muted-2)" }}>
+              Crew is a code-first hiring portal where candidates apply with verified GitHub data and hiring teams are manually approved.
             </p>
 
             <div className="grid max-w-2xl grid-cols-1 gap-3 sm:grid-cols-3">
-              <FeatureChip title="Open Job Access" value="No login needed to browse" />
-              <FeatureChip title="Single Login" value="GitHub for all users" />
-              <FeatureChip title="Verified Hiring" value="Manual admin approval" />
+              <FeatureChip title="Open Job Access" value="Browse roles without login" />
+              <FeatureChip title="GitHub Identity" value="One verified login" />
+              <FeatureChip title="Trusted Hiring" value="Manual team approval" />
             </div>
           </div>
 
           <div className="w-full">
             <div className="panel p-6 sm:p-8 lg:p-10">
               <p className="text-sm font-medium uppercase tracking-[0.16em]" style={{ color: "var(--muted)" }}>
-                Welcome Back
+                Secure Sign In
               </p>
               <h2 className="mt-3 text-2xl font-extrabold sm:text-3xl" style={{ color: "var(--text)" }}>
                 Continue with GitHub
               </h2>
               <p className="mt-2 text-sm sm:text-base" style={{ color: "var(--muted-2)" }}>
-                Apply faster by sharing your open-source footprint and coding signals instantly.
+                We use your public GitHub profile to build a trusted developer signal.
               </p>
 
               {errorMessage && (
@@ -150,7 +150,7 @@ export default async function LoginPage({
               </form>
 
               <p className="mt-5 text-center text-xs leading-relaxed" style={{ color: "var(--muted)" }}>
-                No password required. We request read-only access to public profile data.
+                No password required. We only request read-only access to public profile data.
               </p>
 
               <p className="mt-2 text-center text-xs" style={{ color: "var(--muted)" }}>

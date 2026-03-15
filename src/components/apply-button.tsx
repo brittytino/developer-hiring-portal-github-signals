@@ -19,6 +19,7 @@ export function ApplyButton({ jobId, isLoggedIn, jobTitle, companyName }: ApplyB
   const [isSuccess, setIsSuccess] = useState(false);
   const [error, setError] = useState("");
   const [needsProfile, setNeedsProfile] = useState(false);
+  const [needsEmail, setNeedsEmail] = useState(false);
   const router = useRouter();
 
   const navigateToLogin = () => {
@@ -41,8 +42,13 @@ export function ApplyButton({ jobId, isLoggedIn, jobTitle, companyName }: ApplyB
       await applyToJob(formData);
       setIsSuccess(true);
     } catch (e: any) {
-      if (e?.message === "PROFILE_INCOMPLETE") {
+      if (e?.message === "PROFILE_SCORE_LOW" || e?.message === "PROFILE_INCOMPLETE") {
         setNeedsProfile(true);
+        setNeedsEmail(false);
+        setError("");
+      } else if (e?.message === "EMAIL_MISSING") {
+        setNeedsEmail(true);
+        setNeedsProfile(false);
         setError("");
       } else {
         setError(e.message || "Failed to submit application. Please try again.");
@@ -80,14 +86,33 @@ export function ApplyButton({ jobId, isLoggedIn, jobTitle, companyName }: ApplyB
         </button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-md bg-[var(--surface)] text-[var(--text)] border-[var(--border)]">
-        {needsProfile ? (
+        {needsEmail ? (
+          <div className="flex flex-col items-center justify-center p-6 text-center space-y-4 animate-in fade-in zoom-in duration-300">
+            <div className="h-16 w-16 rounded-full bg-blue-500/20 flex items-center justify-center mb-2">
+              <AlertCircle className="h-10 w-10 text-blue-500" />
+            </div>
+            <DialogTitle className="text-2xl font-bold">Add your email</DialogTitle>
+            <DialogDescription className="text-base">
+              We couldn&rsquo;t access your GitHub email. Add a contact email to continue.
+            </DialogDescription>
+            <DialogFooter className="w-full sm:justify-center mt-6">
+              <button
+                type="button"
+                onClick={() => router.push(`/profile?next=${encodeURIComponent(window.location.pathname)}`)}
+                className="w-full px-4 py-2 rounded-lg bg-[var(--blue)] text-white font-medium"
+              >
+                Add email
+              </button>
+            </DialogFooter>
+          </div>
+        ) : needsProfile ? (
           <div className="flex flex-col items-center justify-center p-6 text-center space-y-4 animate-in fade-in zoom-in duration-300">
             <div className="h-16 w-16 rounded-full bg-amber-500/20 flex items-center justify-center mb-2">
               <AlertCircle className="h-10 w-10 text-amber-500" />
             </div>
             <DialogTitle className="text-2xl font-bold">Complete your profile</DialogTitle>
             <DialogDescription className="text-base">
-              Add your GitHub username, role, experience level, location, and skills before applying.
+              Your profile completion must be at least 80% to apply. Fill in the missing details and try again.
             </DialogDescription>
             <DialogFooter className="w-full sm:justify-center mt-6">
               <button

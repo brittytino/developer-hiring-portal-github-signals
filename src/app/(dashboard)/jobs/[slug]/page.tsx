@@ -16,6 +16,7 @@ import {
 import { cn, difficultyColor } from "@/lib/utils";
 import { ApplyButton } from "@/components/apply-button";
 import type { Metadata } from "next";
+import { calculateProfileCompletion } from "@/lib/profile";
 
 export const revalidate = 60;
 
@@ -120,19 +121,21 @@ export default async function JobDetailPage({
             experienceLevel: true,
             location: true,
             skills: true,
+            resumeUrl: true,
+            portfolioUrl: true,
+            websiteUrl: true,
+            linkedinUrl: true,
+            availability: true,
+            yearsExperience: true,
+            repoCount: true,
+            stars: true,
           },
         })
       : null;
 
-  const candidateSkills = Array.isArray(candidateProfile?.skills)
-    ? (candidateProfile?.skills as string[])
-    : [];
-  const hasCompleteProfile =
-    !!candidateProfile?.githubUsername &&
-    !!candidateProfile?.primaryRole &&
-    !!candidateProfile?.experienceLevel &&
-    !!candidateProfile?.location &&
-    candidateSkills.length > 0;
+  const { score: profileScore } = calculateProfileCompletion(candidateProfile);
+  const hasCompleteProfile = profileScore >= 80;
+  const needsEmail = session?.user?.role === "candidate" && !session.user.email;
 
   if ((!job.isActive || job.status !== "live" || isExpired) && !canPreview) {
     notFound();
@@ -228,13 +231,21 @@ export default async function JobDetailPage({
                 <div className="flex items-center gap-2 px-6 py-3 rounded-xl border font-medium" style={{ borderColor: 'var(--border)', color: 'var(--muted-2)', background: 'var(--surface-2)' }}>
                   Hiring accounts cannot apply
                 </div>
+              ) : needsEmail ? (
+                <Link
+                  href={`/profile?next=${encodeURIComponent(`/jobs/${job.slug}`)}`}
+                  className="flex items-center gap-2 px-6 py-3 rounded-xl text-white font-semibold transition-all hover:opacity-90"
+                  style={{ background: 'var(--blue)', boxShadow: 'var(--shadow-lg)' }}
+                >
+                  Add email to apply
+                </Link>
               ) : session?.user?.role === "candidate" && !hasCompleteProfile ? (
                 <Link
                   href={`/profile?next=${encodeURIComponent(`/jobs/${job.slug}`)}`}
                   className="flex items-center gap-2 px-6 py-3 rounded-xl text-white font-semibold transition-all hover:opacity-90"
                   style={{ background: 'var(--blue)', boxShadow: 'var(--shadow-lg)' }}
                 >
-                  Complete profile to apply
+                  Complete profile ({profileScore}%)
                 </Link>
               ) : alreadyApplied ? (
                 <div className="flex items-center gap-2 px-6 py-3 rounded-xl bg-green-500/10 border border-green-500/20 text-green-600 dark:text-green-400 font-medium">

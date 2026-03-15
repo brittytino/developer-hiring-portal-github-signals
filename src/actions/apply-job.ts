@@ -6,6 +6,7 @@ import { apiRatelimit } from "@/lib/rate-limit";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { calculateProfileCompletion } from "@/lib/profile";
 
 const applySchema = z.object({
   jobId: z.string().cuid("Invalid job ID"),
@@ -19,6 +20,10 @@ export async function applyToJob(formData: FormData) {
     throw new Error("Hiring team accounts cannot apply to jobs.");
   }
 
+  if (!session.user.email) {
+    throw new Error("EMAIL_MISSING");
+  }
+
   const profile = await prisma.candidateProfile.findUnique({
     where: { userId: session.user.id },
     select: {
@@ -27,21 +32,20 @@ export async function applyToJob(formData: FormData) {
       experienceLevel: true,
       location: true,
       skills: true,
+      resumeUrl: true,
+      portfolioUrl: true,
+      websiteUrl: true,
+      linkedinUrl: true,
+      availability: true,
+      yearsExperience: true,
+      repoCount: true,
+      stars: true,
     },
   });
 
-  const skills = Array.isArray(profile?.skills)
-    ? (profile?.skills as string[])
-    : [];
-  const hasProfile =
-    !!profile?.githubUsername &&
-    !!profile?.primaryRole &&
-    !!profile?.experienceLevel &&
-    !!profile?.location &&
-    skills.length > 0;
-
-  if (!hasProfile) {
-    throw new Error("PROFILE_INCOMPLETE");
+  const { score } = calculateProfileCompletion(profile);
+  if (score < 80) {
+    throw new Error("PROFILE_SCORE_LOW");
   }
 
   // Rate limit by user

@@ -51,7 +51,7 @@ export default async function HRCandidatePage({ params }: Props) {
   const applications = await prisma.application.findMany({
     where: {
       userId: profile.user.id,
-      job: { postedById: session.user.id },
+      job: session.user.role === "admin" ? undefined : { postedById: session.user.id },
     },
     include: {
       job: { select: { id: true, title: true, slug: true, difficulty: true } },

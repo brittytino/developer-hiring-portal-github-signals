@@ -60,10 +60,18 @@ export function ApplicationStatusChanger({
 
   const handleStatusChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
     const newStatus = e.target.value as ApplicationStatus;
-    if (newStatus === currentStatus) return;
-    
+    if (newStatus === status) return;
+
     setPendingStatus(newStatus);
     setIsDialogOpen(true);
+  };
+
+  const nextStatusMap: Record<ApplicationStatus, ApplicationStatus | null> = {
+    applied: "reviewing",
+    reviewing: "interview",
+    interview: "offer",
+    offer: null,
+    rejected: null,
   };
 
   const confirmChange = () => {
@@ -90,6 +98,8 @@ export function ApplicationStatusChanger({
     setIsDialogOpen(false);
   };
 
+  const canProceed = !!nextStatusMap[status];
+
   return (
     <>
       <select
@@ -104,6 +114,33 @@ export function ApplicationStatusChanger({
           </option>
         ))}
       </select>
+
+      <div className="mt-2 flex items-center gap-2">
+        <Button
+          type="button"
+          variant="outline"
+          disabled={!canProceed || isPending}
+          onClick={() => {
+            const next = nextStatusMap[status];
+            if (!next) return;
+            setPendingStatus(next);
+            setIsDialogOpen(true);
+          }}
+        >
+          Proceed
+        </Button>
+        <Button
+          type="button"
+          variant="danger"
+          disabled={status === "rejected" || isPending}
+          onClick={() => {
+            setPendingStatus("rejected");
+            setIsDialogOpen(true);
+          }}
+        >
+          Reject
+        </Button>
+      </div>
 
       <Dialog open={isDialogOpen} onOpenChange={(open) => !open && cancelChange()}>
         <DialogContent>

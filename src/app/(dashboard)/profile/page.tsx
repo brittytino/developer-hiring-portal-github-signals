@@ -2,9 +2,11 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { redirect } from "next/navigation";
 import { updateProfile, updateSkills } from "@/actions/update-profile";
+import { updateAccountEmail } from "@/actions/update-account";
 import { SyncGitHubButton } from "@/components/profile/SyncGitHubButton";
 import { User, Code2, Briefcase, Globe, Star, GitBranch, Users, MapPin, Calendar } from "lucide-react";
 import type { Metadata } from "next";
+import { calculateProfileCompletion } from "@/lib/profile";
 
 export const metadata: Metadata = { title: "Edit Profile" };
 
@@ -25,6 +27,8 @@ export default async function ProfilePage({
   const profile = await prisma.candidateProfile.findUnique({
     where: { userId: session.user.id },
   });
+
+  const { score: completionScore } = calculateProfileCompletion(profile);
 
   const skills = Array.isArray(profile?.skills)
     ? (profile.skills as string[]).join(", ")
@@ -60,6 +64,27 @@ export default async function ProfilePage({
           <p className="page-sub">Keep your profile current to attract the right opportunities.</p>
         </div>
         <SyncGitHubButton />
+      </div>
+
+      <div className="panel p-5">
+        <div className="flex items-center justify-between gap-3">
+          <div>
+            <p className="text-sm font-semibold" style={{ color: "var(--text)" }}>Profile completion</p>
+            <p className="text-xs" style={{ color: "var(--muted)" }}>You need at least 80% to apply.</p>
+          </div>
+          <span className="text-sm font-semibold" style={{ color: "var(--text)" }}>
+            {completionScore}%
+          </span>
+        </div>
+        <div className="mt-3 h-2 w-full rounded-full" style={{ background: "var(--surface-2)" }}>
+          <div
+            className="h-2 rounded-full"
+            style={{
+              width: `${completionScore}%`,
+              background: completionScore >= 80 ? "var(--green)" : "var(--blue)",
+            }}
+          />
+        </div>
       </div>
 
       {/* GitHub summary card (shown if synced) */}
@@ -121,6 +146,24 @@ export default async function ProfilePage({
 
       {/* Identity */}
       <Section icon={User} title="Identity">
+        {!session.user.email && (
+          <form action={updateAccountEmail} className="space-y-3 mb-6">
+            <div>
+              <label className="label">Contact Email</label>
+              <input
+                type="email"
+                name="email"
+                required
+                placeholder="you@example.com"
+                className="field"
+              />
+              <p className="text-[11px] mt-1" style={{ color: "var(--muted)" }}>
+                GitHub didn&rsquo;t provide an email. Add one to apply to jobs.
+              </p>
+            </div>
+            <SubmitButton label="Save Email" />
+          </form>
+        )}
         <form action={updateProfile} className="space-y-4">
           <div className="grid sm:grid-cols-2 gap-4">
             <div>
