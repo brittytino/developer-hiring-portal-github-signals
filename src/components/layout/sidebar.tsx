@@ -19,6 +19,7 @@ import {
 import { useState, useEffect } from "react";
 import { signOut } from "next-auth/react";
 import { useTheme } from "next-themes";
+import { motion } from "framer-motion";
 
 const devLinks = [
   { href: "/dev", label: "Dashboard", icon: LayoutDashboard },
@@ -142,7 +143,7 @@ export function Sidebar({ role, user }: SidebarProps) {
             </button>
           )}
           <span
-            className="text-[10px] font-semibold uppercase tracking-widest px-1.5 py-0.5 rounded"
+            className="text-[10px] font-bold uppercase tracking-widest px-2 py-1 rounded"
             style={roleBadgeStyle}
           >
             {roleLabel}
@@ -151,7 +152,7 @@ export function Sidebar({ role, user }: SidebarProps) {
       </div>
 
       {/* Nav links */}
-      <nav className="flex-1 overflow-y-auto py-3 px-2 space-y-0.5">
+      <nav className="flex-1 overflow-y-auto py-4 px-3 space-y-1">
         {links.map(({ href, label, icon: Icon }) => {
           const active =
             href === "/dev"
@@ -163,16 +164,23 @@ export function Sidebar({ role, user }: SidebarProps) {
               href={href}
               onClick={() => setMobileOpen(false)}
               className={cn(
-                "flex items-center gap-2.5 rounded-md px-3 py-2 text-[13px] font-medium transition-colors"
+                "relative flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors z-10 group"
               )}
               style={{
-                background: active ? "rgba(37,99,235,0.12)" : undefined,
                 color: active ? "var(--text)" : "var(--muted-2)",
               }}
             >
+              {active && (
+                <motion.div
+                  layoutId="sidebar-active"
+                  className="absolute inset-0 rounded-lg bg-blue-500/10 border border-blue-500/20 z-[-1]"
+                  initial={false}
+                  transition={{ type: "spring", stiffness: 350, damping: 30 }}
+                />
+              )}
               <Icon
-                className="h-4 w-4 flex-shrink-0"
-                style={{ color: active ? "var(--blue-light)" : "currentColor" }}
+                className={cn("h-4 w-4 flex-shrink-0 transition-transform group-hover:scale-110", active ? "text-blue-500" : "")}
+                style={{ color: active ? "var(--blue)" : "currentColor" }}
               />
               {label}
             </Link>
@@ -266,9 +274,8 @@ export function Sidebar({ role, user }: SidebarProps) {
 
       {/* Desktop sidebar */}
       <aside
-        className="hidden lg:flex fixed inset-y-0 left-0 w-56 flex-col"
+        className="hidden lg:flex fixed inset-y-0 left-0 w-64 flex-col glass"
         style={{
-          background: "var(--surface)",
           borderRight: "1px solid var(--border)",
         }}
       >

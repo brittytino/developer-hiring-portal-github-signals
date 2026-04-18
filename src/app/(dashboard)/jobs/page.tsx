@@ -4,6 +4,7 @@ import Link from "next/link";
 import { JobCard } from "@/components/job/job-card";
 import { Badge } from "@/components/ui/badge";
 import { Search, Filter, Zap, Briefcase, Sparkles } from "lucide-react";
+import { AnimatedPanel } from "@/components/ui/animated-panel";
 import type { Metadata } from "next";
 import { expireJobsIfNeeded } from "@/lib/jobs";
 
@@ -112,7 +113,7 @@ export default async function JobsPage({
   return (
     <div className="space-y-8">
       {/* Header */}
-      <div className="panel p-6 sm:p-8 relative overflow-hidden">
+      <AnimatedPanel delay={0.1} className="panel p-6 sm:p-8 relative overflow-hidden">
         <div className="absolute -top-24 -right-24 h-56 w-56 rounded-full opacity-60" style={{ background: "radial-gradient(circle, rgba(37,99,235,0.18) 0%, transparent 70%)" }} />
         <div className="absolute -bottom-28 -left-24 h-56 w-56 rounded-full opacity-60" style={{ background: "radial-gradient(circle, rgba(14,165,233,0.16) 0%, transparent 70%)" }} />
         <div className="relative">
@@ -128,10 +129,11 @@ export default async function JobsPage({
             Hiring access is manually reviewed to protect candidate trust.
           </p>
         </div>
-      </div>
+      </AnimatedPanel>
 
       {/* Search & Filter bar */}
-      <form method="GET" className="space-y-4">
+      <AnimatedPanel delay={0.2} variant="none">
+        <form method="GET" className="space-y-4">
         {/* Search input */}
         <div className="relative">
           <input
@@ -216,31 +218,33 @@ export default async function JobsPage({
           </div>
         )}
       </form>
+      </AnimatedPanel>
 
       {/* Jobs grid */}
       {jobs.length === 0 ? (
-        <div className="text-center py-20 panel">
+        <AnimatedPanel delay={0.3} className="text-center py-20 p-8 glass-blue">
           <Briefcase className="h-12 w-12 mx-auto mb-4" style={{ color: "var(--muted)" }} />
           <h3 className="text-xl font-bold" style={{ color: "var(--muted-2)" }}>No jobs found</h3>
           <p className="mt-1 text-sm" style={{ color: "var(--muted)" }}>
             Try adjusting your search or filters.
           </p>
-        </div>
+        </AnimatedPanel>
       ) : (
-        <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-4">
-          {jobs.map((job) => (
-            <JobCard
-              key={job.id}
-              job={job}
-              applied={appliedIds.has(job.id)}
-              applicationStatus={appliedIds.get(job.id)}
-            />
+        <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-6">
+          {jobs.map((job, i) => (
+            <AnimatedPanel key={job.id} delay={0.3 + i * 0.05} variant="none" className="h-full">
+              <JobCard
+                job={job}
+                applied={appliedIds.has(job.id)}
+                applicationStatus={appliedIds.get(job.id)}
+              />
+            </AnimatedPanel>
           ))}
         </div>
       )}
 
       {/* Stats strip */}
-      <div className="flex items-center justify-center gap-8 py-6 border-t" style={{ borderColor: "var(--border)", color: "var(--muted-2)" }}>
+      <AnimatedPanel delay={0.5} variant="none" className="flex items-center justify-center gap-8 py-6 border-t" style={{ borderColor: "var(--border)", color: "var(--muted-2)" }}>
         <span className="flex items-center gap-2 text-sm">
           <Zap className="h-4 w-4" style={{ color: "var(--blue)" }} />
           Code-first evaluation
@@ -249,7 +253,7 @@ export default async function JobsPage({
           <Briefcase className="h-4 w-4" style={{ color: "var(--green)" }} />
           {jobs.filter((j) => j.isRemote).length} remote positions
         </span>
-      </div>
+      </AnimatedPanel>
     </div>
   );
 }
