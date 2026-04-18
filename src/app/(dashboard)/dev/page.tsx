@@ -24,8 +24,6 @@ import { cn } from "@/lib/utils";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { expireJobsIfNeeded } from "@/lib/jobs";
-import { AnimatedPanel } from "@/components/ui/animated-panel";
-import { MagneticButton } from "@/components/ui/magnetic-button";
 
 export const metadata: Metadata = { title: "Developer Dashboard" };
 
@@ -98,11 +96,11 @@ export default async function DevDashboardPage() {
   ];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 fade-in">
       {/* Welcome header */}
-      <AnimatedPanel variant="none" delay={0.1} className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 relative z-10">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="page-title drop-shadow-md">
+          <h1 className="page-title">
             Welcome back,{" "}
             <span className="gradient-text">{user.name?.split(" ")[0] ?? "Dev"}</span>
           </h1>
@@ -110,7 +108,7 @@ export default async function DevDashboardPage() {
         </div>
         {profile?.reputationScore != null && (
           <div
-            className="flex items-center gap-3 px-5 py-3 rounded-2xl premium-card"
+            className="flex items-center gap-3 px-5 py-3 rounded-xl"
             style={{
               background: "var(--blue-dim)",
               border: "1px solid rgba(37,99,235,0.2)",
@@ -132,45 +130,48 @@ export default async function DevDashboardPage() {
             </div>
           </div>
         )}
-      </AnimatedPanel>
+      </div>
 
       {/* Stat row */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        {stats.map(({ label, value, icon: Icon, accent }, idx) => (
-          <AnimatedPanel key={label} variant="premium-card" delay={0.15 + idx * 0.05} className="p-5 flex items-center gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        {stats.map(({ label, value, icon: Icon, accent }) => (
+          <div key={label} className="panel p-4 flex items-center gap-3">
             <div
-              className="h-10 w-10 rounded-xl flex items-center justify-center flex-shrink-0"
-              style={{ background: `${accent}18`, border: `1px solid ${accent}40`, boxShadow: `0 0 12px ${accent}20` }}
+              className="h-9 w-9 rounded-lg flex items-center justify-center flex-shrink-0"
+              style={{ background: `${accent}18`, border: `1px solid ${accent}28` }}
             >
-              <Icon className="h-5 w-5" style={{ color: accent }} />
+              <Icon className="h-4 w-4" style={{ color: accent }} />
             </div>
             <div>
-              <p className="text-2xl font-black tracking-tight leading-none drop-shadow-sm" style={{ color: "var(--text)" }}>
+              <p className="text-xl font-bold leading-none" style={{ color: "var(--text)" }}>
                 {formatNumber(value)}
               </p>
-              <p className="text-xs font-semibold uppercase tracking-wider mt-1" style={{ color: "var(--muted-2)" }}>
+              <p className="text-[11px] mt-0.5" style={{ color: "var(--muted-2)" }}>
                 {label}
               </p>
             </div>
-          </AnimatedPanel>
+          </div>
         ))}
       </div>
 
       {/* GitHub not synced callout */}
       {!profile?.githubUsername && (
-        <AnimatedPanel delay={0.3} variant="glass-blue" className="px-6 py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div
+          className="rounded-xl px-5 py-4 flex items-center justify-between gap-4"
+          style={{ background: "rgba(37,99,235,0.07)", border: "1px solid rgba(37,99,235,0.2)" }}
+        >
           <div>
-            <p className="text-sm font-bold tracking-tight text-white mb-1">
+            <p className="text-[13px] font-semibold" style={{ color: "var(--text)" }}>
               Connect your GitHub account
             </p>
-            <p className="text-xs" style={{ color: "var(--blue-light)" }}>
+            <p className="text-[12px] mt-0.5" style={{ color: "var(--muted-2)" }}>
               Add your GitHub username to auto-populate stars, repos, languages, and pinned projects.
             </p>
           </div>
-          <Link href="/profile" className="btn btn-primary flex-shrink-0 btn-sm ring-2 ring-blue-500/50">
+          <Link href="/profile" className="btn btn-primary flex-shrink-0 btn-sm">
             Set up profile →
           </Link>
-        </AnimatedPanel>
+        </div>
       )}
 
       {profile?.githubUsername && profile.repoCount === 0 && profile.stars === 0 && (
@@ -192,10 +193,10 @@ export default async function DevDashboardPage() {
         </div>
       )}
 
-      <div className="grid lg:grid-cols-3 gap-6">
+      <div className="grid lg:grid-cols-3 gap-5">
         {/* Left: Profile card */}
-        <div className="lg:col-span-1 space-y-6">
-          <AnimatedPanel delay={0.35} variant="premium-card" className="p-6">
+        <div className="lg:col-span-1 space-y-4">
+          <div className="panel p-5">
             {/* Avatar + basic info */}
             <div className="flex items-center gap-3 mb-4">
               {user.image ? (
@@ -223,11 +224,11 @@ export default async function DevDashboardPage() {
                 </p>
                 {profile?.experienceLevel && (
                   <span
-                    className="inline-block mt-1.5 text-[10px] font-bold uppercase tracking-wider px-2 py-1 rounded-md"
+                    className="inline-block mt-1 text-[10px] font-semibold px-2 py-0.5 rounded"
                     style={{
                       background: "var(--blue-dim)",
-                      color: "var(--blue)",
-                      border: "1px solid var(--blue-glow)",
+                      color: "var(--blue-light)",
+                      border: "1px solid rgba(37,99,235,0.2)",
                     }}
                   >
                     {experienceLevelLabel(profile.experienceLevel)}
@@ -359,16 +360,18 @@ export default async function DevDashboardPage() {
             )}
 
             {/* Edit profile link */}
-            <Link href="/profile" className="block w-full mt-6">
-              <MagneticButton className="w-full btn-sm">
-                Edit Profile
-              </MagneticButton>
+            <Link
+              href="/profile"
+              className="btn btn-ghost w-full mt-4 btn-sm"
+              style={{ justifyContent: "center" }}
+            >
+              Edit Profile
             </Link>
-          </AnimatedPanel>
+          </div>
 
           {/* Contribution graph */}
           {profile?.githubUsername && (
-            <AnimatedPanel delay={0.4} variant="premium-card" className="p-5">
+            <div className="panel p-4">
               <p className="section-title">Contribution Activity</p>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
@@ -377,14 +380,14 @@ export default async function DevDashboardPage() {
                 className="w-full rounded"
                 style={{ opacity: 0.85 }}
               />
-            </AnimatedPanel>
+            </div>
           )}
         </div>
 
         {/* Right: Applications + Pinned repos + Jobs */}
-        <div className="lg:col-span-2 space-y-6">
+        <div className="lg:col-span-2 space-y-5">
           {/* Applications */}
-          <AnimatedPanel delay={0.45} variant="premium-card" className="p-6">
+          <div className="panel p-5">
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-[15px] font-bold" style={{ color: "var(--text)" }}>
                 Recent Applications
@@ -450,11 +453,11 @@ export default async function DevDashboardPage() {
                 })}
               </div>
             )}
-          </AnimatedPanel>
+          </div>
 
           {/* Pinned repos */}
           {pinnedRepos.length > 0 && (
-            <AnimatedPanel delay={0.5} variant="premium-card" className="p-6">
+            <div className="panel p-5">
               <div className="flex items-center justify-between mb-4">
                 <h2 className="text-[15px] font-bold" style={{ color: "var(--text)" }}>
                   Pinned Repositories
@@ -523,11 +526,11 @@ export default async function DevDashboardPage() {
                   </a>
                 ))}
               </div>
-            </AnimatedPanel>
+            </div>
           )}
 
           {/* Recommended jobs */}
-          <AnimatedPanel delay={0.55} variant="none">
+          <div>
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-[15px] font-bold" style={{ color: "var(--text)" }}>
                 Recommended Jobs
@@ -549,7 +552,7 @@ export default async function DevDashboardPage() {
                 />
               ))}
             </div>
-          </AnimatedPanel>
+          </div>
         </div>
       </div>
     </div>

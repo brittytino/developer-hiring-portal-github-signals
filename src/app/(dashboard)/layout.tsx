@@ -1,6 +1,5 @@
 import { Sidebar } from "@/components/layout/sidebar";
 import { auth } from "@/lib/auth";
-import { WebGLBackground } from "@/components/ui/webgl-background";
 
 export default async function DashboardLayout({
   children,
@@ -10,8 +9,7 @@ export default async function DashboardLayout({
   const session = await auth();
 
   return (
-    <div style={{ minHeight: "100dvh", background: "var(--bg)" }} className="relative overflow-hidden selection:bg-blue-500/30">
-      <WebGLBackground />
+    <div style={{ height: "100dvh", background: "var(--bg)" }} className="overflow-hidden">
       {session?.user ? (
         <Sidebar
           role={session.user.role}
@@ -22,7 +20,7 @@ export default async function DashboardLayout({
           }}
         />
       ) : null}
-      <main className={`${session?.user ? "lg:pl-64" : ""} h-full overflow-y-auto relative z-10`}>
+      <main className={`${session?.user ? "lg:pl-56" : ""} h-full overflow-y-auto`}>
         <div className="page-root py-8">{children}</div>
       </main>
     </div>

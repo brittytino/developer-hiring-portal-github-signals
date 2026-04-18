@@ -25,11 +25,8 @@
     "@radix-ui/react-switch": "^1.2.6",
     "@radix-ui/react-tabs": "^1.1.13",
     "@radix-ui/react-tooltip": "^1.2.8",
-    "@react-three/drei": "^10.7.7",
-    "@react-three/fiber": "^9.6.0",
     "@t3-oss/env-nextjs": "^0.13.10",
     "@types/pg": "^8.18.0",
-    "@types/three": "^0.184.0",
     "@upstash/ratelimit": "^2.0.8",
     "@upstash/redis": "^1.36.4",
     "@vercel/analytics": "^2.0.1",
@@ -37,7 +34,6 @@
     "cloudinary": "^2.9.0",
     "clsx": "^2.1.1",
     "dotenv": "^17.3.1",
-    "framer-motion": "^12.38.0",
     "geist": "^1.7.0",
     "gsap": "^3.14.2",
     "lucide-react": "^0.577.0",
@@ -51,7 +47,6 @@
     "short-uuid": "^6.0.3",
     "slugify": "^1.6.6",
     "tailwind-merge": "^3.5.0",
-    "three": "^0.184.0",
     "zod": "^4.3.6"
   },
   "devDependencies": {
