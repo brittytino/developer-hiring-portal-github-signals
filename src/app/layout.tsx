@@ -108,7 +108,7 @@ export default async function RootLayout({
   return (
     <html lang="en" className={`${GeistSans.variable} ${GeistMono.variable}`} suppressHydrationWarning>
       <body className="antialiased h-[100dvh] overflow-hidden bg-[var(--bg)] text-[var(--text)]">
-        <Providers>
+        <Providers session={session}>
           <AppLayout session={session}>
             {children}
           </AppLayout>

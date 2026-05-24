@@ -1,6 +1,7 @@
 import { auth } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { MotionDiv } from "@/components/dashboard/motion-wrapper";
+import { CompanyLogo } from "@/components/dashboard/CompanyLogo";
 import { Bookmark, MapPin, DollarSign, Clock, Building2, Briefcase, ExternalLink, Trash2 } from "lucide-react";
 import type { Metadata } from "next";
 
@@ -90,13 +91,11 @@ export default async function SavedJobsPage() {
             )}
             
             <div className="flex items-start gap-4 mb-4">
-              <img 
+              <CompanyLogo 
                 src={job.logo} 
                 alt={`${job.company} logo`} 
                 className="w-12 h-12 rounded-xl bg-white border border-[var(--border)] shadow-sm object-cover"
-                onError={(e) => {
-                  (e.target as HTMLImageElement).src = `https://ui-avatars.com/api/?name=${job.company}&background=random`;
-                }}
+                fallbackName={job.company}
               />
               <div>
                 <h3 className="text-[16px] font-bold text-[var(--text)] leading-tight group-hover:text-blue-500 transition-colors">
