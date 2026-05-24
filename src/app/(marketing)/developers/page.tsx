@@ -110,13 +110,13 @@ export default function DevelopersPage() {
               transition={{ delay: 0.5, duration: 0.8 }}
               className="hidden md:block absolute top-[15%] left-0 z-20"
             >
-              <motion.div {...floatVariants1} className="bg-white dark:bg-[#0d1117]/90 backdrop-blur-md p-4 rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.12)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.5)] border border-[var(--border)] w-[220px]">
+              <motion.div {...floatVariants1} className="bg-[#0d1117]/90 backdrop-blur-md p-4 rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.5)] border border-slate-800/80 w-[220px]">
                 <div className="flex items-center gap-2 mb-3">
-                  <Github className="w-4 h-4 text-[var(--text)]" />
-                  <span className="text-[12px] font-bold text-[var(--text)]">GitHub Activity</span>
+                  <Github className="w-4 h-4 text-white" />
+                  <span className="text-[12px] font-bold text-white">GitHub Activity</span>
                 </div>
-                <p className="text-[10px] text-[var(--muted)] font-medium">This month</p>
-                <p className="text-2xl font-black text-[var(--text)] mb-3">+128 <span className="text-[10px] font-normal text-[var(--muted)]">Commits</span></p>
+                <p className="text-[10px] text-slate-400 font-medium">This month</p>
+                <p className="text-2xl font-black text-white mb-3">+128 <span className="text-[10px] font-normal text-slate-400">Commits</span></p>
                 <div className="h-8 w-full flex items-end gap-1">
                   {[4, 6, 3, 7, 5, 8, 4, 9, 6, 10, 8, 12, 7].map((h, i) => (
                     <div key={i} className="flex-1 bg-blue-500 rounded-sm" style={{ height: `${h * 8}%` }} />
@@ -132,24 +132,24 @@ export default function DevelopersPage() {
               transition={{ delay: 0.7, duration: 0.8 }}
               className="hidden md:block absolute top-[10%] right-0 z-20"
             >
-              <motion.div {...floatVariants2} className="bg-white dark:bg-[#0d1117]/90 backdrop-blur-md p-4 rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.12)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.5)] border border-[var(--border)] w-[200px]">
-                <p className="text-[11px] font-bold text-[var(--text)] mb-4 uppercase tracking-wider">Top Languages</p>
-                <div className="space-y-3">
+              <motion.div {...floatVariants2} className="bg-[#0d1117]/90 backdrop-blur-md p-4 rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.5)] border border-slate-800/80 w-[200px]">
+                <p className="text-[11px] font-bold text-white mb-4 uppercase tracking-wider">Top Languages</p>
+                <div className="space-y-3 text-slate-200">
                   <div className="flex items-center justify-between text-[11px] font-bold">
                     <div className="flex items-center gap-2"><span className="w-3 h-3 rounded bg-blue-600" />TypeScript</div>
-                    <span>42%</span>
+                    <span className="text-white">42%</span>
                   </div>
-                  <div className="w-full h-1 bg-[var(--surface-3)] rounded-full"><div className="h-full bg-blue-600 w-[42%]" /></div>
+                  <div className="w-full h-1 bg-slate-800 rounded-full"><div className="h-full bg-blue-600 w-[42%]" /></div>
                   <div className="flex items-center justify-between text-[11px] font-bold">
                     <div className="flex items-center gap-2"><span className="w-3 h-3 rounded bg-yellow-500" />Python</div>
-                    <span>24%</span>
+                    <span className="text-white">24%</span>
                   </div>
-                  <div className="w-full h-1 bg-[var(--surface-3)] rounded-full"><div className="h-full bg-yellow-500 w-[24%]" /></div>
+                  <div className="w-full h-1 bg-slate-800 rounded-full"><div className="h-full bg-yellow-500 w-[24%]" /></div>
                   <div className="flex items-center justify-between text-[11px] font-bold">
                     <div className="flex items-center gap-2"><span className="w-3 h-3 rounded bg-orange-600" />Rust</div>
-                    <span>16%</span>
+                    <span className="text-white">16%</span>
                   </div>
-                  <div className="w-full h-1 bg-[var(--surface-3)] rounded-full"><div className="h-full bg-orange-600 w-[16%]" /></div>
+                  <div className="w-full h-1 bg-slate-800 rounded-full"><div className="h-full bg-orange-600 w-[16%]" /></div>
                 </div>
               </motion.div>
             </motion.div>
@@ -161,10 +161,10 @@ export default function DevelopersPage() {
               transition={{ delay: 0.9, duration: 0.8 }}
               className="hidden md:block absolute bottom-[10%] right-[10%] z-20"
             >
-              <motion.div {...floatVariants3} className="bg-white dark:bg-[#0d1117]/90 backdrop-blur-md p-4 rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.12)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.5)] border border-[var(--border)] w-[180px]">
-                <p className="text-[10px] font-bold text-[var(--muted)] uppercase tracking-wider mb-1">Repositories</p>
-                <p className="text-3xl font-black text-[var(--text)]">25+</p>
-                <p className="text-[11px] text-[var(--muted)] font-medium">Public Repos</p>
+              <motion.div {...floatVariants3} className="bg-[#0d1117]/90 backdrop-blur-md p-4 rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.5)] border border-slate-800/80 w-[180px]">
+                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Repositories</p>
+                <p className="text-3xl font-black text-white">25+</p>
+                <p className="text-[11px] text-slate-400 font-medium">Public Repos</p>
               </motion.div>
             </motion.div>
           </div>

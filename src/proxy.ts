@@ -24,7 +24,9 @@ export default auth((req: NextRequest & { auth: { user?: { role?: string } } | n
     pathname.startsWith("/api/auth") ||
     pathname.startsWith("/developers") ||
     pathname.startsWith("/hiring-teams") ||
-    pathname.startsWith("/how-it-works")
+    pathname.startsWith("/how-it-works") ||
+    pathname.startsWith("/privacy") ||
+    pathname.startsWith("/terms")
   ) {
     return NextResponse.next();
   }
