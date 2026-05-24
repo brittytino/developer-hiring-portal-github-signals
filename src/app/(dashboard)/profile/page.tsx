@@ -46,7 +46,7 @@ export default async function ProfilePage({
   const hasGitHubStats = hasGitHub && (profile?.repoCount != null || profile?.stars != null);
 
   return (
-    <div className="space-y-8 pb-12 max-w-[1200px] mx-auto">
+    <div className="space-y-8 pb-12 w-full">
       {params.next && (
         <MotionDiv initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} className="panel p-5 bg-blue-500/10 border-blue-500/20 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>

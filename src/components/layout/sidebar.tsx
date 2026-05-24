@@ -12,9 +12,14 @@ import {
   FileText,
   Github,
   Settings,
-  Bookmark
+  Bookmark,
+  LogOut,
+  Sun,
+  Moon
 } from "lucide-react";
 import { useEffect, useState } from "react";
+import { signOut } from "next-auth/react";
+import { useTheme } from "next-themes";
 
 const devLinks = [
   { href: "/dev", label: "Dashboard", icon: LayoutDashboard },
@@ -87,21 +92,45 @@ export function Sidebar({ session, mobileOpen, setMobileOpen }: { session: any, 
         })}
       </div>
       
-      {/* Bottom Profile Strength Widget (Mock for now, to match design) */}
-      {role === "candidate" && (
-        <div className="p-4 m-4 rounded-xl border border-[var(--border)] bg-[var(--surface-2)]">
-          <div className="text-[12px] font-bold text-[var(--text)] mb-1">Profile Strength</div>
-          <div className="text-[10px] font-medium text-[var(--muted-2)] mb-3">Complete your profile to get more interview calls</div>
-          <div className="flex items-center justify-between gap-3">
-             <Link href="/profile" className="inline-flex px-3 py-1.5 rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400 text-[10px] font-bold hover:bg-blue-500/20 transition-colors border border-blue-500/20">
-               Complete Profile →
-             </Link>
-             <div className="w-8 h-8 rounded-full border-2 border-blue-500 flex items-center justify-center text-[10px] font-bold text-[var(--text)]">
-               65%
-             </div>
+      {/* Bottom Profile Widget */}
+      <div className="mt-auto border-t border-[var(--border)] p-4">
+        {role === "candidate" && (
+          <div className="mb-4 rounded-xl border border-[var(--border)] bg-[var(--surface-2)] p-3">
+            <div className="text-[11px] font-bold text-[var(--text)] mb-1">Profile Strength</div>
+            <div className="text-[10px] font-medium text-[var(--muted-2)] mb-2">Complete your profile to stand out</div>
+            <div className="flex items-center justify-between gap-2">
+               <Link href="/profile" className="inline-flex px-2 py-1 rounded bg-blue-500/10 text-blue-500 text-[10px] font-bold hover:bg-blue-500/20 transition-colors border border-blue-500/20">
+                 Update Profile
+               </Link>
+               <div className="w-6 h-6 rounded-full border-2 border-blue-500 flex items-center justify-center text-[9px] font-bold text-[var(--text)]">
+                 65%
+               </div>
+            </div>
           </div>
+        )}
+        
+        <div className="flex items-center gap-3">
+          {session?.user?.image ? (
+            <img src={session.user.image} alt="Avatar" className="w-9 h-9 rounded-full object-cover border border-[var(--border)]" />
+          ) : (
+            <div className="w-9 h-9 rounded-full bg-[var(--surface-2)] border border-[var(--border)] flex items-center justify-center text-[12px] font-bold text-[var(--text)]">
+              {session?.user?.name?.[0] || "U"}
+            </div>
+          )}
+          <div className="flex-1 min-w-0">
+            <p className="text-[13px] font-bold text-[var(--text)] truncate">{session?.user?.name}</p>
+            <p className="text-[11px] font-medium text-[var(--muted-2)] truncate capitalize">{role === "candidate" ? "Developer" : role}</p>
+          </div>
+          
+          <button 
+            onClick={() => signOut({ callbackUrl: "/login" })}
+            className="p-2 text-[var(--muted)] hover:text-red-500 hover:bg-red-500/10 rounded-lg transition-colors shrink-0" 
+            title="Sign out"
+          >
+            <LogOut className="w-4 h-4" />
+          </button>
         </div>
-      )}
+      </div>
     </div>
   );
 

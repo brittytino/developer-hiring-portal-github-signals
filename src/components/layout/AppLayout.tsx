@@ -43,7 +43,7 @@ export function AppLayout({ children, session }: { children: React.ReactNode, se
 
   // Authenticated Dashboard Layout
   return (
-    <div className="flex h-[100dvh] overflow-hidden bg-[var(--surface-50)] dark:bg-[#060a14]">
+    <div className="flex h-[100dvh] overflow-hidden bg-[var(--bg)]">
       {/* Sidebar */}
       <Sidebar 
         session={session} 
@@ -52,15 +52,15 @@ export function AppLayout({ children, session }: { children: React.ReactNode, se
       />
       
       {/* Main content area */}
-      <div className="flex-1 flex flex-col min-w-0 overflow-hidden relative bg-[var(--bg)] lg:rounded-l-3xl lg:border-l border-[var(--border)] shadow-2xl">
+      <div className="flex-1 flex flex-col min-w-0 overflow-hidden relative bg-[var(--bg)]">
         <Navbar 
           session={session} 
           onMenuClick={() => setMobileSidebarOpen(true)} 
           isDashboard={true} 
         />
         
-        <main className="flex-1 overflow-y-auto p-4 md:p-8 mt-16">
-          <div className="max-w-6xl mx-auto w-full">
+        <main className="flex-1 overflow-y-auto p-4 md:p-8">
+          <div className="w-full">
             {children}
           </div>
         </main>

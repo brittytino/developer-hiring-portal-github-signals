@@ -38,7 +38,7 @@ export default async function GitHubSyncPage() {
   }
 
   return (
-    <div className="space-y-8 pb-12 max-w-[1200px] mx-auto">
+    <div className="space-y-8 pb-12 w-full">
       {/* Header */}
       <MotionDiv initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="flex flex-col md:flex-row md:items-end justify-between gap-6">
         <div className="max-w-2xl">

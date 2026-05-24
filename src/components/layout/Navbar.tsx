@@ -107,10 +107,13 @@ export function Navbar({ session, onMenuClick, isDashboard }: { session: any, on
     <>
       {logoutOpen && <LogoutDialog onClose={() => setLogoutOpen(false)} />}
 
-      <header className="fixed top-0 left-0 right-0 z-50 h-16 bg-[var(--bg)] border-b border-[var(--border)] flex items-center justify-between px-4 lg:px-8">
+      <header className={cn(
+        "z-40 h-16 bg-[var(--bg)] border-b border-[var(--border)] flex items-center justify-between px-4 lg:px-8 shrink-0",
+        isDashboard ? "sticky top-0 w-full lg:hidden" : "fixed top-0 left-0 right-0 w-full"
+      )}>
         <div className="flex items-center gap-6">
           {/* Logo */}
-          <Link href="/" className="flex items-center gap-2 text-xl font-black tracking-tighter" style={{ color: "var(--text)" }}>
+          <Link href="/" className={cn("flex items-center gap-2 text-xl font-black tracking-tighter", isDashboard && "lg:hidden")} style={{ color: "var(--text)" }}>
             <img src="/logo.png" alt="Crew Logo" className="w-7 h-7 object-contain" />
             crew
           </Link>

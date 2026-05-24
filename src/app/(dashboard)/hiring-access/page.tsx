@@ -50,7 +50,7 @@ export default async function HiringAccessPage() {
   }
 
   return (
-    <div className="max-w-[1200px] mx-auto space-y-8 pb-12">
+    <div className="w-full space-y-8 pb-12">
       {/* Header */}
       <MotionDiv initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
         <h1 className="text-3xl font-extrabold tracking-tight text-[var(--text)] mb-2">
