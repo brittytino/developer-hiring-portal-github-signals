@@ -96,7 +96,7 @@ export const metadata: Metadata = {
 };
 
 import { auth } from "@/lib/auth";
-import { Navbar } from "@/components/layout/Navbar";
+import { AppLayout } from "@/components/layout/AppLayout";
 
 export default async function RootLayout({
   children,
@@ -107,12 +107,11 @@ export default async function RootLayout({
 
   return (
     <html lang="en" className={`${GeistSans.variable} ${GeistMono.variable}`} suppressHydrationWarning>
-      <body className="antialiased flex flex-col h-[100dvh] overflow-hidden bg-[var(--bg)] text-[var(--text)]">
+      <body className="antialiased h-[100dvh] overflow-hidden bg-[var(--bg)] text-[var(--text)]">
         <Providers>
-          <Navbar session={session} />
-          <main className="flex-1 overflow-y-auto pt-0 relative mt-16">
+          <AppLayout session={session}>
             {children}
-          </main>
+          </AppLayout>
         </Providers>
         <Analytics />
       </body>

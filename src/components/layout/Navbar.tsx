@@ -74,7 +74,7 @@ function LogoutDialog({ onClose }: { onClose: () => void }) {
   );
 }
 
-export function Navbar({ session }: { session: any }) {
+export function Navbar({ session, onMenuClick, isDashboard }: { session: any, onMenuClick?: () => void, isDashboard?: boolean }) {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [logoutOpen, setLogoutOpen] = useState(false);
@@ -115,36 +115,38 @@ export function Navbar({ session }: { session: any }) {
             crew
           </Link>
 
-          {/* Desktop Nav Links */}
-          <div className="hidden lg:flex items-center gap-1">
-            {session?.user ? (
-              links.map(({ href, label }) => {
-                const active =
-                  href === "/dev"
-                    ? pathname === href
-                    : pathname === href || pathname.startsWith(href + "/");
-                return (
-                  <Link
-                    key={href}
-                    href={href}
-                    className={cn(
-                      "px-3 py-2 rounded-md text-sm font-medium transition-colors hover:bg-[var(--surface-2)]",
-                      active ? "bg-[var(--surface-2)] text-[var(--text)]" : "text-[var(--text)] hover:bg-[var(--surface-2)]"
-                    )}
-                  >
-                    {label}
-                  </Link>
-                );
-              })
-            ) : (
-              <div className="flex items-center gap-2">
-                <Link href="/developers" className="px-3 py-2 rounded-md text-sm font-medium text-[var(--text)] hover:bg-[var(--surface-2)] transition-colors">For Developers</Link>
-                <Link href="/hiring-teams" className="px-3 py-2 rounded-md text-sm font-medium text-[var(--text)] hover:bg-[var(--surface-2)] transition-colors">For Hiring Teams</Link>
-                <Link href="/how-it-works" className="px-3 py-2 rounded-md text-sm font-medium text-[var(--text)] hover:bg-[var(--surface-2)] transition-colors">How It Works</Link>
-                <Link href="/jobs" className="px-3 py-2 rounded-md text-sm font-medium text-[var(--text)] hover:bg-[var(--surface-2)] transition-colors">Open Roles</Link>
-              </div>
-            )}
-          </div>
+          {/* Desktop Nav Links (Hidden if Dashboard Layout) */}
+          {!isDashboard && (
+            <div className="hidden lg:flex items-center gap-1">
+              {session?.user ? (
+                links.map(({ href, label }) => {
+                  const active =
+                    href === "/dev"
+                      ? pathname === href
+                      : pathname === href || pathname.startsWith(href + "/");
+                  return (
+                    <Link
+                      key={href}
+                      href={href}
+                      className={cn(
+                        "px-3 py-2 rounded-md text-sm font-medium transition-colors hover:bg-[var(--surface-2)]",
+                        active ? "bg-[var(--surface-2)] text-[var(--text)]" : "text-[var(--text)] hover:bg-[var(--surface-2)]"
+                      )}
+                    >
+                      {label}
+                    </Link>
+                  );
+                })
+              ) : (
+                <div className="flex items-center gap-2">
+                  <Link href="/developers" className="px-3 py-2 rounded-md text-sm font-medium text-[var(--text)] hover:bg-[var(--surface-2)] transition-colors">For Developers</Link>
+                  <Link href="/hiring-teams" className="px-3 py-2 rounded-md text-sm font-medium text-[var(--text)] hover:bg-[var(--surface-2)] transition-colors">For Hiring Teams</Link>
+                  <Link href="/how-it-works" className="px-3 py-2 rounded-md text-sm font-medium text-[var(--text)] hover:bg-[var(--surface-2)] transition-colors">How It Works</Link>
+                  <Link href="/jobs" className="px-3 py-2 rounded-md text-sm font-medium text-[var(--text)] hover:bg-[var(--surface-2)] transition-colors">Open Roles</Link>
+                </div>
+              )}
+            </div>
+          )}
         </div>
 
         {/* Right Actions */}
@@ -201,15 +203,21 @@ export function Navbar({ session }: { session: any }) {
           <button
             className="lg:hidden p-2 rounded-md hover:bg-[var(--surface-2)]"
             style={{ color: "var(--muted-2)" }}
-            onClick={() => setMobileOpen(!mobileOpen)}
+            onClick={() => {
+              if (onMenuClick) {
+                onMenuClick();
+              } else {
+                setMobileOpen(!mobileOpen);
+              }
+            }}
           >
             {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
         </div>
       </header>
 
-      {/* Mobile Menu */}
-      {mobileOpen && (
+      {/* Mobile Menu (Only used when NOT in Dashboard mode) */}
+      {mobileOpen && !isDashboard && (
         <div className="fixed inset-0 top-16 z-40 bg-[var(--bg)] p-4 flex flex-col gap-4 border-t border-[var(--border)] overflow-y-auto lg:hidden">
           {session?.user ? (
             <>

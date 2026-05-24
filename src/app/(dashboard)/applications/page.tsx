@@ -11,10 +11,14 @@ import {
   Users,
   XCircle,
   MapPin,
+  Building,
+  Search,
+  Filter
 } from "lucide-react";
 import type { Metadata } from "next";
+import { MotionDiv } from "@/components/dashboard/motion-wrapper";
 
-export const metadata: Metadata = { title: "My Applications" };
+export const metadata: Metadata = { title: "Applications | Crew" };
 
 const statusIcon: Record<string, React.ComponentType<{ className?: string }>> = {
   applied: Clock,
@@ -24,9 +28,17 @@ const statusIcon: Record<string, React.ComponentType<{ className?: string }>> = 
   rejected: XCircle,
 };
 
-export default async function ApplicationsPage() {
+export default async function ApplicationsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string; status?: string }>;
+}) {
   const session = await auth();
   if (!session?.user) redirect("/login");
+
+  const resolvedParams = await searchParams;
+  const q = resolvedParams.q?.toLowerCase() || "";
+  const filterStatus = resolvedParams.status || "all";
 
   const applications = await prisma.application.findMany({
     where: { userId: session.user.id },
@@ -47,127 +59,148 @@ export default async function ApplicationsPage() {
   };
 
   const statusColorMap: Record<string, string> = {
-    blue: "#3b82f6",
-    yellow: "#d97706",
-    purple: "#9333ea",
-    green: "#16a34a",
-    red: "#ef4444",
+    blue: "text-blue-500 bg-blue-500/10 border-blue-500/20",
+    yellow: "text-yellow-600 dark:text-yellow-400 bg-yellow-500/10 border-yellow-500/20",
+    purple: "text-purple-500 bg-purple-500/10 border-purple-500/20",
+    green: "text-green-500 bg-green-500/10 border-green-500/20",
+    red: "text-red-500 bg-red-500/10 border-red-500/20",
   };
 
-  return (
-    <div className="space-y-8">
-      {/* Header */}
-      <div>
-        <h1 className="page-title">
-          My <span className="gradient-text">Applications</span>
-        </h1>
-        <p className="page-sub">
-          {applications.length} application{applications.length !== 1 ? "s" : ""} across all stages.
-        </p>
-      </div>
+  const filteredApps = applications.filter(app => {
+    const matchesQ = app.job.title.toLowerCase().includes(q) || app.job.company.toLowerCase().includes(q);
+    const matchesStatus = filterStatus === "all" || app.status === filterStatus;
+    return matchesQ && matchesStatus;
+  });
 
-      {/* Pipeline status bar */}
-      <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+  return (
+    <div className="space-y-8 pb-12">
+      {/* Header */}
+      <MotionDiv initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-extrabold tracking-tight text-[var(--text)] mb-2">
+            Applications
+          </h1>
+          <p className="text-[15px] text-[var(--muted-2)] font-medium">
+            Track and manage your job applications across all stages.
+          </p>
+        </div>
+        <Link href="/jobs" className="btn btn-primary rounded-xl px-5 h-11 text-[13px] font-bold shadow-lg shadow-blue-500/20">
+          Find More Jobs
+        </Link>
+      </MotionDiv>
+
+      {/* Analytics Cards */}
+      <MotionDiv initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }} className="grid grid-cols-2 md:grid-cols-5 gap-4">
         {(
           [
-            { key: "applied", label: "Applied", color: "blue" },
-            { key: "reviewing", label: "Reviewing", color: "yellow" },
-            { key: "interview", label: "Interview", color: "purple" },
-            { key: "offer", label: "Offer", color: "green" },
-            { key: "rejected", label: "Rejected", color: "red" },
+            { key: "applied", label: "Applied", color: "blue", icon: Clock },
+            { key: "reviewing", label: "Reviewing", color: "yellow", icon: Activity },
+            { key: "interview", label: "Interview", color: "purple", icon: Users },
+            { key: "offer", label: "Offer", color: "green", icon: CheckCircle },
+            { key: "rejected", label: "Rejected", color: "red", icon: XCircle },
           ] as const
-        ).map(({ key, label, color }) => {
+        ).map(({ key, label, color, icon: Icon }) => {
           const count = grouped[key].length;
           return (
-            <div
-              key={key}
-              className="panel px-4 py-3 text-center"
-            >
-              <p
-                style={{ color: statusColorMap[color] }}
-                className="text-2xl font-bold"
-              >
+            <div key={key} className="panel p-5 flex flex-col items-center justify-center text-center relative overflow-hidden group">
+              <div className={`absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity bg-gradient-to-b from-transparent to-${color.split('-')[0]}-500/5`} />
+              <div className={cn("w-10 h-10 rounded-xl flex items-center justify-center mb-3", statusColorMap[color])}>
+                <Icon className="w-5 h-5" />
+              </div>
+              <p className="text-2xl font-black text-[var(--text)] mb-1">
                 {count}
               </p>
-              <p className="text-xs mt-0.5" style={{ color: 'var(--muted)' }}>{label}</p>
+              <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--muted-2)]">{label}</p>
             </div>
           );
         })}
-      </div>
+      </MotionDiv>
 
-      {/* Applications list */}
-      {applications.length === 0 ? (
-        <div className="text-center py-24 panel">
-          <Briefcase className="h-14 w-14 mx-auto mb-4" style={{ color: 'var(--muted)' }} />
-          <h3 className="text-xl font-bold" style={{ color: 'var(--muted-2)' }}>No applications yet</h3>
-          <p className="mt-1" style={{ color: 'var(--muted)' }}>Browse jobs and apply to get started.</p>
-          <Link href="/jobs" className="mt-4 btn btn-primary">
-            Browse Jobs →
-          </Link>
+      {/* Main List Area */}
+      <MotionDiv initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }} className="panel p-0 overflow-hidden">
+        
+        {/* Toolbar */}
+        <div className="p-4 border-b border-[var(--border)] bg-[var(--surface-2)] flex flex-col sm:flex-row items-center justify-between gap-4">
+          {/* Static search UI for visual match. For fully dynamic, we'd wrap this in a Client Component */}
+          <div className="relative w-full sm:w-80">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--muted)]" />
+            <input 
+              type="text" 
+              placeholder="Search by role or company..." 
+              className="w-full h-10 pl-9 pr-4 rounded-xl border border-[var(--border)] bg-[var(--surface)] text-[13px] text-[var(--text)] focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all"
+            />
+          </div>
+          <div className="flex items-center gap-2 w-full sm:w-auto overflow-x-auto pb-1 sm:pb-0">
+            <Link href="?status=all" className={cn("px-4 py-2 rounded-lg text-[12px] font-bold whitespace-nowrap transition-colors", filterStatus === "all" ? "bg-[var(--text)] text-[var(--bg)]" : "bg-[var(--surface)] border border-[var(--border)] text-[var(--text-2)] hover:bg-[var(--surface-3)]")}>All</Link>
+            <Link href="?status=reviewing" className={cn("px-4 py-2 rounded-lg text-[12px] font-bold whitespace-nowrap transition-colors", filterStatus === "reviewing" ? "bg-[var(--text)] text-[var(--bg)]" : "bg-[var(--surface)] border border-[var(--border)] text-[var(--text-2)] hover:bg-[var(--surface-3)]")}>Reviewing</Link>
+            <Link href="?status=interview" className={cn("px-4 py-2 rounded-lg text-[12px] font-bold whitespace-nowrap transition-colors", filterStatus === "interview" ? "bg-[var(--text)] text-[var(--bg)]" : "bg-[var(--surface)] border border-[var(--border)] text-[var(--text-2)] hover:bg-[var(--surface-3)]")}>Interview</Link>
+            <Link href="?status=offer" className={cn("px-4 py-2 rounded-lg text-[12px] font-bold whitespace-nowrap transition-colors", filterStatus === "offer" ? "bg-[var(--text)] text-[var(--bg)]" : "bg-[var(--surface)] border border-[var(--border)] text-[var(--text-2)] hover:bg-[var(--surface-3)]")}>Offers</Link>
+          </div>
         </div>
-      ) : (
-        <div className="space-y-3">
-          {applications.map((app) => {
-            const Icon = statusIcon[app.status] ?? Clock;
-            return (
-              <div
-                key={app.id}
-                className="group panel px-5 py-4 flex flex-col sm:flex-row sm:items-center gap-4 hover:border-[#2563EB]/30 transition-all"
-              >
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-start gap-3">
-                    <div className="flex-1 min-w-0">
-                      <a
-                        href={`/jobs/${app.job.slug}`}
-                        className="font-bold transition-colors text-base hover:text-[#2563eb]" style={{ color: 'var(--text)' }}
-                      >
+
+        {/* List */}
+        {filteredApps.length === 0 ? (
+          <div className="text-center py-24">
+            <div className="w-16 h-16 rounded-2xl bg-[var(--surface-2)] border border-[var(--border)] flex items-center justify-center mx-auto mb-4">
+              <Briefcase className="h-8 w-8 text-[var(--muted)]" />
+            </div>
+            <h3 className="text-lg font-bold text-[var(--text)]">No applications found</h3>
+            <p className="mt-2 text-[13px] text-[var(--muted-2)] font-medium">You haven't applied to any roles matching this criteria.</p>
+          </div>
+        ) : (
+          <div className="divide-y divide-[var(--border)]">
+            {filteredApps.map((app) => {
+              const Icon = statusIcon[app.status] ?? Clock;
+              return (
+                <div key={app.id} className="p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-5 hover:bg-[var(--surface-2)] transition-colors">
+                  
+                  {/* Job Details */}
+                  <div className="flex gap-4 min-w-0 flex-1">
+                    <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-[var(--surface-2)] to-[var(--surface-3)] border border-[var(--border)] flex items-center justify-center flex-shrink-0">
+                      <Building className="w-5 h-5 text-[var(--muted)]" />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <Link href={`/jobs/${app.job.slug}`} className="text-[16px] font-bold text-[var(--text)] hover:text-blue-500 transition-colors truncate block">
                         {app.job.title}
-                      </a>
-                      <p className="text-sm font-medium" style={{ color: 'var(--muted-2)' }}>
+                      </Link>
+                      <div className="text-[13px] font-semibold text-[var(--muted-2)] mt-0.5 truncate block">
                         {app.job.company}
-                      </p>
-                      <div className="flex flex-wrap items-center gap-3 mt-1.5 text-xs" style={{ color: 'var(--muted)' }}>
+                      </div>
+                      
+                      {/* Timeline Metadata */}
+                      <div className="flex flex-wrap items-center gap-4 mt-3 text-[12px] font-medium text-[var(--muted)]">
                         {app.job.location && (
-                          <span className="flex items-center gap-1">
-                            <MapPin className="h-3 w-3" /> {app.job.location}
+                          <span className="flex items-center gap-1.5">
+                            <MapPin className="h-3.5 w-3.5" /> {app.job.location}
                           </span>
                         )}
-                        <span className="flex items-center gap-1">
-                          <Clock className="h-3 w-3" />{" "}
-                          Applied{" "}
-                          {new Date(app.createdAt).toLocaleDateString()}
+                        <span className="flex items-center gap-1.5">
+                          <Clock className="h-3.5 w-3.5" /> Applied {new Date(app.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
                         </span>
-                        <span className="flex items-center gap-1">
-                          Updated{" "}
-                          {new Date(app.updatedAt).toLocaleDateString()}
+                        <span className="flex items-center gap-1.5 hidden sm:flex">
+                          <Activity className="h-3.5 w-3.5" /> Last updated {new Date(app.updatedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
                         </span>
                       </div>
                     </div>
                   </div>
-                </div>
 
-                <div className="flex items-center gap-3">
-                  <span
-                    className={cn(
-                      "inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold capitalize",
-                      statusColor(app.status)
-                    )}
-                  >
-                    <Icon className="h-3.5 w-3.5" />
-                    {app.status}
-                  </span>
-                  <a
-                    href={`/jobs/${app.job.slug}`}
-                    className="text-xs transition-colors hover:text-[#2563eb]" style={{ color: 'var(--muted)' }}
-                  >
-                    View →
-                  </a>
+                  {/* Right Actions & Status */}
+                  <div className="flex items-center justify-between lg:justify-end gap-6 pl-16 lg:pl-0">
+                    <div className={cn("inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider border", statusColorMap[app.status] ? statusColorMap[app.status] : "bg-[var(--surface-2)] text-[var(--text-2)] border-[var(--border)]")}>
+                      <Icon className="h-3.5 w-3.5" />
+                      {app.status}
+                    </div>
+                    
+                    <Link href={`/jobs/${app.job.slug}`} className="btn btn-ghost h-9 px-4 text-[12px] font-bold rounded-lg border border-[var(--border)] hover:border-[var(--text-2)]">
+                      View Details
+                    </Link>
+                  </div>
                 </div>
-              </div>
-            );
-          })}
-        </div>
-      )}
+              );
+            })}
+          </div>
+        )}
+      </MotionDiv>
     </div>
   );
 }
