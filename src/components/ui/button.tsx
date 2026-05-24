@@ -3,28 +3,23 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { forwardRef } from "react";
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 rounded-lg text-sm font-medium transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] disabled:opacity-50 disabled:pointer-events-none select-none",
+  "btn",
   {
     variants: {
       variant: {
-        primary:
-          "bg-[#2563EB] text-white hover:bg-[#1d4ed8] shadow-lg shadow-blue-900/30 hover:shadow-blue-900/50 active:scale-[0.98]",
-        secondary:
-          "bg-white/5 text-white border border-white/10 hover:bg-white/10 hover:border-white/20",
-        ghost: "text-gray-400 hover:text-white hover:bg-white/5",
-        outline:
-          "border border-[#2563EB]/40 text-[#60A5FA] hover:bg-[#2563EB]/10",
-        danger:
-          "bg-red-500/10 text-red-400 border border-red-500/20 hover:bg-red-500/20",
-        success:
-          "bg-green-500/10 text-green-400 border border-green-500/20 hover:bg-green-500/20",
+        primary: "btn-primary",
+        secondary: "bg-[var(--surface-3)] text-[var(--text)] hover:bg-[var(--surface-2)]",
+        ghost: "btn-ghost",
+        outline: "border border-[var(--border-2)] text-[var(--text)] hover:bg-[var(--surface-2)] hover:border-[var(--blue)]/50",
+        danger: "btn-danger",
+        success: "bg-[var(--success)]/10 text-[var(--success)] border border-[var(--success)]/20 hover:bg-[var(--success)]/20",
       },
       size: {
-        sm: "h-8 px-3 text-xs",
-        md: "h-10 px-4",
-        lg: "h-12 px-6 text-base",
-        xl: "h-14 px-8 text-base font-semibold",
-        icon: "h-9 w-9",
+        sm: "btn-sm",
+        md: "h-10 px-4 text-sm",
+        lg: "btn-lg",
+        xl: "h-14 px-8 text-base font-semibold rounded-[var(--radius-xl)]",
+        icon: "h-10 w-10 p-0 justify-center",
       },
     },
     defaultVariants: {

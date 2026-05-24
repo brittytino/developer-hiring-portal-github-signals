@@ -7,6 +7,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import type { JobDifficulty, WorkType, ApplicationStatus, JobStatus } from "@prisma/client";
+import { apiRatelimit } from "@/lib/rate-limit";
 
 const jobSchema = z.object({
   title: z.string().min(3).max(120),
@@ -76,6 +77,11 @@ export async function createJob(formData: FormData) {
     return { error: "Unauthorized" };
   }
 
+  const { success } = await apiRatelimit.limit(session.user.id);
+  if (!success) {
+    return { error: "Too many requests. Please try again later." };
+  }
+
   const raw = Object.fromEntries(formData.entries());
   const parsed = jobSchema.safeParse(raw);
   if (!parsed.success) {
@@ -83,6 +89,7 @@ export async function createJob(formData: FormData) {
   }
 
   const { skills, requirements, difficulty, workType, salaryMin, salaryMax, remotePreference, experienceLevel, expiresAt, ...rest } = parsed.data;
+  void experienceLevel;
   const workTypeValue = workType as WorkType;
   const compensationError = validateCompensation(workTypeValue, salaryMin, salaryMax);
   if (compensationError) return { error: compensationError };
@@ -156,6 +163,11 @@ export async function updateJob(formData: FormData) {
     return { error: "Unauthorized" };
   }
 
+  const { success } = await apiRatelimit.limit(session.user.id);
+  if (!success) {
+    return { error: "Too many requests. Please try again later." };
+  }
+
   const jobId = formData.get("jobId") as string;
   if (!jobId) return { error: "Missing job ID" };
 
@@ -176,6 +188,7 @@ export async function updateJob(formData: FormData) {
   }
 
   const { skills, requirements, difficulty, workType, salaryMin, salaryMax, remotePreference, experienceLevel, expiresAt, ...rest } = parsed.data;
+  void experienceLevel;
 
   const workTypeValue = workType as WorkType;
   const compensationError = validateCompensation(workTypeValue, salaryMin, salaryMax);

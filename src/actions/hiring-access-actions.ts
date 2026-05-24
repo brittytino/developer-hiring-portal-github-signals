@@ -4,6 +4,7 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { apiRatelimit } from "@/lib/rate-limit";
 
 const requestSchema = z.object({
   companyName: z.string().min(2, "Company name is required").max(120),
@@ -14,7 +15,6 @@ const requestSchema = z.object({
 });
 
 export async function submitHiringAccessRequest(formData: FormData) {
-  const db = prisma as any;
   const session = await auth();
   if (!session?.user?.id) {
     throw new Error("Please sign in to continue.");
@@ -22,6 +22,11 @@ export async function submitHiringAccessRequest(formData: FormData) {
 
   if (session.user.role === "hr" || session.user.role === "admin") {
     throw new Error("Your account already has hiring access.");
+  }
+
+  const { success } = await apiRatelimit.limit(session.user.id);
+  if (!success) {
+    throw new Error("Too many requests. Please try again later.");
   }
 
   const parsed = requestSchema.safeParse({
@@ -38,7 +43,7 @@ export async function submitHiringAccessRequest(formData: FormData) {
 
   const data = parsed.data;
 
-  await db.hiringAccessRequest.upsert({
+  await prisma.hiringAccessRequest.upsert({
     where: { userId: session.user.id },
     create: {
       userId: session.user.id,
@@ -78,7 +83,6 @@ const reviewSchema = z.object({
 });
 
 export async function reviewHiringAccessRequest(formData: FormData) {
-  const db = prisma as any;
   const session = await auth();
   if (!session?.user?.id || session.user.role !== "admin") {
     throw new Error("Unauthorized.");
@@ -96,7 +100,7 @@ export async function reviewHiringAccessRequest(formData: FormData) {
 
   const { requestId, decision, adminNotes } = parsed.data;
 
-  const req = await db.hiringAccessRequest.findUnique({
+  const req = await prisma.hiringAccessRequest.findUnique({
     where: { id: requestId },
     select: { id: true, userId: true, status: true },
   });
@@ -105,7 +109,7 @@ export async function reviewHiringAccessRequest(formData: FormData) {
   if (req.status !== "pending") throw new Error("This request is already reviewed.");
 
   await prisma.$transaction([
-    db.hiringAccessRequest.update({
+    prisma.hiringAccessRequest.update({
       where: { id: requestId },
       data: {
         status: decision,
@@ -128,11 +132,10 @@ export async function reviewHiringAccessRequest(formData: FormData) {
 }
 
 export async function getMyHiringAccessRequest() {
-  const db = prisma as any;
   const session = await auth();
   if (!session?.user?.id) return null;
 
-  return db.hiringAccessRequest.findUnique({
+  return prisma.hiringAccessRequest.findUnique({
     where: { userId: session.user.id },
     select: {
       id: true,
@@ -151,11 +154,10 @@ export async function getMyHiringAccessRequest() {
 }
 
 export async function getHiringAccessRequests() {
-  const db = prisma as any;
   const session = await auth();
   if (!session?.user?.id || session.user.role !== "admin") return null;
 
-  return db.hiringAccessRequest.findMany({
+  return prisma.hiringAccessRequest.findMany({
     orderBy: [{ status: "asc" }, { createdAt: "desc" }],
     include: {
       user: {

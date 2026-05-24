@@ -1,6 +1,5 @@
-import { Badge } from "@/components/ui/badge";
-import { cn, difficultyColor, statusColor } from "@/lib/utils";
-import { MapPin, Clock, Star, Users, Zap } from "lucide-react";
+import { cn, statusColor } from "@/lib/utils";
+import { Clock, Users, Zap, Bookmark, BarChart2, ArrowRight } from "lucide-react";
 import Link from "next/link";
 
 interface JobCardProps {
@@ -22,12 +21,7 @@ interface JobCardProps {
   applicationStatus?: string;
 }
 
-const workTypeLabel: Record<string, string> = {
-  full_time: "Full-time",
-  contract: "Contract",
-  freelance: "Freelance",
-  open_source: "Open Source",
-};
+
 
 function timeAgo(date: Date): string {
   const diff = Date.now() - new Date(date).getTime();
@@ -39,104 +33,135 @@ function timeAgo(date: Date): string {
   return `${Math.floor(days / 30)}mo ago`;
 }
 
+// Generate a color based on company name
+function getCompanyColor(company: string) {
+  let hash = 0;
+  for (let i = 0; i < company.length; i++) {
+    hash = company.charCodeAt(i) + ((hash << 5) - hash);
+  }
+  const c = (hash & 0x00ffffff).toString(16).toUpperCase();
+  return "#" + "00000".substring(0, 6 - c.length) + c;
+}
+
 export function JobCard({ job, applied, applicationStatus }: JobCardProps) {
   const skills = Array.isArray(job.skills) ? job.skills : [];
 
   return (
-    <Link href={`/jobs/${job.slug}`} className="block group">
-      <div className="panel panel-hover relative p-5">
-        {/* Glow on hover */}
-        <div className="absolute inset-0 rounded-xl opacity-0 group-hover:opacity-100 transition-opacity duration-300 bg-gradient-to-br from-[#2563EB]/10 to-transparent pointer-events-none" />
+    <div className="bg-white rounded-2xl p-6 border border-slate-100 shadow-sm hover:shadow-md transition-shadow group relative">
+      <Link href={`/jobs/${job.slug}`} className="absolute inset-0 z-0" aria-label={`View ${job.title}`} />
+      
+      <div className="flex flex-col sm:flex-row gap-6 relative z-10">
+        
+        {/* Left Icon (Company Placeholder) */}
+        <div className="shrink-0 hidden sm:block">
+          <div className="w-16 h-16 rounded-2xl bg-[#111827] flex items-center justify-center shadow-inner relative overflow-hidden">
+            <div className="absolute inset-0 opacity-20" style={{ backgroundColor: getCompanyColor(job.company) }} />
+            <Zap className="w-8 h-8 text-white relative z-10 fill-white" />
+          </div>
+        </div>
 
-        <div className="relative">
-          {/* Header */}
-          <div className="flex items-start justify-between gap-3 mb-4">
-            <div className="flex-1 min-w-0">
-              <h3 className="text-base font-bold group-hover:text-[#2563eb] transition-colors" style={{ color: 'var(--text)' }}>
-                {job.title}
-              </h3>
-              <p className="mt-0.5 text-sm font-medium" style={{ color: 'var(--muted-2)' }}>
+        {/* Center Content */}
+        <div className="flex-1 min-w-0 flex flex-col justify-between">
+          <div>
+            <div className="mb-2">
+              <span className="inline-block px-2.5 py-1 text-[10px] font-bold tracking-wider uppercase text-blue-600 bg-blue-600/10 rounded-md">
+                Featured
+              </span>
+            </div>
+            <h3 className="text-lg font-bold text-slate-900 leading-tight group-hover:text-blue-600 transition-colors">
+              {job.title}
+            </h3>
+            <div className="flex items-center gap-2 mt-1.5">
+              <p className="text-sm font-semibold text-slate-600">
                 {job.company}
               </p>
+              {job.salary && (
+                <span className="text-sm text-slate-500">• {job.salary}</span>
+              )}
             </div>
-            <div className="flex items-center gap-2 flex-shrink-0">
-              <span
-                className={cn(
-                  "inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium border",
-                  difficultyColor(job.difficulty)
-                )}
-              >
-                <Zap className="h-3 w-3 mr-1" />
-                {job.difficulty}
+
+            {/* Metadata row */}
+            <div className="flex items-center gap-4 mt-3 text-xs text-slate-500 font-medium">
+              {job.isRemote ? (
+                <span className="flex items-center gap-1.5 text-emerald-600">
+                  <span className="w-2 h-2 rounded-full bg-emerald-500" />
+                  Remote
+                </span>
+              ) : job.location ? (
+                <span className="flex items-center gap-1.5">
+                  <span className="w-2 h-2 rounded-full bg-slate-300" />
+                  {job.location}
+                </span>
+              ) : null}
+              
+              <span className="flex items-center gap-1.5">
+                <Clock className="w-3.5 h-3.5" />
+                {timeAgo(job.createdAt)}
               </span>
+
+              {job._count !== undefined && (
+                <span className="flex items-center gap-1.5">
+                  <Users className="w-3.5 h-3.5" />
+                  {job._count.applications} applicant{job._count.applications !== 1 ? 's' : ''}
+                </span>
+              )}
             </div>
           </div>
 
-          {/* Meta */}
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 mb-4 text-xs" style={{ color: 'var(--muted)' }}>
-            {job.location && (
-              <span className="flex items-center gap-1">
-                <MapPin className="h-3 w-3" /> {job.location}
-              </span>
-            )}
-            {job.isRemote && (
-              <span className="flex items-center gap-1 text-green-400">
-                <span className="h-1.5 w-1.5 rounded-full bg-green-400 animate-pulse" />
-                Remote
-              </span>
-            )}
-            <span className="flex items-center gap-1">
-              <Clock className="h-3 w-3" /> {timeAgo(job.createdAt)}
-            </span>
-            {job._count && (
-              <span className="flex items-center gap-1">
-                <Users className="h-3 w-3" /> {job._count.applications}{" "}
-                applicants
-              </span>
-            )}
-          </div>
-
-          {/* Skills */}
-          <div className="flex flex-wrap gap-1.5 mb-4">
+          {/* Skills Row */}
+          <div className="flex flex-wrap items-center gap-2 mt-5">
             {skills.slice(0, 5).map((skill) => (
-              <Badge key={skill} variant="secondary">
+              <span key={skill} className="px-3 py-1 rounded-full bg-slate-50 border border-slate-200 text-xs font-medium text-slate-600">
                 {skill}
-              </Badge>
+              </span>
             ))}
             {skills.length > 5 && (
-              <Badge variant="secondary">+{skills.length - 5}</Badge>
+              <span className="px-3 py-1 rounded-full bg-slate-50 border border-slate-200 text-xs font-medium text-slate-500">
+                +{skills.length - 5} more
+              </span>
             )}
             {skills.length === 0 && (
-              <Badge variant="secondary">Skills on request</Badge>
-            )}
-          </div>
-
-          {/* Footer */}
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Badge variant="default">
-                {workTypeLabel[job.workType] ?? job.workType}
-              </Badge>
-            </div>
-            {job.salary && (
-              <div className="flex items-center gap-1 text-sm font-semibold" style={{ color: 'var(--text)' }}>
-                <Star className="h-3.5 w-3.5 text-yellow-400" />
-                {job.salary}
-              </div>
-            )}
-            {applied && applicationStatus && (
-              <span
-                className={cn(
-                  "inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium",
-                  statusColor(applicationStatus)
-                )}
-              >
-                {applicationStatus}
+              <span className="px-3 py-1 rounded-full bg-slate-50 border border-slate-200 text-xs font-medium text-slate-500">
+                Skills on request
               </span>
             )}
           </div>
         </div>
+
+        {/* Right Actions */}
+        <div className="flex flex-col items-end justify-between shrink-0 mt-4 sm:mt-0">
+          <div className="flex items-center gap-3">
+            {/* Difficulty Badge */}
+            <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 text-blue-600 text-xs font-bold capitalize">
+              <BarChart2 className="w-3.5 h-3.5" />
+              {job.difficulty}
+            </div>
+            
+            {/* Bookmark button */}
+            <button className="p-2 rounded-lg border border-slate-200 text-slate-400 hover:text-slate-600 hover:bg-slate-50 transition-colors z-20 relative">
+              <Bookmark className="w-4 h-4" />
+            </button>
+          </div>
+
+          {/* View Details Link */}
+          <Link 
+            href={`/jobs/${job.slug}`}
+            className="flex items-center gap-2 text-sm font-semibold text-slate-700 hover:text-blue-600 transition-colors z-20 relative mt-auto pt-6"
+          >
+            View details
+            <ArrowRight className="w-4 h-4" />
+          </Link>
+          
+          {/* Application Status (if applied) */}
+          {applied && applicationStatus && (
+            <div className="mt-2 text-right">
+              <span className={cn("inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold uppercase", statusColor(applicationStatus))}>
+                {applicationStatus}
+              </span>
+            </div>
+          )}
+        </div>
       </div>
-    </Link>
+    </div>
   );
 }

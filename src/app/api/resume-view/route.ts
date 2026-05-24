@@ -3,7 +3,6 @@ import { NextResponse } from "next/server";
 import { v2 as cloudinary } from "cloudinary";
 import { prisma } from "@/lib/db";
 
-const prismaWithResume = prisma as typeof prisma & { resumeBlob: any };
 
 function isMissingResumeBlobTable(error: unknown) {
   if (!(error instanceof Error)) return false;
@@ -94,14 +93,28 @@ export async function GET(req: Request) {
 
   const role = session.user.role;
   const isOwner = session.user.id === linkedProfile.userId;
-  const isPrivileged = role === "admin" || role === "hr";
+  let isPrivileged = role === "admin";
+
+  if (!isOwner && !isPrivileged && role === "hr") {
+    const hasApplication = await prisma.application.findFirst({
+      where: {
+        userId: linkedProfile.userId,
+        job: { postedById: session.user.id },
+      },
+      select: { id: true },
+    });
+    if (hasApplication) {
+      isPrivileged = true;
+    }
+  }
+
   if (!isOwner && !isPrivileged) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
-  let storedResume: { data: Buffer; contentType: string | null } | null = null;
+  let storedResume: { data: Uint8Array; contentType: string } | null = null;
   try {
-    storedResume = await prismaWithResume.resumeBlob.findUnique({
+    storedResume = await prisma.resumeBlob.findUnique({
       where: { userId: linkedProfile.userId },
       select: { data: true, contentType: true },
     });

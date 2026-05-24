@@ -8,7 +8,6 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { calcReputationScore } from "@/lib/github";
 
-const prismaWithResume = prisma as typeof prisma & { resumeBlob: any };
 
 function isMissingResumeBlobTable(error: unknown) {
   if (!(error instanceof Error)) return false;
@@ -42,7 +41,7 @@ export async function uploadResumeAction(
     const url = await uploadResume(file);
 
     try {
-      await prismaWithResume.resumeBlob.upsert({
+      await prisma.resumeBlob.upsert({
         where: { userId: session.user.id },
         create: {
           userId: session.user.id,
@@ -79,6 +78,10 @@ export async function refreshGitHubStats(
   _prevState: { success: boolean; error?: string } | null,
   _formData: FormData
 ): Promise<{ success: boolean; error?: string }> {
+  // Silence unused var warnings
+  void _prevState;
+  void _formData;
+
   const session = await auth();
   if (!session?.user?.id) redirect("/login");
 

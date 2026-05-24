@@ -5,6 +5,7 @@ import { prisma } from "@/lib/db";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { apiRatelimit } from "@/lib/rate-limit";
 import type { ExperienceLevel, RemotePreference } from "@prisma/client";
 
 const profileSchema = z.object({
@@ -30,11 +31,14 @@ export async function updateProfile(formData: FormData) {
   const session = await auth();
   if (!session?.user?.id) redirect("/login");
 
+  const { success } = await apiRatelimit.limit(session.user.id);
+  if (!success) throw new Error("Too many requests. Please try again later.");
+
   const raw = Object.fromEntries(formData.entries());
   const parsed = profileSchema.safeParse(raw);
   if (!parsed.success) {
     console.error("[updateProfile] validation:", parsed.error.issues[0]?.message);
-    return;
+    throw new Error(parsed.error.issues[0]?.message || "Validation error");
   }
 
   const data = parsed.data;
@@ -58,7 +62,7 @@ export async function updateProfile(formData: FormData) {
     });
   } catch (err) {
     console.error("[updateProfile] db error:", err);
-    return;
+    throw new Error("Database error");
   }
 
   revalidatePath("/profile");
@@ -81,8 +85,11 @@ export async function updateSkills(formData: FormData) {
   const session = await auth();
   if (!session?.user?.id) redirect("/login");
 
+  const { success } = await apiRatelimit.limit(session.user.id);
+  if (!success) throw new Error("Too many requests. Please try again later.");
+
   const parsed = skillsSchema.safeParse({ skills: formData.get("skills") });
-  if (!parsed.success) return;
+  if (!parsed.success) throw new Error(parsed.error.issues[0]?.message || "Validation error");
 
   try {
     await prisma.candidateProfile.upsert({
@@ -92,7 +99,7 @@ export async function updateSkills(formData: FormData) {
     });
   } catch (err) {
     console.error("[updateSkills] db error:", err);
-    return;
+    throw new Error("Database error");
   }
 
   revalidatePath("/profile");

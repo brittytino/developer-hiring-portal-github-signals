@@ -82,14 +82,9 @@ export const metadata: Metadata = {
     images: ["/og.png"],
   },
   icons: {
-    icon: [
-      { url: "/favicon.png", sizes: "192x192", type: "image/png" },
-      { url: "/favicon-32x32.png", sizes: "32x32", type: "image/png" },
-      { url: "/favicon-16x16.png", sizes: "16x16", type: "image/png" },
-      { url: "/favicon.ico", sizes: "any" },
-    ],
-    apple: [{ url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
-    shortcut: "/favicon.ico",
+    icon: "/logo.png",
+    shortcut: "/logo.png",
+    apple: "/logo.png",
   },
   manifest: "/manifest.json",
   alternates: {
@@ -100,15 +95,25 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({
+import { auth } from "@/lib/auth";
+import { Navbar } from "@/components/layout/Navbar";
+
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const session = await auth();
+
   return (
     <html lang="en" className={`${GeistSans.variable} ${GeistMono.variable}`} suppressHydrationWarning>
-      <body className="antialiased">
-        <Providers>{children}</Providers>
+      <body className="antialiased flex flex-col h-[100dvh] overflow-hidden bg-[var(--bg)] text-[var(--text)]">
+        <Providers>
+          <Navbar session={session} />
+          <main className="flex-1 overflow-y-auto pt-0 relative mt-16">
+            {children}
+          </main>
+        </Providers>
         <Analytics />
       </body>
     </html>

@@ -2,6 +2,7 @@ import { auth } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { LandingHero } from "@/components/landing/LandingHero";
+import { prisma } from "@/lib/db";
 
 export const metadata: Metadata = {
   title: "Crew — Code-First Developer Hiring",
@@ -41,13 +42,35 @@ export default async function LandingPage() {
     else redirect("/dev");
   }
 
+  let jobsCount = 0;
+  let devsCount = 0;
+  let recentAvatars: { image: string | null }[] = [];
+
+  try {
+    [jobsCount, devsCount, recentAvatars] = await Promise.all([
+      prisma.job.count({ where: { status: "live" } }),
+      prisma.user.count({ where: { role: "candidate" } }),
+      prisma.user.findMany({
+        where: { role: "candidate", image: { not: null } },
+        select: { image: true },
+        take: 4,
+        orderBy: { createdAt: "desc" },
+      }),
+    ]);
+  } catch (error) {
+    // Gracefully handle DB connection errors during build/dev
+    console.error("Failed to fetch landing stats:", error);
+  }
+
+  const avatars = recentAvatars.map(u => u.image).filter(Boolean) as string[];
+
   return (
     <>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <LandingHero />
+      <LandingHero jobsCount={jobsCount} devsCount={devsCount} avatars={avatars} />
     </>
   );
 }

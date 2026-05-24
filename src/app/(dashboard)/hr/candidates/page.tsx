@@ -76,7 +76,27 @@ export default async function HRCandidatesPage({
 
   const candidates = await prisma.user.findMany({
     where: { ...where, slug: { not: null } },
-    include: { profile: true },
+    select: {
+      id: true,
+      slug: true,
+      name: true,
+      image: true,
+      profile: {
+        select: {
+          primaryRole: true,
+          experienceLevel: true,
+          topLanguages: true,
+          stars: true,
+          repoCount: true,
+          followers: true,
+          topRepo: true,
+          location: true,
+          availability: true,
+          reputationScore: true,
+          skills: true,
+        },
+      },
+    },
     orderBy: [
       { profile: { reputationScore: "desc" } },
       { createdAt: "desc" },

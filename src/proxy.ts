@@ -21,7 +21,10 @@ export default auth((req: NextRequest & { auth: { user?: { role?: string } } | n
     pathname === "/" ||
     pathname.startsWith("/jobs") ||
     pathname.startsWith("/login") ||
-    pathname.startsWith("/api/auth")
+    pathname.startsWith("/api/auth") ||
+    pathname.startsWith("/developers") ||
+    pathname.startsWith("/hiring-teams") ||
+    pathname.startsWith("/how-it-works")
   ) {
     return NextResponse.next();
   }
@@ -64,6 +67,6 @@ export default auth((req: NextRequest & { auth: { user?: { role?: string } } | n
 
 export const config = {
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|images|fonts).*)",
+    "/((?!_next/static|_next/image|favicon.ico|manifest.json|HeroCharacter.png|og.png|apple-touch-icon.png|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
   ],
 };

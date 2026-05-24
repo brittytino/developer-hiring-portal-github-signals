@@ -1,7 +1,7 @@
 "use client";
 
 import { Bold, Italic, List, ListOrdered, Link as LinkIcon, Quote } from "lucide-react";
-import { useRef, useState } from "react";
+import { useRef, useState, type ComponentType } from "react";
 import { cn } from "@/lib/utils";
 
 interface MarkdownEditorProps {
@@ -102,7 +102,7 @@ function ToolbarButton({
   label,
   onClick,
 }: {
-  icon: any;
+  icon: ComponentType<{ className?: string }>;
   label: string;
   onClick: () => void;
 }) {

@@ -66,7 +66,7 @@ export default async function AdminHiringAccessPage() {
         </div>
       ) : (
         <div className="space-y-4">
-          {requests.map((req: any) => (
+          {requests.map((req) => (
             <div key={req.id} className="panel p-5 space-y-4">
               <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
                 <div>

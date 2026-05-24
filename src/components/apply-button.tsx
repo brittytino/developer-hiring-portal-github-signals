@@ -41,17 +41,18 @@ export function ApplyButton({ jobId, isLoggedIn, jobTitle, companyName }: ApplyB
       formData.append("jobId", jobId);
       await applyToJob(formData);
       setIsSuccess(true);
-    } catch (e: any) {
-      if (e?.message === "PROFILE_SCORE_LOW" || e?.message === "PROFILE_INCOMPLETE") {
+    } catch (e) {
+      const err = e instanceof Error ? e : new Error(String(e));
+      if (err.message === "PROFILE_SCORE_LOW" || err.message === "PROFILE_INCOMPLETE") {
         setNeedsProfile(true);
         setNeedsEmail(false);
         setError("");
-      } else if (e?.message === "EMAIL_MISSING") {
+      } else if (err.message === "EMAIL_MISSING") {
         setNeedsEmail(true);
         setNeedsProfile(false);
         setError("");
       } else {
-        setError(e.message || "Failed to submit application. Please try again.");
+        setError(err.message || "Failed to submit application. Please try again.");
       }
       setIsSubmitting(false);
     }
@@ -139,7 +140,7 @@ export function ApplyButton({ jobId, isLoggedIn, jobTitle, companyName }: ApplyB
                 Keep the momentum going!
               </div>
               <p className="text-sm text-[var(--muted)]">
-                "Consistency is key. Every application is a step closer to your goal."
+                &quot;Consistency is key. Every application is a step closer to your goal.&quot;
               </p>
             </div>
             <DialogFooter className="w-full sm:justify-center mt-6">

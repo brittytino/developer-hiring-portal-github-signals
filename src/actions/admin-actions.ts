@@ -49,10 +49,6 @@ export async function getUsers() {
       role: true,
       slug: true,
       createdAt: true,
-      accounts: {
-        where: { provider: "github" },
-        select: { providerAccountId: true },
-      },
       profile: {
         select: { githubUsername: true },
       },

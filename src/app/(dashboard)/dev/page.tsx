@@ -108,25 +108,20 @@ export default async function DevDashboardPage() {
         </div>
         {profile?.reputationScore != null && (
           <div
-            className="flex items-center gap-3 px-5 py-3 rounded-xl"
-            style={{
-              background: "var(--blue-dim)",
-              border: "1px solid rgba(37,99,235,0.2)",
-            }}
+            className="flex items-center gap-3 px-5 py-3 rounded-xl border border-[var(--border)] bg-[var(--blue-dim)]"
           >
             <div>
-              <p className="text-[11px] font-medium" style={{ color: "var(--muted-2)" }}>
+              <p className="text-[11px] font-medium text-[var(--muted-2)]">
                 Reputation Score
               </p>
-              <p className="text-2xl font-bold leading-none mt-0.5" style={{ color: "var(--text)" }}>
+              <p className="text-2xl font-bold leading-none mt-0.5 text-[var(--text)]">
                 {Math.round(profile.reputationScore)}
               </p>
             </div>
             <div
-              className="h-10 w-10 rounded-full flex items-center justify-center"
-              style={{ background: "rgba(37,99,235,0.15)" }}
+              className="h-10 w-10 rounded-full flex items-center justify-center bg-[var(--blue)]/10"
             >
-              <TrendingUp className="h-5 w-5" style={{ color: "var(--blue-light)" }} />
+              <TrendingUp className="h-5 w-5 text-[var(--blue)]" />
             </div>
           </div>
         )}
@@ -157,8 +152,7 @@ export default async function DevDashboardPage() {
       {/* GitHub not synced callout */}
       {!profile?.githubUsername && (
         <div
-          className="rounded-xl px-5 py-4 flex items-center justify-between gap-4"
-          style={{ background: "rgba(37,99,235,0.07)", border: "1px solid rgba(37,99,235,0.2)" }}
+          className="rounded-xl px-5 py-4 flex items-center justify-between gap-4 border border-[var(--blue)]/20 bg-[var(--blue)]/5"
         >
           <div>
             <p className="text-[13px] font-semibold" style={{ color: "var(--text)" }}>
@@ -176,8 +170,7 @@ export default async function DevDashboardPage() {
 
       {profile?.githubUsername && profile.repoCount === 0 && profile.stars === 0 && (
         <div
-          className="rounded-xl px-5 py-4 flex items-center justify-between gap-4"
-          style={{ background: "rgba(245,158,11,0.07)", border: "1px solid rgba(245,158,11,0.2)" }}
+          className="rounded-xl px-5 py-4 flex items-center justify-between gap-4 border border-[#f59e0b]/20 bg-[#f59e0b]/5"
         >
           <div>
             <p className="text-[13px] font-semibold" style={{ color: "var(--text)" }}>
@@ -204,13 +197,11 @@ export default async function DevDashboardPage() {
                 <img
                   src={user.image}
                   alt={user.name ?? "avatar"}
-                  className="h-14 w-14 rounded-full flex-shrink-0"
-                  style={{ boxShadow: "0 0 0 2px var(--blue), 0 0 0 4px var(--blue-dim)" }}
+                  className="h-14 w-14 rounded-full flex-shrink-0 shadow-[0_0_0_2px_var(--blue),0_0_0_4px_var(--blue-dim)]"
                 />
               ) : (
                 <div
-                  className="h-14 w-14 rounded-full flex items-center justify-center text-white font-bold text-xl flex-shrink-0"
-                  style={{ background: "linear-gradient(135deg, var(--blue) 0%, #818cf8 100%)" }}
+                  className="h-14 w-14 rounded-full flex items-center justify-center text-white font-bold text-xl flex-shrink-0 bg-gradient-to-br from-[var(--blue)] to-[#818cf8]"
                 >
                   {user.name?.[0]?.toUpperCase() ?? "?"}
                 </div>
@@ -224,12 +215,7 @@ export default async function DevDashboardPage() {
                 </p>
                 {profile?.experienceLevel && (
                   <span
-                    className="inline-block mt-1 text-[10px] font-semibold px-2 py-0.5 rounded"
-                    style={{
-                      background: "var(--blue-dim)",
-                      color: "var(--blue-light)",
-                      border: "1px solid rgba(37,99,235,0.2)",
-                    }}
+                    className="inline-block mt-1 text-[10px] font-semibold px-2 py-0.5 rounded border border-[var(--blue)]/20 bg-[var(--blue-dim)] text-[var(--blue)]"
                   >
                     {experienceLevelLabel(profile.experienceLevel)}
                   </span>
@@ -340,13 +326,9 @@ export default async function DevDashboardPage() {
                 href={profile.topRepoUrl ?? `https://github.com/${profile.githubUsername}/${profile.topRepo}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center gap-2 rounded-lg px-3 py-2.5 mt-1 transition-colors"
-                style={{
-                  background: "var(--surface-2)",
-                  border: "1px solid var(--border)",
-                }}
+                className="flex items-center gap-2 rounded-lg px-3 py-2.5 mt-1 transition-colors bg-[var(--surface-2)] border border-[var(--border)]"
               >
-                <GitBranch className="h-4 w-4 flex-shrink-0" style={{ color: "var(--blue-light)" }} />
+                <GitBranch className="h-4 w-4 flex-shrink-0 text-[var(--blue)]" />
                 <span className="font-mono text-[13px] flex-1 truncate" style={{ color: "var(--text)" }}>
                   {profile.topRepo}
                 </span>
@@ -422,11 +404,7 @@ export default async function DevDashboardPage() {
                   return (
                     <div
                       key={app.id}
-                      className="flex items-center gap-3 rounded-lg px-3 py-2.5"
-                      style={{
-                        background: "var(--surface-2)",
-                        border: "1px solid var(--border)",
-                      }}
+                      className="flex items-center gap-3 rounded-lg px-3 py-2.5 bg-[var(--surface-2)] border border-[var(--border)]"
                     >
                       <div className="flex-1 min-w-0">
                         <p
@@ -482,11 +460,7 @@ export default async function DevDashboardPage() {
                     href={repo.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="block rounded-lg p-3 card-hover"
-                    style={{
-                      background: "var(--surface-2)",
-                      border: "1px solid var(--border)",
-                    }}
+                    className="block rounded-lg p-3 card-hover bg-[var(--surface-2)] border border-[var(--border)]"
                   >
                     <div className="flex items-start justify-between gap-2 mb-1.5">
                       <span className="text-[13px] font-semibold truncate" style={{ color: "var(--text)" }}>

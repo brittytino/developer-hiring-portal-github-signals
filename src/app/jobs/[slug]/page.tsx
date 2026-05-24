@@ -28,6 +28,11 @@ const workTypeLabel: Record<string, string> = {
   open_source: "Open Source",
 };
 
+function checkIsExpired(expiresAt: Date | null): boolean {
+  if (!expiresAt) return false;
+  return expiresAt.getTime() <= Date.now();
+}
+
 export async function generateMetadata({
   params,
 }: {
@@ -107,7 +112,7 @@ export default async function JobDetailPage({
     (session.user.role === "admin" ||
       (session.user.role === "hr" && job.postedById === session.user.id));
 
-  const isExpired = !!job.expiresAt && job.expiresAt.getTime() <= Date.now();
+  const isExpired = checkIsExpired(job.expiresAt);
   const canPreview =
     session?.user?.role === "admin" ||
     (session?.user?.role === "hr" && job.postedById === session.user.id);
@@ -152,7 +157,7 @@ export default async function JobDetailPage({
   const alreadyApplied = !!existing;
 
   return (
-    <div className="max-w-4xl mx-auto space-y-8">
+    <div className="w-full max-w-[1400px] mx-auto px-6 md:px-10 lg:px-16 py-8 space-y-8 relative z-10">
       {canPreview && (!job.isActive || job.status !== "live" || isExpired) && (
         <div className="panel p-4 border" style={{ borderColor: "rgba(251, 191, 36, 0.4)", background: "rgba(251, 191, 36, 0.08)" }}>
           <p className="text-sm" style={{ color: "var(--text)" }}>
@@ -170,10 +175,11 @@ export default async function JobDetailPage({
       </Link>
 
       {/* Hero card */}
-      <div className="panel p-8 relative overflow-hidden">
-        <div className="absolute -top-20 -right-20 h-64 w-64 rounded-full bg-blue-500/5 blur-3xl pointer-events-none" />
+      <div className="panel p-8 relative overflow-hidden bg-gradient-to-r from-[var(--surface)] via-[var(--surface)] to-blue-500/5 dark:to-blue-500/10">
+        <div className="absolute -top-20 -right-20 h-64 w-64 rounded-full bg-[var(--blue-glow)] blur-[100px] pointer-events-none z-0" />
+        <div className="absolute top-0 right-0 w-[40%] h-full bg-gradient-to-l from-blue-500/5 dark:from-blue-500/10 to-transparent pointer-events-none z-0" />
 
-        <div className="relative">
+        <div className="relative z-10">
           {/* Header */}
           <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-6 mb-6">
             <div>
@@ -188,8 +194,8 @@ export default async function JobDetailPage({
                   {job.difficulty} level
                 </span>
                 {job.isRemote && (
-                  <span className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium bg-green-500/10 text-green-400 border border-green-500/20">
-                    <span className="h-1.5 w-1.5 rounded-full bg-green-400 animate-pulse" />
+                  <span className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium bg-[var(--success)]/10 text-[var(--success)] border border-[var(--success)]/20">
+                    <span className="h-1.5 w-1.5 rounded-full bg-[var(--success)] animate-pulse" />
                     Remote
                   </span>
                 )}
@@ -256,7 +262,7 @@ export default async function JobDetailPage({
                   Complete profile ({profileScore}%)
                 </Link>
               ) : alreadyApplied ? (
-                <div className="flex items-center gap-2 px-6 py-3 rounded-xl bg-green-500/10 border border-green-500/20 text-green-600 dark:text-green-400 font-medium">
+                <div className="flex items-center gap-2 px-6 py-3 rounded-xl bg-[var(--success)]/10 border border-[var(--success)]/20 text-[var(--success)] font-medium">
                   <CheckCircle className="h-5 w-5" />
                   Applied
                 </div>
