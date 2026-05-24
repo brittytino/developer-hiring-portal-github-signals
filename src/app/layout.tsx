@@ -65,7 +65,7 @@ export const metadata: Metadata = {
       "The hiring portal that surfaces GitHub signals before resumes. Developers get hired on code, not keywords.",
     images: [
       {
-        url: "/og.png",
+        url: "/ogImage.png",
         width: 1200,
         height: 630,
         alt: "Crew — Code-First Developer Hiring",
@@ -79,7 +79,7 @@ export const metadata: Metadata = {
     title: "Crew — Code-First Developer Hiring",
     description:
       "The hiring portal that surfaces GitHub signals before resumes.",
-    images: ["/og.png"],
+    images: ["/ogImage.png"],
   },
   icons: {
     icon: "/logo.png",
