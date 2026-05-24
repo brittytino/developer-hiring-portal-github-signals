@@ -1,28 +1,26 @@
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { redirect } from "next/navigation";
-import { updateProfile, updateSkills } from "@/actions/update-profile";
-import { updateAccountEmail } from "@/actions/update-account";
 import { SyncGitHubButton } from "@/components/profile/SyncGitHubButton";
-import { ResumeUploadCard } from "@/components/profile/ResumeUploadCard";
 import { ResumeViewerDialog } from "@/components/profile/ResumeViewerDialog";
 import { MotionDiv } from "@/components/dashboard/motion-wrapper";
-import { User, Code2, Briefcase, Globe, Star, GitBranch, Users, MapPin, Calendar, CheckCircle } from "lucide-react";
+import { 
+  Briefcase, CheckCircle2, Clock, XCircle, MapPin, Mail, Github, 
+  Linkedin, Camera, Edit2, GraduationCap, Calendar, 
+  User, Building2, Sparkles, FileText, Download, MoreVertical,
+  CheckCircle, Circle
+} from "lucide-react";
 import type { Metadata } from "next";
 import { calculateProfileCompletion } from "@/lib/profile";
-import { cn } from "@/lib/utils";
+import { Badge } from "@/components/ui/badge";
+import Link from "next/link";
+import { formatDistanceToNow } from "date-fns";
 
-export const metadata: Metadata = { title: "Edit Profile | Crew" };
+export const metadata: Metadata = { title: "Profile | Crew" };
 
-export default async function ProfilePage({
-  searchParams,
-}: {
-  searchParams: Promise<{ next?: string }>;
-}) {
+export default async function ProfilePage() {
   const session = await auth();
-  if (!session?.user) redirect("/login");
-
-  const params = await searchParams;
+  if (!session?.user?.id) redirect("/login");
 
   if (session.user.role === "admin" || session.user.role === "hr") {
     redirect("/hr/dashboard");
@@ -32,426 +30,396 @@ export default async function ProfilePage({
     where: { userId: session.user.id },
   });
 
+  if (!profile) {
+    redirect("/settings"); // Fallback if no profile
+  }
+
+  const applications = await prisma.application.findMany({
+    where: { userId: session.user.id },
+    include: { job: true },
+    orderBy: { createdAt: 'desc' },
+    take: 5
+  });
+
+  const allApps = await prisma.application.findMany({ where: { userId: session.user.id } });
+  
+  const stats = {
+    total: allApps.length,
+    shortlisted: allApps.filter(a => a.status === 'interview' || a.status === 'offer').length,
+    inReview: allApps.filter(a => a.status === 'reviewing').length,
+    rejected: allApps.filter(a => a.status === 'rejected').length
+  };
+
   const { score: completionScore } = calculateProfileCompletion({
     ...profile,
     name: session.user.name ?? null,
     email: session.user.email ?? null,
   });
 
-  const skills = Array.isArray(profile?.skills)
-    ? (profile.skills as string[]).join(", ")
-    : "";
-
-  const hasGitHub = !!profile?.githubUsername;
-  const hasGitHubStats = hasGitHub && (profile?.repoCount != null || profile?.stars != null);
+  const skills = Array.isArray(profile.skills)
+    ? (profile.skills as string[])
+    : [];
 
   return (
-    <div className="space-y-8 pb-12 w-full">
-      {params.next && (
-        <MotionDiv initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} className="panel p-5 bg-blue-500/10 border-blue-500/20 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <p className="text-[14px] font-bold text-blue-500 flex items-center gap-2">
-              <CheckCircle className="w-4 h-4" /> Finish your profile to apply
-            </p>
-            <p className="text-[13px] mt-1 font-medium text-[var(--text-2)]">
-              Complete the required fields and return to the job when you're ready.
-            </p>
-          </div>
-          <a href={params.next} className="btn btn-primary h-10 px-5 text-[12px] font-bold rounded-xl shadow-lg shadow-blue-500/20 whitespace-nowrap">
-            Back to Job
-          </a>
-        </MotionDiv>
-      )}
-
+    <div className="w-full max-w-[1200px] mx-auto p-6 md:p-8 space-y-6">
       {/* Header Profile Card */}
-      <MotionDiv initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="panel p-0 overflow-hidden relative">
-        {/* Cover Photo Area */}
-        <div className="h-32 bg-[var(--surface-3)] w-full border-b border-[var(--border)]" />
-        
-        <div className="p-8 pt-0 relative z-10 flex flex-col md:flex-row md:items-end justify-between gap-8">
-          <div className="flex items-end gap-6 -mt-10">
-            <div className="relative">
+      <MotionDiv initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="panel p-0 overflow-hidden bg-white dark:bg-zinc-900 border border-[var(--border)] rounded-[1.5rem] relative shadow-sm">
+        <div className="h-28 bg-gradient-to-r from-blue-50 to-purple-50 dark:from-blue-900/20 dark:to-purple-900/20 w-full" />
+        <div className="p-8 pt-0 flex flex-col xl:flex-row gap-8 justify-between relative">
+          <div className="flex flex-col md:flex-row gap-6 -mt-12 items-center md:items-end text-center md:text-left">
+            <div className="relative shrink-0">
               {session.user.image ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={session.user.image}
-                  alt={session.user.name ?? "Profile"}
-                  className="h-24 w-24 rounded-full object-cover border-4 border-[var(--surface)] bg-[var(--surface)] shadow-md"
-                />
+                <img src={session.user.image} alt={session.user.name ?? ""} className="w-[120px] h-[120px] rounded-full object-cover border-4 border-white dark:border-zinc-900 shadow-sm bg-[var(--surface-2)]" />
               ) : (
-                <div className="h-24 w-24 rounded-full flex items-center justify-center text-2xl font-bold bg-blue-500/10 text-blue-500 border-4 border-[var(--surface)] shadow-md">
-                  {session.user.name?.[0] ?? "C"}
+                <div className="w-[120px] h-[120px] rounded-full border-4 border-white dark:border-zinc-900 shadow-sm bg-blue-500/10 flex items-center justify-center text-4xl font-bold text-blue-500">
+                  {session.user.name?.[0] ?? "U"}
                 </div>
               )}
+              <div className="absolute bottom-2 right-2 w-8 h-8 bg-white dark:bg-zinc-800 rounded-full border border-[var(--border)] flex items-center justify-center shadow-sm cursor-pointer hover:bg-zinc-50 dark:hover:bg-zinc-700 transition-colors">
+                 <Camera className="w-4 h-4 text-[var(--muted-2)]" />
+              </div>
             </div>
             
             <div className="pb-2">
-              <h1 className="text-2xl font-bold text-[var(--text)] tracking-tight">
-                {session.user.name ?? "Your profile"}
-              </h1>
-              <p className="text-[14px] font-medium text-[var(--text-2)] mt-1 flex items-center gap-2">
-                {profile?.primaryRole ?? "Developer"}
-              </p>
-              {profile?.location && (
-                <p className="text-[12px] font-medium text-[var(--muted)] flex items-center gap-1.5 mt-2">
-                  <MapPin className="h-3.5 w-3.5" />
-                  {profile.location}
-                </p>
-              )}
+              <div className="flex flex-col md:flex-row items-center gap-3 mb-1">
+                <h1 className="text-[24px] font-bold text-[var(--text)] tracking-tight">{session.user.name}</h1>
+                <Badge className="bg-blue-50 text-blue-600 border-blue-100 dark:bg-blue-500/10 dark:text-blue-400 dark:border-blue-500/20 text-[11px] font-bold px-2.5 py-0.5 rounded-md">
+                  {profile.experienceLevel === 'junior' ? 'Junior' : profile.experienceLevel === 'mid' ? 'Mid-Level' : profile.experienceLevel === 'senior' ? 'Senior' : 'Developer'}
+                </Badge>
+              </div>
+              <p className="text-[15px] font-medium text-[var(--text)] mb-3">{profile.primaryRole || 'Software Engineer'}</p>
+              
+              <div className="flex flex-wrap items-center justify-center md:justify-start gap-4 text-[13px] font-medium text-[var(--muted-2)]">
+                <span className="flex items-center gap-1.5"><MapPin className="w-4 h-4" /> {profile.location || 'Add location'}</span>
+                {session.user.email && <span className="flex items-center gap-1.5"><Mail className="w-4 h-4" /> {session.user.email}</span>}
+                {profile.githubUsername && <span className="flex items-center gap-1.5"><Github className="w-4 h-4" /> {profile.githubUsername}</span>}
+                {profile.linkedinUrl && <span className="flex items-center gap-1.5"><Linkedin className="w-4 h-4" /> {profile.linkedinUrl.split('/').pop()}</span>}
+              </div>
             </div>
           </div>
           
-          <div className="flex flex-col gap-4 md:items-end">
-            <SyncGitHubButton />
-            <div className="text-left md:text-right w-full max-w-[200px]">
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--muted-2)]">Profile Strength</span>
-                <span className={cn("text-[13px] font-bold", completionScore >= 80 ? "text-green-500" : "text-blue-500")}>
-                  {completionScore}%
-                </span>
+          <div className="flex flex-col items-center xl:items-end justify-between pt-4 xl:pt-6">
+            <Link href="/settings" className="hidden xl:flex btn bg-white dark:bg-zinc-800 border border-[var(--border)] h-9 px-4 rounded-xl text-[12px] font-bold shadow-sm hover:bg-zinc-50 dark:hover:bg-zinc-700 transition-colors items-center gap-2">
+              <Edit2 className="w-3.5 h-3.5" /> Edit Profile
+            </Link>
+            
+            <div className="flex flex-wrap justify-center xl:justify-end items-center gap-4 sm:gap-6 mt-6 xl:mt-0 w-full xl:w-auto">
+              {/* Stats */}
+              <div className="flex items-center gap-3">
+                 <div className="w-10 h-10 rounded-xl bg-purple-50 dark:bg-purple-500/10 flex items-center justify-center shrink-0"><Briefcase className="w-5 h-5 text-purple-600 dark:text-purple-400" /></div>
+                 <div>
+                   <p className="text-[18px] font-black leading-none">{stats.total}</p>
+                   <p className="text-[11px] font-bold text-[var(--text)] mt-1">Applications</p>
+                   <p className="text-[10px] font-medium text-[var(--muted-2)]">Total Applied</p>
+                 </div>
               </div>
-              <div className="h-2 w-full rounded-full bg-[var(--surface-2)] overflow-hidden">
-                <div
-                  className={cn("h-full rounded-full transition-all duration-1000", completionScore >= 80 ? "bg-green-500" : "bg-blue-500")}
-                  style={{ width: `${completionScore}%` }}
-                />
+              <div className="w-px h-10 bg-[var(--border)] hidden sm:block" />
+              <div className="flex items-center gap-3">
+                 <div className="w-10 h-10 rounded-xl bg-green-50 dark:bg-green-500/10 flex items-center justify-center shrink-0"><CheckCircle2 className="w-5 h-5 text-green-600 dark:text-green-400" /></div>
+                 <div>
+                   <p className="text-[18px] font-black leading-none">{stats.shortlisted}</p>
+                   <p className="text-[11px] font-bold text-[var(--text)] mt-1">Shortlisted</p>
+                   <p className="text-[10px] font-medium text-[var(--muted-2)]">Moving Forward</p>
+                 </div>
+              </div>
+              <div className="w-px h-10 bg-[var(--border)] hidden sm:block" />
+              <div className="flex items-center gap-3">
+                 <div className="w-10 h-10 rounded-xl bg-orange-50 dark:bg-orange-500/10 flex items-center justify-center shrink-0"><Clock className="w-5 h-5 text-orange-600 dark:text-orange-400" /></div>
+                 <div>
+                   <p className="text-[18px] font-black leading-none">{stats.inReview}</p>
+                   <p className="text-[11px] font-bold text-[var(--text)] mt-1">In Review</p>
+                   <p className="text-[10px] font-medium text-[var(--muted-2)]">Under Review</p>
+                 </div>
+              </div>
+              <div className="w-px h-10 bg-[var(--border)] hidden sm:block" />
+              <div className="flex items-center gap-3">
+                 <div className="w-10 h-10 rounded-xl bg-red-50 dark:bg-red-500/10 flex items-center justify-center shrink-0"><XCircle className="w-5 h-5 text-red-600 dark:text-red-400" /></div>
+                 <div>
+                   <p className="text-[18px] font-black leading-none">{stats.rejected}</p>
+                   <p className="text-[11px] font-bold text-[var(--text)] mt-1">Rejected</p>
+                   <p className="text-[10px] font-medium text-[var(--muted-2)]">Not Selected</p>
+                 </div>
               </div>
             </div>
           </div>
         </div>
       </MotionDiv>
 
-      <div className="grid gap-8 lg:grid-cols-[1fr_320px]">
-        <div className="space-y-8">
-          {/* Identity */}
-          <MotionDiv initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}>
-            <Section icon={User} title="Identity & Basic Info">
-              {!session.user.email && (
-                <form action={updateAccountEmail} className="mb-8 p-5 rounded-xl border border-yellow-500/30 bg-yellow-500/5">
-                  <div className="flex flex-col sm:flex-row sm:items-end gap-4">
-                    <div className="flex-1">
-                      <label className="text-[13px] font-bold text-[var(--text)] block mb-1">Contact Email</label>
-                      <p className="text-[12px] text-[var(--muted-2)] font-medium mb-3">
-                        GitHub didn't provide an email. Add one to apply to jobs.
-                      </p>
-                      <input
-                        type="email"
-                        name="email"
-                        required
-                        placeholder="you@example.com"
-                        className="w-full h-11 px-4 rounded-xl border border-[var(--border)] bg-[var(--surface)] text-[14px] text-[var(--text)] focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all"
-                      />
-                    </div>
-                    <SubmitButton label="Save Email" />
-                  </div>
-                </form>
-              )}
-              
-              <form action={updateProfile} className="space-y-6">
-                <div className="grid sm:grid-cols-2 gap-6">
-                  <div>
-                    <label className="text-[13px] font-bold text-[var(--text)] block mb-2">GitHub Username</label>
-                    <input
-                      type="text"
-                      value={profile?.githubUsername ?? ""}
-                      readOnly
-                      className="w-full h-11 px-4 rounded-xl border border-[var(--border)] bg-[var(--surface-2)] text-[14px] text-[var(--muted-2)] cursor-not-allowed"
-                    />
-                    <p className="text-[11px] font-medium mt-1 text-[var(--muted)]">Linked from GitHub login.</p>
-                  </div>
-                  <Field name="location" label="Location" defaultValue={profile?.location ?? ""} placeholder="San Francisco, CA" />
-                  <Field name="timezone" label="Timezone" defaultValue={profile?.timezone ?? ""} placeholder="America/New_York" />
-                  <Field name="primaryRole" label="Primary Role" defaultValue={profile?.primaryRole ?? ""} placeholder="Full-stack Engineer" />
-                  
-                  <SelectField
-                    name="experienceLevel"
-                    label="Experience Level"
-                    defaultValue={profile?.experienceLevel ?? ""}
-                    options={[
-                      { value: "", label: "Select level" },
-                      { value: "junior", label: "Junior (0–2 yrs)" },
-                      { value: "mid", label: "Mid-Level (2–5 yrs)" },
-                      { value: "senior", label: "Senior (5–8 yrs)" },
-                      { value: "staff", label: "Staff (8–12 yrs)" },
-                      { value: "principal", label: "Principal (12+ yrs)" },
-                    ]}
-                  />
-                  <Field name="yearsExperience" label="Years of Experience" type="number" defaultValue={String(profile?.yearsExperience ?? "")} placeholder="5" />
-                </div>
-
-                <label className="flex items-center gap-3 cursor-pointer w-fit p-3 rounded-xl border border-[var(--border)] hover:bg-[var(--surface-2)] transition-colors">
-                  <input
-                    type="checkbox"
-                    name="isOpenSource"
-                    value="true"
-                    defaultChecked={profile?.isOpenSource}
-                    className="w-5 h-5 rounded border-[var(--border)] text-blue-500 focus:ring-blue-500"
-                  />
-                  <span className="text-[13px] font-bold text-[var(--text)]">I am an Open Source Contributor</span>
-                </label>
-
-                <div className="pt-2">
-                  <SubmitButton label="Save Identity" />
-                </div>
-              </form>
-            </Section>
-          </MotionDiv>
-
-          {/* Work Preferences */}
-          <MotionDiv initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }}>
-            <Section icon={Briefcase} title="Work Preferences">
-              <form action={updateProfile} className="space-y-6">
-                <div className="grid sm:grid-cols-2 gap-6">
-                  <SelectField
-                    name="remotePreference"
-                    label="Remote Preference"
-                    defaultValue={profile?.remotePreference ?? ""}
-                    options={[
-                      { value: "", label: "Select preference" },
-                      { value: "remote", label: "Remote" },
-                      { value: "hybrid", label: "Hybrid" },
-                      { value: "onsite", label: "On-site" },
-                    ]}
-                  />
-                  <Field name="availability" label="Availability" defaultValue={profile?.availability ?? ""} placeholder="Available immediately" />
-                  <Field name="hourlyRate" label="Hourly Rate (USD)" type="number" defaultValue={String(profile?.hourlyRate ?? "")} placeholder="150" />
-                  <Field name="monthlySalary" label="Expected Monthly (USD)" type="number" defaultValue={String(profile?.monthlySalary ?? "")} placeholder="8000" />
-                </div>
-                <div className="pt-2">
-                  <SubmitButton label="Save Preferences" />
-                </div>
-              </form>
-            </Section>
-          </MotionDiv>
-
-          {/* Portfolio & Links */}
-          <MotionDiv initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}>
-            <Section icon={Globe} title="Portfolio & Links">
-              <form action={updateProfile} className="space-y-6">
-                <div className="grid sm:grid-cols-2 gap-6">
-                  <Field name="portfolioUrl" label="Portfolio URL" defaultValue={profile?.portfolioUrl ?? ""} placeholder="https://yourportfolio.dev" />
-                  <Field name="websiteUrl" label="Personal Website" defaultValue={profile?.websiteUrl ?? ""} placeholder="https://yoursite.com" />
-                  <Field name="linkedinUrl" label="LinkedIn" defaultValue={profile?.linkedinUrl ?? ""} placeholder="https://linkedin.com/in/..." />
-                  <Field name="twitterUrl" label="Twitter / X" defaultValue={profile?.twitterUrl ?? ""} placeholder="https://twitter.com/..." />
-                </div>
-                <div className="pt-2">
-                  <SubmitButton label="Save Links" />
-                </div>
-              </form>
-            </Section>
-          </MotionDiv>
-
-          {/* Skills */}
-          <MotionDiv initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.25 }}>
-            <Section icon={Code2} title="Skills & Tech Stack">
-              <form action={updateSkills} className="space-y-6">
-                <div>
-                  <label className="text-[13px] font-bold text-[var(--text)] block mb-2">Skills (comma-separated, max 30)</label>
-                  <textarea
-                    name="skills"
-                    defaultValue={skills}
-                    rows={4}
-                    placeholder="TypeScript, React, Node.js, PostgreSQL, Docker, Go..."
-                    className="w-full p-4 rounded-xl border border-[var(--border)] bg-[var(--surface)] text-[14px] text-[var(--text)] focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all resize-none"
-                  />
-                </div>
-                {skills && (
-                  <div className="flex flex-wrap gap-2 p-4 rounded-xl border border-[var(--border)] bg-[var(--surface-2)]">
-                    {skills.split(",").map((s) => s.trim()).filter(Boolean).map((s) => (
-                      <span key={s} className="px-3 py-1 rounded-md bg-[var(--surface)] border border-[var(--border)] text-[12px] font-bold text-[var(--text)] shadow-sm">
-                        {s}
-                      </span>
-                    ))}
-                  </div>
-                )}
-                <div className="pt-2">
-                  <SubmitButton label="Save Skills" />
-                </div>
-              </form>
-            </Section>
-          </MotionDiv>
-        </div>
-
-        {/* Right Sidebar */}
+      {/* Main 3 columns */}
+      <div className="grid lg:grid-cols-3 gap-6">
+        {/* Col 1: About Me */}
         <div className="space-y-6">
-          <MotionDiv initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}>
-            <div className="panel p-0 overflow-hidden border-indigo-500/20 shadow-lg shadow-indigo-500/5">
-              <div className="bg-gradient-to-r from-indigo-500/10 to-transparent p-5 border-b border-[var(--border)]">
-                <h3 className="text-[14px] font-bold text-[var(--text)] flex items-center gap-2">
-                  <Code2 className="w-4 h-4 text-indigo-500" /> GitHub Snapshot
-                </h3>
-              </div>
-              
-              <div className="p-5 space-y-4">
-                {hasGitHubStats ? (
-                  <>
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-full bg-indigo-500/10 flex items-center justify-center">
-                        <GitBranch className="w-5 h-5 text-indigo-500" />
-                      </div>
-                      <div>
-                        <span className="text-[14px] font-bold text-[var(--text)]">@{profile?.githubUsername}</span>
-                        <p className="text-[12px] font-medium text-[var(--muted-2)]">Linked Account</p>
-                      </div>
-                    </div>
-                    
-                    {profile?.bio && (
-                      <p className="text-[13px] italic text-[var(--muted)] border-l-2 border-indigo-500/30 pl-3">{profile.bio}</p>
-                    )}
-                    
-                    <div className="grid grid-cols-2 gap-3 pt-2">
-                      {profile?.stars != null && (
-                        <div className="p-3 rounded-xl border border-[var(--border)] bg-[var(--surface-2)] flex flex-col">
-                          <Star className="w-4 h-4 text-yellow-500 mb-2" />
-                          <span className="text-[16px] font-black">{profile.stars.toLocaleString()}</span>
-                          <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--muted-2)]">Stars</span>
-                        </div>
-                      )}
-                      {profile?.repoCount != null && (
-                        <div className="p-3 rounded-xl border border-[var(--border)] bg-[var(--surface-2)] flex flex-col">
-                          <GitBranch className="w-4 h-4 text-blue-500 mb-2" />
-                          <span className="text-[16px] font-black">{profile.repoCount}</span>
-                          <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--muted-2)]">Repos</span>
-                        </div>
-                      )}
-                      {profile?.followers != null && (
-                        <div className="p-3 rounded-xl border border-[var(--border)] bg-[var(--surface-2)] flex flex-col">
-                          <Users className="w-4 h-4 text-purple-500 mb-2" />
-                          <span className="text-[16px] font-black">{profile.followers}</span>
-                          <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--muted-2)]">Followers</span>
-                        </div>
-                      )}
-                      {profile?.githubCreatedAt && (
-                        <div className="p-3 rounded-xl border border-[var(--border)] bg-[var(--surface-2)] flex flex-col">
-                          <Calendar className="w-4 h-4 text-green-500 mb-2" />
-                          <span className="text-[16px] font-black">{new Date(profile.githubCreatedAt).getFullYear()}</span>
-                          <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--muted-2)]">Joined</span>
-                        </div>
-                      )}
-                    </div>
-                  </>
-                ) : (
-                  <div className="text-center py-4">
-                    <p className="text-[13px] font-medium text-[var(--muted-2)] mb-3">Sync your GitHub to show your open-source impact.</p>
-                    <SyncGitHubButton />
-                  </div>
-                )}
-              </div>
+          <MotionDiv initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }} className="panel p-6 bg-white dark:bg-zinc-900 border border-[var(--border)] rounded-[1.5rem] shadow-sm">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-[16px] font-bold text-[var(--text)]">About Me</h2>
+              <Link href="/settings" className="text-[12px] font-bold text-blue-500 flex items-center gap-1 hover:text-blue-600 transition-colors"><Edit2 className="w-3.5 h-3.5" /> Edit</Link>
             </div>
-          </MotionDiv>
-
-          <MotionDiv initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }}>
-            <div className="panel p-6">
-              <h3 className="text-[14px] font-bold text-[var(--text)] flex items-center gap-2 mb-4">
-                <Briefcase className="w-4 h-4 text-blue-500" /> Resume Document
-              </h3>
-              
-              <div className="space-y-4">
-                <ResumeUploadCard resumeUrl={profile?.resumeUrl ?? null} />
-                
-                {profile?.resumeUrl && (
-                  <div className="p-4 rounded-xl border border-[var(--border)] bg-[var(--surface-2)] flex items-center justify-between">
-                    <div>
-                      <p className="text-[12px] font-bold text-[var(--text)]">Current Resume</p>
-                      <p className="text-[11px] font-medium text-[var(--muted-2)]">PDF Format</p>
-                    </div>
-                    <ResumeViewerDialog
-                      resumeUrl={profile.resumeUrl}
-                      triggerLabel="View PDF"
-                      buttonClassName="h-8 px-3 text-[11px] font-bold bg-white text-black dark:bg-zinc-800 dark:text-white rounded-lg border border-transparent shadow-sm hover:opacity-90"
-                    />
-                  </div>
-                )}
+            <p className="text-[13.5px] font-medium text-[var(--muted-2)] leading-relaxed mb-6">
+              {profile.bio || `Passionate ${profile.primaryRole || 'Developer'} with a strong foundation in building scalable web applications. Experienced in modern development tools and solving complex problems to create real impact.`}
+            </p>
+            <div className="space-y-4 pt-6 border-t border-[var(--border)]">
+              <div className="grid grid-cols-[130px_1fr] gap-2 items-start text-[13px]">
+                 <span className="flex items-center gap-2 text-[var(--muted-2)] font-medium"><MapPin className="w-4 h-4" /> Location</span>
+                 <span className="font-bold text-[var(--text)]">{profile.location || "-"}</span>
+              </div>
+              <div className="grid grid-cols-[130px_1fr] gap-2 items-start text-[13px]">
+                 <span className="flex items-center gap-2 text-[var(--muted-2)] font-medium"><Building2 className="w-4 h-4" /> College</span>
+                 <span className="font-bold text-[var(--text)]">-</span>
+              </div>
+              <div className="grid grid-cols-[130px_1fr] gap-2 items-start text-[13px]">
+                 <span className="flex items-center gap-2 text-[var(--muted-2)] font-medium"><GraduationCap className="w-4 h-4" /> Degree</span>
+                 <span className="font-bold text-[var(--text)]">-</span>
+              </div>
+              <div className="grid grid-cols-[130px_1fr] gap-2 items-start text-[13px]">
+                 <span className="flex items-center gap-2 text-[var(--muted-2)] font-medium"><Calendar className="w-4 h-4" /> Graduation Year</span>
+                 <span className="font-bold text-[var(--text)]">-</span>
+              </div>
+              <div className="grid grid-cols-[130px_1fr] gap-2 items-start text-[13px]">
+                 <span className="flex items-center gap-2 text-[var(--muted-2)] font-medium"><Clock className="w-4 h-4" /> Availability</span>
+                 <span className="font-bold text-green-600 bg-green-50 dark:bg-green-500/10 dark:text-green-400 px-2.5 py-0.5 rounded-full w-fit">
+                   {profile.availability || "Available for Opportunities"}
+                 </span>
+              </div>
+              <div className="grid grid-cols-[130px_1fr] gap-2 items-start text-[13px]">
+                 <span className="flex items-center gap-2 text-[var(--muted-2)] font-medium"><Briefcase className="w-4 h-4" /> Preferred Roles</span>
+                 <span className="font-bold text-[var(--text)]">{profile.primaryRole || "Software Engineer"}</span>
+              </div>
+              <div className="grid grid-cols-[130px_1fr] gap-2 items-start text-[13px]">
+                 <span className="flex items-center gap-2 text-[var(--muted-2)] font-medium"><User className="w-4 h-4" /> Experience Level</span>
+                 <span className="font-bold text-[var(--text)] capitalize">{profile.experienceLevel || "Fresher"}</span>
               </div>
             </div>
           </MotionDiv>
         </div>
+        
+        {/* Col 2: Skills & Activity */}
+        <div className="space-y-6">
+           <MotionDiv initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }} className="panel p-6 bg-white dark:bg-zinc-900 border border-[var(--border)] rounded-[1.5rem] shadow-sm">
+             <div className="flex items-center justify-between mb-5">
+                <h2 className="text-[16px] font-bold text-[var(--text)]">Skills</h2>
+                <Link href="/settings" className="text-[12px] font-bold text-blue-500 flex items-center gap-1 hover:text-blue-600 transition-colors"><Edit2 className="w-3.5 h-3.5" /> Edit</Link>
+             </div>
+             
+             {skills.length > 0 ? (
+               <div className="flex flex-wrap gap-2.5">
+                  {skills.slice(0, 10).map((s, idx) => (
+                     <div key={s} className="flex items-center gap-2.5 px-3 py-1.5 rounded-full border border-[var(--border)] bg-[var(--surface-2)]">
+                        <span className="text-[12px] font-bold text-[var(--text)]">{s}</span>
+                        <div className="flex gap-0.5">
+                           <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />
+                           <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />
+                           <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />
+                           <span className="w-1.5 h-1.5 rounded-full bg-[var(--border)]" />
+                        </div>
+                     </div>
+                  ))}
+               </div>
+             ) : (
+               <p className="text-[13px] font-medium text-[var(--muted-2)]">No skills added yet.</p>
+             )}
+             {skills.length > 10 && (
+               <button className="text-[12px] font-bold text-blue-500 mt-5 flex items-center gap-1 hover:text-blue-600 transition-colors">View all skills →</button>
+             )}
+           </MotionDiv>
+           
+           <MotionDiv initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }} className="panel p-6 bg-white dark:bg-zinc-900 border border-[var(--border)] rounded-[1.5rem] shadow-sm">
+             <div className="flex items-center justify-between mb-6">
+                <h2 className="text-[16px] font-bold text-[var(--text)]">Recent Activity</h2>
+                <Link href="/applications" className="text-[12px] font-bold text-blue-500 hover:text-blue-600 transition-colors">View all</Link>
+             </div>
+             <div className="space-y-6">
+                {applications.length > 0 ? applications.map(app => (
+                  <div key={app.id} className="flex gap-4">
+                    <div className="w-8 h-8 rounded-full bg-green-50 dark:bg-green-500/10 flex items-center justify-center shrink-0 mt-0.5">
+                      <CheckCircle2 className="w-4 h-4 text-green-500" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center justify-between gap-2">
+                        <h4 className="text-[13.5px] font-bold text-[var(--text)] truncate">Application submitted</h4>
+                        <span className="text-[11px] font-medium text-[var(--muted-2)] whitespace-nowrap">{formatDistanceToNow(new Date(app.createdAt), { addSuffix: true })}</span>
+                      </div>
+                      <p className="text-[12.5px] font-medium text-[var(--muted-2)] mt-1 truncate">
+                        {app.job.title} at {app.job.company || "Company"}
+                      </p>
+                    </div>
+                  </div>
+                )) : (
+                  <div className="flex gap-4">
+                    <div className="w-8 h-8 rounded-full bg-purple-50 dark:bg-purple-500/10 flex items-center justify-center shrink-0 mt-0.5">
+                      <Edit2 className="w-4 h-4 text-purple-500" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center justify-between gap-2">
+                        <h4 className="text-[13.5px] font-bold text-[var(--text)] truncate">Profile updated</h4>
+                        <span className="text-[11px] font-medium text-[var(--muted-2)] whitespace-nowrap">Just now</span>
+                      </div>
+                      <p className="text-[12.5px] font-medium text-[var(--muted-2)] mt-1 truncate">
+                        Skills and preferences updated
+                      </p>
+                    </div>
+                  </div>
+                )}
+             </div>
+           </MotionDiv>
+        </div>
+
+        {/* Col 3: Completion & Preferences */}
+        <div className="space-y-6">
+           <MotionDiv initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.4 }} className="panel p-6 bg-white dark:bg-zinc-900 border border-[var(--border)] rounded-[1.5rem] shadow-sm">
+             <h2 className="text-[16px] font-bold text-[var(--text)] mb-6">Profile Completion</h2>
+             <div className="flex items-center gap-6">
+               {/* Circle Chart */}
+               <div className="relative w-28 h-28 shrink-0 flex items-center justify-center">
+                 <svg className="absolute inset-0 w-full h-full transform -rotate-90">
+                   <circle cx="56" cy="56" r="48" fill="none" stroke="var(--border)" strokeWidth="12" />
+                   <circle cx="56" cy="56" r="48" fill="none" stroke="#6366f1" strokeWidth="12" strokeDasharray={2 * Math.PI * 48} strokeDashoffset={2 * Math.PI * 48 * (1 - (completionScore / 100))} strokeLinecap="round" className="transition-all duration-1000" />
+                 </svg>
+                 <div className="text-center z-10">
+                   <span className="block text-[24px] font-black leading-none text-[var(--text)]">{completionScore}%</span>
+                   <span className="block text-[10px] font-bold text-[var(--muted-2)] uppercase tracking-wider mt-1">Completed</span>
+                 </div>
+               </div>
+               
+               {/* Checklist */}
+               <div className="space-y-2.5 flex-1">
+                 {[
+                   { label: "Basic Information", done: !!profile.location },
+                   { label: "About You", done: !!profile.bio },
+                   { label: "Skills", done: skills.length > 0 },
+                   { label: "Experience", done: !!profile.yearsExperience },
+                   { label: "Resume", done: !!profile.resumeUrl }
+                 ].map((item, i) => (
+                   <div key={i} className="flex items-center gap-2">
+                     {item.done ? <CheckCircle className="w-4 h-4 text-green-500 shrink-0" /> : <Circle className="w-4 h-4 text-[var(--border)] shrink-0" />}
+                     <span className={`text-[12px] font-medium ${item.done ? 'text-[var(--text)]' : 'text-[var(--muted-2)]'}`}>{item.label}</span>
+                   </div>
+                 ))}
+               </div>
+             </div>
+             
+             <Link href="/settings" className="w-full mt-6 h-10 rounded-xl bg-purple-50 dark:bg-purple-500/10 text-purple-600 dark:text-purple-400 font-bold text-[13px] border border-purple-100 dark:border-purple-500/20 flex items-center justify-center gap-2 hover:bg-purple-100 dark:hover:bg-purple-500/20 transition-colors">
+               <Sparkles className="w-4 h-4" /> Improve Profile →
+             </Link>
+           </MotionDiv>
+
+           <MotionDiv initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.5 }} className="panel p-6 bg-white dark:bg-zinc-900 border border-[var(--border)] rounded-[1.5rem] shadow-sm">
+             <div className="flex items-center justify-between mb-4">
+                <h2 className="text-[16px] font-bold text-[var(--text)]">Preferences</h2>
+                <Link href="/settings" className="text-[12px] font-bold text-blue-500 hover:text-blue-600 transition-colors">Edit</Link>
+             </div>
+             <div className="space-y-4">
+                <div className="flex gap-3 items-start">
+                  <div className="w-8 h-8 rounded-full bg-[var(--surface-2)] border border-[var(--border)] flex items-center justify-center shrink-0 mt-0.5">
+                    <Briefcase className="w-4 h-4 text-[var(--muted)]" />
+                  </div>
+                  <div>
+                    <h4 className="text-[13px] font-bold text-[var(--text)]">Job Types</h4>
+                    <p className="text-[12px] font-medium text-[var(--muted-2)] mt-0.5">Full-time, Internship</p>
+                  </div>
+                </div>
+                <div className="flex gap-3 items-start">
+                  <div className="w-8 h-8 rounded-full bg-[var(--surface-2)] border border-[var(--border)] flex items-center justify-center shrink-0 mt-0.5">
+                    <MapPin className="w-4 h-4 text-[var(--muted)]" />
+                  </div>
+                  <div>
+                    <h4 className="text-[13px] font-bold text-[var(--text)]">Preferred Locations</h4>
+                    <p className="text-[12px] font-medium text-[var(--muted-2)] mt-0.5">{profile.remotePreference === 'remote' ? 'Remote Only' : profile.remotePreference === 'hybrid' ? 'Hybrid, Remote' : profile.remotePreference === 'onsite' ? 'On-site Only' : 'Remote, Bengaluru, Coimbatore'}</p>
+                  </div>
+                </div>
+                <div className="flex gap-3 items-start">
+                  <div className="w-8 h-8 rounded-full bg-[var(--surface-2)] border border-[var(--border)] flex items-center justify-center shrink-0 mt-0.5">
+                    <FileText className="w-4 h-4 text-[var(--muted)]" />
+                  </div>
+                  <div>
+                    <h4 className="text-[13px] font-bold text-[var(--text)]">Salary Expectation</h4>
+                    <p className="text-[12px] font-medium text-[var(--muted-2)] mt-0.5">{profile.monthlySalary ? `$${profile.monthlySalary}/mo` : 'Not specified'}</p>
+                  </div>
+                </div>
+                <div className="flex gap-3 items-start">
+                  <div className="w-8 h-8 rounded-full bg-[var(--surface-2)] border border-[var(--border)] flex items-center justify-center shrink-0 mt-0.5">
+                    <Clock className="w-4 h-4 text-[var(--muted)]" />
+                  </div>
+                  <div>
+                    <h4 className="text-[13px] font-bold text-[var(--text)]">Notice Period</h4>
+                    <p className="text-[12px] font-medium text-[var(--muted-2)] mt-0.5">{profile.availability || 'Immediately'}</p>
+                  </div>
+                </div>
+             </div>
+           </MotionDiv>
+
+           <MotionDiv initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.6 }} className="panel p-6 bg-white dark:bg-zinc-900 border border-[var(--border)] rounded-[1.5rem] shadow-sm">
+             <div className="flex items-center justify-between mb-4">
+                <h2 className="text-[16px] font-bold text-[var(--text)]">Resume</h2>
+                <Link href="/settings" className="text-[12px] font-bold text-blue-500 hover:text-blue-600 transition-colors">Update</Link>
+             </div>
+             {profile.resumeUrl ? (
+               <div className="flex items-center gap-3 p-3 rounded-xl border border-[var(--border)] bg-[var(--surface-2)]">
+                 <div className="w-10 h-10 rounded-lg bg-red-50 dark:bg-red-500/10 flex items-center justify-center shrink-0">
+                   <FileText className="w-5 h-5 text-red-500" />
+                 </div>
+                 <div className="flex-1 min-w-0">
+                   <h4 className="text-[13px] font-bold text-[var(--text)] truncate">{session.user.name?.split(' ')[0]}_Resume.pdf</h4>
+                   <p className="text-[11px] font-medium text-[var(--muted-2)] truncate">PDF Document</p>
+                 </div>
+                 <ResumeViewerDialog
+                   resumeUrl={profile.resumeUrl}
+                   triggerLabel=""
+                   triggerIcon={<Download className="w-4 h-4 text-[var(--muted)]" />}
+                   buttonClassName="w-8 h-8 rounded-lg bg-white dark:bg-zinc-800 border border-[var(--border)] flex items-center justify-center hover:bg-zinc-50 dark:hover:bg-zinc-700 shadow-sm shrink-0 p-0"
+                 />
+               </div>
+             ) : (
+               <div className="text-center py-4 border-2 border-dashed border-[var(--border)] rounded-xl bg-[var(--surface-2)]">
+                 <p className="text-[13px] font-medium text-[var(--muted-2)] mb-2">No resume uploaded</p>
+                 <Link href="/settings" className="text-[12px] font-bold text-blue-500">Upload now</Link>
+               </div>
+             )}
+           </MotionDiv>
+        </div>
       </div>
+
+      {/* Connected Accounts */}
+      <MotionDiv initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.7 }} className="panel p-6 bg-white dark:bg-zinc-900 border border-[var(--border)] rounded-[1.5rem] shadow-sm">
+         <h2 className="text-[16px] font-bold text-[var(--text)] mb-6">Connected Accounts</h2>
+         <div className="space-y-3">
+            <div className="flex items-center justify-between p-4 rounded-xl border border-[var(--border)] bg-[var(--surface-2)]">
+              <div className="flex items-center gap-4">
+                <Github className="w-6 h-6 text-[var(--text)]" />
+                <div>
+                  <h4 className="text-[14px] font-bold text-[var(--text)]">GitHub</h4>
+                  <p className="text-[13px] font-medium text-[var(--muted-2)]">{profile.githubUsername || 'Not connected'}</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-3">
+                {profile.githubUsername ? (
+                  <Badge className="bg-green-50 text-green-600 border-green-100 dark:bg-green-500/10 dark:text-green-400 dark:border-green-500/20 text-[11px] font-bold px-2.5 py-0.5 rounded-md hover:bg-green-50">Connected</Badge>
+                ) : (
+                  <SyncGitHubButton />
+                )}
+                <button className="text-[var(--muted)] hover:text-[var(--text)]"><MoreVertical className="w-5 h-5" /></button>
+              </div>
+            </div>
+            
+            <div className="flex items-center justify-between p-4 rounded-xl border border-[var(--border)] bg-[var(--surface-2)]">
+              <div className="flex items-center gap-4">
+                <Linkedin className="w-6 h-6 text-blue-600" />
+                <div>
+                  <h4 className="text-[14px] font-bold text-[var(--text)]">LinkedIn</h4>
+                  <p className="text-[13px] font-medium text-[var(--muted-2)]">{profile.linkedinUrl ? profile.linkedinUrl.split('/').pop() : 'Not connected'}</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-3">
+                {profile.linkedinUrl ? (
+                  <Badge className="bg-green-50 text-green-600 border-green-100 dark:bg-green-500/10 dark:text-green-400 dark:border-green-500/20 text-[11px] font-bold px-2.5 py-0.5 rounded-md hover:bg-green-50">Connected</Badge>
+                ) : (
+                  <Link href="/settings" className="text-[12px] font-bold text-blue-500">Connect</Link>
+                )}
+                <button className="text-[var(--muted)] hover:text-[var(--text)]"><MoreVertical className="w-5 h-5" /></button>
+              </div>
+            </div>
+         </div>
+      </MotionDiv>
     </div>
   );
 }
-
-function Section({
-  icon: Icon,
-  title,
-  children,
-}: {
-  icon: React.ComponentType<{ className?: string }>;
-  title: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className="panel p-0 overflow-hidden shadow-sm">
-      <div className="p-6 border-b border-[var(--border)] bg-[var(--surface-2)]">
-        <h2 className="flex items-center gap-2 text-[16px] font-bold text-[var(--text)]">
-          <Icon className="w-4 h-4 text-blue-500" />
-          {title}
-        </h2>
-      </div>
-      <div className="p-6 bg-[var(--surface)]">
-        {children}
-      </div>
-    </div>
-  );
-}
-
-function Field({
-  name,
-  label,
-  defaultValue,
-  placeholder,
-  type = "text",
-}: {
-  name: string;
-  label: string;
-  defaultValue: string;
-  placeholder?: string;
-  type?: string;
-}) {
-  return (
-    <div>
-      <label className="text-[13px] font-bold text-[var(--text)] block mb-2">{label}</label>
-      <input
-        type={type}
-        name={name}
-        defaultValue={defaultValue}
-        placeholder={placeholder}
-        className="w-full h-11 px-4 rounded-xl border border-[var(--border)] bg-[var(--surface)] text-[14px] text-[var(--text)] focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all"
-      />
-    </div>
-  );
-}
-
-function SelectField({
-  name,
-  label,
-  defaultValue,
-  options,
-}: {
-  name: string;
-  label: string;
-  defaultValue: string;
-  options: { value: string; label: string }[];
-}) {
-  return (
-    <div>
-      <label className="text-[13px] font-bold text-[var(--text)] block mb-2">{label}</label>
-      <select name={name} defaultValue={defaultValue} className="w-full h-11 px-4 rounded-xl border border-[var(--border)] bg-[var(--surface)] text-[14px] text-[var(--text)] focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all cursor-pointer appearance-none">
-        {options.map((o) => (
-          <option key={o.value} value={o.value}>
-            {o.label}
-          </option>
-        ))}
-      </select>
-    </div>
-  );
-}
-
-function SubmitButton({ label }: { label: string }) {
-  return (
-    <button type="submit" className="btn btn-primary h-11 px-6 rounded-xl text-[13px] font-bold shadow-lg shadow-blue-500/20">
-      {label}
-    </button>
-  );
-}
-

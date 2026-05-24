@@ -16,6 +16,7 @@ import { cn } from "@/lib/utils";
 interface ResumeViewerDialogProps {
   resumeUrl: string;
   triggerLabel?: string;
+  triggerIcon?: React.ReactNode;
   buttonClassName?: string;
   buttonStyle?: React.CSSProperties;
 }
@@ -23,6 +24,7 @@ interface ResumeViewerDialogProps {
 export function ResumeViewerDialog({
   resumeUrl,
   triggerLabel = "View Resume",
+  triggerIcon,
   buttonClassName,
   buttonStyle,
 }: ResumeViewerDialogProps) {
@@ -38,7 +40,7 @@ export function ResumeViewerDialog({
           className={cn("inline-flex items-center gap-2", buttonClassName)}
           style={buttonStyle}
         >
-          <FileText className="h-4 w-4" />
+          {triggerIcon ?? <FileText className="h-4 w-4" />}
           {triggerLabel}
         </button>
       </DialogTrigger>

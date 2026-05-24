@@ -18,6 +18,9 @@ import {
   FileText,
   Sun,
   Moon,
+  Search,
+  Bell,
+  ChevronDown,
 } from "lucide-react";
 
 const devLinks = [
@@ -103,13 +106,92 @@ export function Navbar({ session, onMenuClick, isDashboard }: { session: any, on
       ? { background: "color-mix(in srgb, var(--purple) 10%, transparent)", color: "var(--purple)", border: "1px solid color-mix(in srgb, var(--purple) 20%, transparent)" }
       : { background: "var(--blue-dim)", color: "var(--blue)", border: "1px solid var(--blue-glow)" };
 
+  if (isDashboard) {
+    return (
+      <>
+        {logoutOpen && <LogoutDialog onClose={() => setLogoutOpen(false)} />}
+        <header className="z-40 h-16 bg-[var(--surface)] border-b border-[var(--border)] flex items-center justify-between px-4 lg:px-8 shrink-0 sticky top-0 w-full">
+          {/* Left search bar on desktop, menu button on mobile */}
+          <div className="flex items-center gap-4 flex-1">
+            <button
+              className="lg:hidden p-2 rounded-md hover:bg-[var(--surface-2)]"
+              style={{ color: "var(--muted-2)" }}
+              onClick={onMenuClick}
+            >
+              <Menu className="h-5 w-5" />
+            </button>
+
+            {/* Desktop Mock Search Bar */}
+            <div className="hidden lg:flex items-center gap-2 bg-[var(--surface-2)] border border-[var(--border)] rounded-xl px-3 py-1.5 w-80 text-[var(--muted-2)] focus-within:border-blue-500/50 transition-all cursor-text group">
+              <Search className="w-4 h-4 text-[var(--muted)]" />
+              <input 
+                type="text" 
+                placeholder="Search for jobs, companies..." 
+                className="bg-transparent border-none outline-none text-[13px] text-[var(--text)] w-full placeholder-[var(--muted)] font-medium"
+              />
+              <span className="text-[10px] font-bold bg-[var(--surface-3)] px-1.5 py-0.5 rounded border border-[var(--border)] select-none">⌘K</span>
+            </div>
+
+            {/* Mobile Logo */}
+            <Link href="/" className="lg:hidden flex items-center gap-2 text-base font-black tracking-tighter" style={{ color: "var(--text)" }}>
+              <img src="/logo.png" alt="Crew Logo" className="w-6 h-6 object-contain" />
+              crew
+            </Link>
+          </div>
+
+          {/* Right Actions */}
+          <div className="flex items-center gap-4">
+            {/* Theme Toggle */}
+            {mounted && (
+              <button
+                onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+                className="p-2 rounded-xl transition-colors hover:bg-[var(--surface-2)] text-[var(--muted-2)] hover:text-[var(--text)]"
+              >
+                {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+              </button>
+            )}
+
+            {/* Notifications */}
+            <button className="relative p-2 rounded-xl transition-colors hover:bg-[var(--surface-2)] text-[var(--muted-2)] hover:text-[var(--text)]">
+              <Bell className="w-4.5 h-4.5" />
+              <span className="absolute top-1 right-1 w-4 h-4 rounded-full bg-red-500 text-white text-[9px] font-black flex items-center justify-center border border-[var(--surface)]">3</span>
+            </button>
+
+            {/* User Profile Info Dropdown */}
+            {session?.user && (
+              <div className="flex items-center gap-3 pl-3 border-l border-[var(--border)]">
+                <button 
+                  onClick={() => setLogoutOpen(true)}
+                  className="flex items-center gap-2.5 hover:opacity-80 transition-opacity text-left cursor-pointer"
+                >
+                  {session.user.image ? (
+                    <img src={session.user.image} alt="avatar" className="h-8 w-8 rounded-full object-cover border border-[var(--border)]" />
+                  ) : (
+                    <div className="h-8 w-8 rounded-full bg-[var(--blue)] flex items-center justify-center text-white font-bold text-xs border border-[var(--border)]">
+                      {session.user.name?.[0]?.toUpperCase()}
+                    </div>
+                  )}
+                  <div className="hidden md:block">
+                    <div className="text-[13px] font-bold text-[var(--text)] leading-none">{session.user.name}</div>
+                    <div className="text-[10px] font-semibold text-[var(--muted-2)] mt-0.5 capitalize">{role === "candidate" ? "Developer" : role}</div>
+                  </div>
+                  <ChevronDown className="w-3.5 h-3.5 text-[var(--muted-2)] hidden md:block" />
+                </button>
+              </div>
+            )}
+          </div>
+        </header>
+      </>
+    );
+  }
+
   return (
     <>
       {logoutOpen && <LogoutDialog onClose={() => setLogoutOpen(false)} />}
 
       <header className={cn(
         "z-40 h-16 bg-[var(--bg)] border-b border-[var(--border)] flex items-center justify-between px-4 lg:px-8 shrink-0",
-        isDashboard ? "sticky top-0 w-full lg:hidden" : "fixed top-0 left-0 right-0 w-full"
+        "fixed top-0 left-0 right-0 w-full"
       )}>
         <div className="flex items-center gap-6">
           {/* Logo */}
