@@ -65,35 +65,31 @@ export default async function ProfilePage({
 
       {/* Header Profile Card */}
       <MotionDiv initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="panel p-0 overflow-hidden relative">
-        <div className="absolute inset-0 bg-gradient-to-br from-blue-500/10 via-transparent to-purple-500/5 opacity-50" />
+        {/* Cover Photo Area */}
+        <div className="h-32 bg-[var(--surface-3)] w-full border-b border-[var(--border)]" />
         
-        <div className="p-8 relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-8">
-          <div className="flex items-center gap-6">
+        <div className="p-8 pt-0 relative z-10 flex flex-col md:flex-row md:items-end justify-between gap-8">
+          <div className="flex items-end gap-6 -mt-10">
             <div className="relative">
               {session.user.image ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
                   src={session.user.image}
                   alt={session.user.name ?? "Profile"}
-                  className="h-20 w-20 rounded-2xl object-cover border-4 border-[var(--surface)] shadow-xl"
+                  className="h-24 w-24 rounded-full object-cover border-4 border-[var(--surface)] bg-[var(--surface)] shadow-md"
                 />
               ) : (
-                <div className="h-20 w-20 rounded-2xl flex items-center justify-center text-2xl font-bold bg-blue-500/20 text-blue-500 border-4 border-[var(--surface)] shadow-xl">
+                <div className="h-24 w-24 rounded-full flex items-center justify-center text-2xl font-bold bg-blue-500/10 text-blue-500 border-4 border-[var(--surface)] shadow-md">
                   {session.user.name?.[0] ?? "C"}
-                </div>
-              )}
-              {completionScore >= 80 && (
-                <div className="absolute -bottom-2 -right-2 bg-green-500 text-white text-[10px] font-bold px-2 py-1 rounded-lg border-2 border-[var(--surface)] shadow-sm">
-                  PRO
                 </div>
               )}
             </div>
             
-            <div>
-              <h1 className="text-2xl font-black text-[var(--text)] tracking-tight">
+            <div className="pb-2">
+              <h1 className="text-2xl font-bold text-[var(--text)] tracking-tight">
                 {session.user.name ?? "Your profile"}
               </h1>
-              <p className="text-[14px] font-semibold text-[var(--muted-2)] mt-1 flex items-center gap-2">
+              <p className="text-[14px] font-medium text-[var(--text-2)] mt-1 flex items-center gap-2">
                 {profile?.primaryRole ?? "Developer"}
               </p>
               {profile?.location && (

@@ -20,8 +20,8 @@ export default async function HiringAccessPage() {
   if (session.user.role === "hr" || session.user.role === "admin") {
     return (
       <div className="max-w-[1200px] mx-auto pb-12">
-        <MotionDiv initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="panel p-8 text-center max-w-2xl mx-auto mt-12 border-green-500/20 bg-green-500/5">
-          <div className="w-16 h-16 rounded-full bg-green-500/10 flex items-center justify-center mx-auto mb-6 text-green-500">
+        <MotionDiv initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="panel p-8 text-center max-w-2xl mx-auto mt-12 border-green-500/20">
+          <div className="w-16 h-16 rounded-full bg-[var(--surface-2)] border border-[var(--border)] flex items-center justify-center mx-auto mb-6 text-green-500">
             <CheckCircle className="w-8 h-8" />
           </div>
           <h1 className="text-2xl font-bold text-[var(--text)] mb-3">
@@ -72,11 +72,11 @@ export default async function HiringAccessPage() {
         <MotionDiv initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }} className="lg:col-span-8 space-y-6">
           
           {existing && (
-            <div className="panel p-0 overflow-hidden border-blue-500/20 shadow-lg shadow-blue-500/5">
-              <div className="bg-gradient-to-r from-blue-500/10 to-transparent p-6 border-b border-[var(--border)]">
+            <div className="panel p-0 overflow-hidden">
+              <div className="bg-[var(--surface-2)] p-6 border-b border-[var(--border)]">
                 <div className="flex items-center justify-between mb-2">
                   <h2 className="text-[16px] font-bold text-[var(--text)] flex items-center gap-2">
-                    <ShieldCheck className="w-5 h-5 text-blue-500" />
+                    <ShieldCheck className="w-5 h-5 text-[var(--muted)]" />
                     Request Status
                   </h2>
                   <Badge variant={existing.status === "pending" ? "warning" : existing.status === "approved" ? "success" : "danger"} className="capitalize font-bold px-3 py-1 text-[11px]">

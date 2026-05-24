@@ -59,15 +59,10 @@ export default async function SavedJobsPage() {
       {/* Header */}
       <MotionDiv initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-8">
         <div>
-          <div className="flex items-center gap-3 mb-2">
-            <div className="w-10 h-10 rounded-xl bg-purple-500/10 flex items-center justify-center text-purple-500">
-              <Bookmark className="w-5 h-5" />
-            </div>
-            <h1 className="text-3xl font-extrabold tracking-tight text-[var(--text)]">
-              Saved Jobs
-            </h1>
-          </div>
-          <p className="text-[15px] text-[var(--muted-2)] font-medium pl-13">
+          <h1 className="text-2xl font-bold tracking-tight text-[var(--text)] mb-2">
+            Saved Jobs
+          </h1>
+          <p className="text-[14px] text-[var(--muted)] font-medium">
             Your curated list of roles you're interested in applying for.
           </p>
         </div>
@@ -137,10 +132,10 @@ export default async function SavedJobsPage() {
             </div>
 
             <div className="mt-auto grid grid-cols-2 gap-3 pt-4 border-t border-[var(--border)]">
-              <button className="btn btn-ghost h-10 text-[12px] font-bold rounded-xl flex items-center justify-center gap-2 border border-[var(--border)] hover:bg-[var(--surface-2)]">
+              <button className="btn btn-ghost h-9 text-[12px] font-bold rounded-lg flex items-center justify-center gap-2 border border-[var(--border)] hover:bg-[var(--surface-2)]">
                 View Details <ExternalLink className="w-3.5 h-3.5" />
               </button>
-              <button className="btn btn-primary h-10 text-[12px] font-bold rounded-xl shadow-lg shadow-blue-500/20">
+              <button className="btn btn-primary h-9 text-[12px] font-bold rounded-lg">
                 Apply Now
               </button>
             </div>

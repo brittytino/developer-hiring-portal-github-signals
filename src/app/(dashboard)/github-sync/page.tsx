@@ -91,31 +91,35 @@ export default async function GitHubSyncPage() {
             
             {/* Stats Overview */}
             <MotionDiv initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }} className="grid grid-cols-2 md:grid-cols-4 gap-4">
-              <div className="panel p-5 relative overflow-hidden group hover:border-yellow-500/50 transition-colors">
-                <div className="absolute inset-0 bg-gradient-to-b from-yellow-500/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
-                <Star className="w-6 h-6 text-yellow-500 mb-3" />
-                <p className="text-3xl font-black text-[var(--text)] mb-1">{profile.stars?.toLocaleString() ?? 0}</p>
-                <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--muted-2)]">Total Stars</p>
+              <div className="panel p-5 relative overflow-hidden">
+                <div className="flex items-center gap-2 text-[var(--muted)] mb-3">
+                  <Star className="w-4 h-4" />
+                  <span className="text-xs font-semibold uppercase tracking-wider">Total Stars</span>
+                </div>
+                <p className="text-3xl font-black text-[var(--text)]">{profile.stars?.toLocaleString() ?? 0}</p>
               </div>
-              <div className="panel p-5 relative overflow-hidden group hover:border-blue-500/50 transition-colors">
-                <div className="absolute inset-0 bg-gradient-to-b from-blue-500/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
-                <GitBranch className="w-6 h-6 text-blue-500 mb-3" />
-                <p className="text-3xl font-black text-[var(--text)] mb-1">{profile.repoCount ?? 0}</p>
-                <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--muted-2)]">Repositories</p>
+              <div className="panel p-5 relative overflow-hidden">
+                <div className="flex items-center gap-2 text-[var(--muted)] mb-3">
+                  <GitBranch className="w-4 h-4" />
+                  <span className="text-xs font-semibold uppercase tracking-wider">Repositories</span>
+                </div>
+                <p className="text-3xl font-black text-[var(--text)]">{profile.repoCount ?? 0}</p>
               </div>
-              <div className="panel p-5 relative overflow-hidden group hover:border-purple-500/50 transition-colors">
-                <div className="absolute inset-0 bg-gradient-to-b from-purple-500/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
-                <Users className="w-6 h-6 text-purple-500 mb-3" />
-                <p className="text-3xl font-black text-[var(--text)] mb-1">{profile.followers?.toLocaleString() ?? 0}</p>
-                <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--muted-2)]">Followers</p>
+              <div className="panel p-5 relative overflow-hidden">
+                <div className="flex items-center gap-2 text-[var(--muted)] mb-3">
+                  <Users className="w-4 h-4" />
+                  <span className="text-xs font-semibold uppercase tracking-wider">Followers</span>
+                </div>
+                <p className="text-3xl font-black text-[var(--text)]">{profile.followers?.toLocaleString() ?? 0}</p>
               </div>
-              <div className="panel p-5 relative overflow-hidden group hover:border-green-500/50 transition-colors">
-                <div className="absolute inset-0 bg-gradient-to-b from-green-500/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
-                <Calendar className="w-6 h-6 text-green-500 mb-3" />
-                <p className="text-[20px] leading-[36px] font-black text-[var(--text)] mb-1">
+              <div className="panel p-5 relative overflow-hidden">
+                <div className="flex items-center gap-2 text-[var(--muted)] mb-3">
+                  <Calendar className="w-4 h-4" />
+                  <span className="text-xs font-semibold uppercase tracking-wider">Joined GitHub</span>
+                </div>
+                <p className="text-[20px] leading-[36px] font-black text-[var(--text)]">
                   {profile.githubCreatedAt ? new Date(profile.githubCreatedAt).getFullYear() : "-"}
                 </p>
-                <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--muted-2)]">Joined GitHub</p>
               </div>
             </MotionDiv>
 
@@ -184,10 +188,10 @@ export default async function GitHubSyncPage() {
 
           {/* Right Sidebar */}
           <div className="lg:col-span-4 space-y-8">
-            <MotionDiv initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }} className="panel p-0 overflow-hidden border-blue-500/20 shadow-lg shadow-blue-500/5">
-              <div className="bg-gradient-to-r from-blue-500/10 to-transparent p-5 border-b border-[var(--border)]">
+            <MotionDiv initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }} className="panel p-0 overflow-hidden">
+              <div className="p-5 border-b border-[var(--border)] bg-[var(--surface-2)]">
                 <h3 className="text-[14px] font-bold text-[var(--text)] flex items-center gap-2">
-                  <Github className="w-4 h-4 text-blue-500" /> Connected Account
+                  <Github className="w-4 h-4 text-[var(--muted)]" /> Connected Account
                 </h3>
               </div>
               <div className="p-5 text-center">
@@ -214,19 +218,19 @@ export default async function GitHubSyncPage() {
               </div>
             </MotionDiv>
 
-            <MotionDiv initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.25 }} className="panel p-6 bg-gradient-to-br from-[var(--surface-2)] to-[var(--surface)]">
+            <MotionDiv initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.25 }} className="panel p-6">
               <h3 className="text-[14px] font-bold text-[var(--text)] mb-3">Why sync your profile?</h3>
               <ul className="space-y-3">
                 <li className="flex gap-3 text-[13px] font-medium text-[var(--text-2)]">
-                  <span className="w-5 h-5 rounded-full bg-blue-500/10 text-blue-500 flex items-center justify-center flex-shrink-0 mt-0.5"><CheckCircle className="w-3 h-3" /></span>
+                  <CheckCircle className="w-4 h-4 text-[var(--muted)] shrink-0 mt-0.5" />
                   Higher ranking in employer search results.
                 </li>
                 <li className="flex gap-3 text-[13px] font-medium text-[var(--text-2)]">
-                  <span className="w-5 h-5 rounded-full bg-blue-500/10 text-blue-500 flex items-center justify-center flex-shrink-0 mt-0.5"><CheckCircle className="w-3 h-3" /></span>
+                  <CheckCircle className="w-4 h-4 text-[var(--muted)] shrink-0 mt-0.5" />
                   Instant tech stack verification.
                 </li>
                 <li className="flex gap-3 text-[13px] font-medium text-[var(--text-2)]">
-                  <span className="w-5 h-5 rounded-full bg-blue-500/10 text-blue-500 flex items-center justify-center flex-shrink-0 mt-0.5"><CheckCircle className="w-3 h-3" /></span>
+                  <CheckCircle className="w-4 h-4 text-[var(--muted)] shrink-0 mt-0.5" />
                   Stand out with actual code instead of resumes.
                 </li>
               </ul>

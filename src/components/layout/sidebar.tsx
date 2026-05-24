@@ -79,13 +79,13 @@ export function Sidebar({ session, mobileOpen, setMobileOpen }: { session: any, 
               href={href}
               onClick={() => setMobileOpen?.(false)}
               className={cn(
-                "flex items-center gap-3 px-3 py-2.5 rounded-xl text-[13px] font-semibold transition-all",
+                "flex items-center gap-3 px-3 py-2 rounded-lg text-[13px] transition-colors",
                 active 
-                  ? "bg-blue-600 text-white shadow-md shadow-blue-500/20" 
-                  : "text-[var(--text-2)] hover:bg-[var(--surface-2)] hover:text-[var(--text)]"
+                  ? "bg-[var(--surface-2)] text-[var(--text)] font-bold" 
+                  : "text-[var(--muted)] hover:bg-[var(--surface-2)]/50 hover:text-[var(--text)] font-medium"
               )}
             >
-              <Icon className={cn("w-4 h-4", active ? "text-white" : "text-[var(--muted)]")} />
+              <Icon className={cn("w-4 h-4", active ? "text-[var(--text)]" : "text-[var(--muted)]")} />
               {label}
             </Link>
           );

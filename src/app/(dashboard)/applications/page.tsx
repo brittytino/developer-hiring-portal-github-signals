@@ -102,8 +102,7 @@ export default async function ApplicationsPage({
         ).map(({ key, label, color, icon: Icon }) => {
           const count = grouped[key].length;
           return (
-            <div key={key} className="panel p-5 flex flex-col items-center justify-center text-center relative overflow-hidden group">
-              <div className={`absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity bg-gradient-to-b from-transparent to-${color.split('-')[0]}-500/5`} />
+            <div key={key} className="panel p-5 flex flex-col items-center justify-center text-center">
               <div className={cn("w-10 h-10 rounded-xl flex items-center justify-center mb-3", statusColorMap[color])}>
                 <Icon className="w-5 h-5" />
               </div>

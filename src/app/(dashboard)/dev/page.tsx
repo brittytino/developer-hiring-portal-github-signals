@@ -199,52 +199,39 @@ export default async function DevDashboardPage() {
         className="grid grid-cols-1 xl:grid-cols-[1fr_320px] gap-6"
       >
         {/* Welcome Banner */}
-        <div className="relative rounded-2xl overflow-hidden bg-gradient-to-r from-blue-50 via-indigo-50/50 to-purple-50 dark:from-blue-900/20 dark:via-indigo-900/20 dark:to-purple-900/20 border border-[var(--border)] shadow-sm flex flex-col justify-center p-8 min-h-[220px]">
+        <div className="panel p-8 flex flex-col justify-center min-h-[200px] relative overflow-hidden">
           <div className="relative z-10 max-w-xl">
-            <h1 className="text-3xl font-extrabold text-[var(--text)] tracking-tight mb-2">
+            <h1 className="text-2xl font-bold text-[var(--text)] tracking-tight mb-2">
               Good evening, {user.name?.split(" ")[0] ?? "Developer"}! 👋
             </h1>
-            <p className="text-[var(--text-2)] font-medium mb-6">
-              Keep building, keep growing. You're doing great.
+            <p className="text-[var(--muted)] font-medium mb-6">
+              Here's what's happening with your job applications and profile today.
             </p>
             <div className="flex items-center gap-3">
-              <Link href="/jobs" className="inline-flex items-center justify-center px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow-lg shadow-blue-500/20 transition-all active:scale-95">
-                Browse Jobs <ArrowRight className="ml-2 w-4 h-4" />
+              <Link href="/jobs" className="btn btn-primary h-9 px-4 text-sm font-semibold">
+                Browse Jobs
               </Link>
-              <Link href="/applications" className="inline-flex items-center justify-center px-6 py-2.5 rounded-xl bg-white dark:bg-slate-800 text-slate-700 dark:text-white border border-slate-200 dark:border-slate-700 font-bold text-sm hover:bg-slate-50 dark:hover:bg-slate-700 transition-all active:scale-95 shadow-sm">
+              <Link href="/applications" className="btn btn-ghost h-9 px-4 text-sm font-semibold">
                 View Applications
               </Link>
             </div>
           </div>
-          
-          {/* Decorative Elements */}
-          <div className="absolute right-12 bottom-0 w-64 h-56 pointer-events-none hidden md:block">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/HeroCharacter.png" alt="Developer" className="w-full h-full object-contain object-bottom" />
-          </div>
-          <div className="absolute top-8 right-[30%] bg-blue-600 text-white p-2 rounded-lg text-xs font-black transform -rotate-12 shadow-xl shadow-blue-500/20 hidden lg:block">
-            &lt;/&gt;
-          </div>
-          <div className="absolute bottom-10 right-8 bg-white dark:bg-slate-800 p-2 rounded-lg text-xs shadow-xl hidden md:block">
-            {/* A small leaf or plant icon substitute */}
-            🪴
-          </div>
         </div>
 
         {/* Reputation Score Card */}
-        <div className="rounded-2xl bg-[#0f172a] border border-slate-800 p-6 flex flex-col justify-between text-white shadow-xl min-h-[220px]">
+        <div className="panel p-6 flex flex-col justify-between min-h-[200px]">
           <div className="flex justify-between items-start">
             <div>
-              <div className="flex items-center gap-1.5 text-slate-400 font-medium text-xs mb-2">
+              <div className="flex items-center gap-1.5 text-[var(--muted)] font-semibold text-xs mb-2">
                 Reputation Score <Info className="w-3.5 h-3.5" />
               </div>
               <div className="flex items-baseline gap-3">
-                <span className="text-4xl font-black">{Math.round(profile?.reputationScore ?? 0).toFixed(1)}</span>
-                <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-bold bg-green-500/20 text-green-400">
+                <span className="text-3xl font-black text-[var(--text)]">{Math.round(profile?.reputationScore ?? 0).toFixed(1)}</span>
+                <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-green-500/10 text-green-500 border border-green-500/20">
                   ↑ 12%
                 </span>
               </div>
-              <p className="text-slate-300 text-xs font-medium mt-3">Great progress!</p>
+              <p className="text-[var(--muted-2)] text-xs font-medium mt-3">Profile completion: 75%</p>
             </div>
             <CircularProgress score={profile?.reputationScore ?? 0} percentage={75} />
           </div>
@@ -259,17 +246,16 @@ export default async function DevDashboardPage() {
         className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"
       >
         {statCards.map((stat, idx) => (
-          <MotionCard key={stat.label} className="p-5 flex items-center justify-between">
-            <div className={`w-12 h-12 rounded-2xl flex items-center justify-center ${stat.bg}`}>
-              <stat.icon className="w-6 h-6" style={{ color: stat.color }} />
+          <MotionCard key={stat.label} className="panel p-5 flex items-center justify-between">
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center gap-2 mb-2 text-[var(--muted)]">
+                <stat.icon className="w-4 h-4" />
+                <span className="text-xs font-semibold">{stat.label}</span>
+              </div>
+              <div className="text-2xl font-bold text-[var(--text)]">{formatNumber(stat.value)}</div>
             </div>
-            <div className="flex-1 px-4 text-center">
-              <div className="text-2xl font-extrabold text-[var(--text)]">{formatNumber(stat.value)}</div>
-              <div className="text-[11px] font-bold text-[var(--text)] mt-1">{stat.label}</div>
-              <div className="text-[10px] font-semibold text-[var(--muted-2)]">{stat.sub}</div>
-            </div>
-            <div className="w-16">
-              <Sparkline data={stat.data} color={stat.color} />
+            <div className="w-16 h-8 opacity-50 grayscale mix-blend-luminosity">
+              <Sparkline data={stat.data} color="currentColor" />
             </div>
           </MotionCard>
         ))}
@@ -280,7 +266,7 @@ export default async function DevDashboardPage() {
         
         {/* LEFT COLUMN: Profile & Streak */}
         <MotionDiv initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }} className="lg:col-span-3 space-y-6">
-          <MotionCard className="p-6">
+          <MotionCard className="panel p-6">
             <div className="flex items-start gap-4 mb-5">
               <div className="w-16 h-16 rounded-2xl flex items-center justify-center text-white font-bold text-2xl flex-shrink-0 shadow-lg shadow-orange-500/20" style={{ background: 'linear-gradient(135deg, #f97316 0%, #fb923c 100%)' }}>
                 {user.image ? (
@@ -332,7 +318,7 @@ export default async function DevDashboardPage() {
             </div>
           </MotionCard>
 
-          <MotionCard className="p-6">
+          <MotionCard className="panel p-6">
             <div className="flex items-center gap-2 mb-4">
               <div className="w-8 h-8 rounded-full bg-green-500/10 flex items-center justify-center">
                 <span className="text-green-500 text-sm">🔥</span>
@@ -365,7 +351,7 @@ export default async function DevDashboardPage() {
         {/* MIDDLE COLUMN: Recent Applications & Pinned Repos */}
         <MotionDiv initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }} className="lg:col-span-5 space-y-6">
           
-          <MotionCard className="p-6">
+          <MotionCard className="panel p-6">
             <div className="flex items-center justify-between mb-5">
               <h2 className="text-[15px] font-bold text-[var(--text)]">Recent Applications</h2>
               <Link href="/applications" className="text-[12px] font-bold text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1">
@@ -396,7 +382,7 @@ export default async function DevDashboardPage() {
             </div>
           </MotionCard>
 
-          <MotionCard className="p-6">
+          <MotionCard className="panel p-6">
             <div className="flex items-center justify-between mb-5">
               <h2 className="text-[15px] font-bold text-[var(--text)]">Pinned Repositories</h2>
               <Link href="/profile" className="text-[12px] font-bold text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1">
@@ -438,7 +424,7 @@ export default async function DevDashboardPage() {
 
         {/* RIGHT COLUMN: Activity Overview */}
         <MotionDiv initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.4 }} className="lg:col-span-4">
-          <MotionCard className="p-6 h-full flex flex-col">
+          <MotionCard className="panel p-6 h-full flex flex-col">
             <div className="flex items-center justify-between mb-2">
               <h2 className="text-[15px] font-bold text-[var(--text)]">Activity Overview</h2>
               <button className="flex items-center gap-1 text-[11px] font-bold text-[var(--muted-2)] px-2 py-1 rounded-md border border-[var(--border)] hover:bg-[var(--surface-2)]">
