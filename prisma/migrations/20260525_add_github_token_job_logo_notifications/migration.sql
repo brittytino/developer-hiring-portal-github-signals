@@ -1,13 +1,13 @@
 -- Add githubToken to CandidateProfile
 ALTER TABLE "CandidateProfile"
-ADD COLUMN "githubToken" TEXT;
+ADD COLUMN IF NOT EXISTS "githubToken" TEXT;
 
 -- Add logoUrl to Job
 ALTER TABLE "Job"
-ADD COLUMN "logoUrl" TEXT;
+ADD COLUMN IF NOT EXISTS "logoUrl" TEXT;
 
 -- Create Notification table
-CREATE TABLE "Notification" (
+CREATE TABLE IF NOT EXISTS "Notification" (
   "id" TEXT NOT NULL,
   "userId" TEXT NOT NULL,
   "type" VARCHAR(50) NOT NULL,
@@ -21,9 +21,20 @@ CREATE TABLE "Notification" (
   CONSTRAINT "Notification_pkey" PRIMARY KEY ("id")
 );
 
-CREATE INDEX "Notification_userId_idx" ON "Notification"("userId");
-CREATE INDEX "Notification_createdAt_idx" ON "Notification"("createdAt");
+CREATE INDEX IF NOT EXISTS "Notification_userId_idx" ON "Notification"("userId");
+CREATE INDEX IF NOT EXISTS "Notification_createdAt_idx" ON "Notification"("createdAt");
 
-ALTER TABLE "Notification"
-  ADD CONSTRAINT "Notification_userId_fkey"
-  FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1
+    FROM information_schema.table_constraints
+    WHERE table_schema = 'public'
+      AND table_name = 'Notification'
+      AND constraint_name = 'Notification_userId_fkey'
+  ) THEN
+    ALTER TABLE "Notification"
+      ADD CONSTRAINT "Notification_userId_fkey"
+      FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+  END IF;
+END $$;
