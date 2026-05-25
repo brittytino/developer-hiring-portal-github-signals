@@ -22,6 +22,7 @@ import {
   Bell,
   ChevronDown,
 } from "lucide-react";
+import { NotificationModal } from "@/components/navbar/NotificationModal";
 
 const devLinks = [
   { href: "/dev", label: "Dashboard", icon: LayoutDashboard },
@@ -152,10 +153,7 @@ export function Navbar({ session, onMenuClick, isDashboard }: { session: any, on
             )}
 
             {/* Notifications */}
-            <button className="relative p-2 rounded-xl transition-colors hover:bg-[var(--surface-2)] text-[var(--muted-2)] hover:text-[var(--text)]">
-              <Bell className="w-4.5 h-4.5" />
-              <span className="absolute top-1 right-1 w-4 h-4 rounded-full bg-red-500 text-white text-[9px] font-black flex items-center justify-center border border-[var(--surface)]">3</span>
-            </button>
+            <NotificationModal />
 
             {/* User Profile Info Dropdown */}
             {session?.user && (

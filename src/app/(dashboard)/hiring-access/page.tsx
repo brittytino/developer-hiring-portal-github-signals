@@ -52,8 +52,9 @@ export default function HiringAccessPage() {
     }
   }
 
+  // Fixed full-screen premium layout inside dashboard (preserves sidebar)
   return (
-    <div className="w-full max-w-[1200px] mx-auto p-6 md:p-8 space-y-8">
+    <div className="h-screen w-full max-w-[1200px] mx-auto p-6 md:p-8 overflow-hidden flex items-center justify-center">
       {/* Header Section */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-8">
         <MotionDiv initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
@@ -75,10 +76,10 @@ export default function HiringAccessPage() {
         </MotionDiv>
       </div>
 
-      {/* Main Content Grid */}
-      <div className="grid lg:grid-cols-[1fr_320px] gap-8 items-start">
+      {/* Main Content Grid (fixed height to avoid page scroll) */}
+      <div className="grid lg:grid-cols-[1fr_320px] gap-8 items-start h-[720px] w-full">
         {/* Verification Form */}
-        <MotionDiv initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }} className="panel p-0 overflow-hidden bg-white dark:bg-zinc-900/50 border border-[var(--border)] shadow-sm rounded-[1.5rem]">
+        <MotionDiv initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }} className="panel p-0 overflow-hidden bg-white dark:bg-zinc-900/50 border border-[var(--border)] shadow-sm rounded-[1.5rem] h-full">
            <div className="p-6 border-b border-[var(--border)] flex items-center gap-4">
              <div className="w-12 h-12 rounded-2xl bg-blue-50 dark:bg-blue-500/10 flex items-center justify-center shrink-0">
                 <FileText className="w-6 h-6 text-blue-600 dark:text-blue-500" />

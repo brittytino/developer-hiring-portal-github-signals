@@ -1,4 +1,5 @@
 import { auth } from "@/lib/auth";
+import { prisma } from "@/lib/db";
 import { redirect } from "next/navigation";
 import { MotionDiv } from "@/components/dashboard/motion-wrapper";
 import { CompanyLogo } from "@/components/dashboard/CompanyLogo";
@@ -15,48 +16,16 @@ export default async function SavedJobsPage() {
     redirect("/hr/dashboard");
   }
 
-  // Mock data to match the premium UI requested, as Prisma doesn't have a SavedJob model yet.
-  const savedJobs = [
-    {
-      id: "1",
-      title: "Senior Frontend Engineer",
-      company: "Vercel",
-      logo: "https://logo.clearbit.com/vercel.com",
-      location: "San Francisco, CA (Remote)",
-      salary: "$160k - $210k",
-      type: "Full-time",
-      savedAt: "2 days ago",
-      tags: ["React", "Next.js", "TypeScript"],
-      isHot: true,
-    },
-    {
-      id: "2",
-      title: "Full Stack Developer",
-      company: "Linear",
-      logo: "https://logo.clearbit.com/linear.app",
-      location: "Remote (US & EU)",
-      salary: "$140k - $180k",
-      type: "Full-time",
-      savedAt: "5 days ago",
-      tags: ["TypeScript", "Node.js", "GraphQL"],
-      isHot: false,
-    },
-    {
-      id: "3",
-      title: "React Native Engineer",
-      company: "Raycast",
-      logo: "https://logo.clearbit.com/raycast.com",
-      location: "London, UK (Hybrid)",
-      salary: "£90k - £130k",
-      type: "Full-time",
-      savedAt: "1 week ago",
-      tags: ["React Native", "Swift", "C++"],
-      isHot: false,
-    }
-  ];
+  // Fetch saved jobs from DB (uses new SavedJob model)
+  const savedJobs = await prisma.savedJob.findMany({
+    where: { userId: session.user.id },
+    include: { job: true },
+    orderBy: { createdAt: "desc" },
+  });
 
   return (
-    <div className="space-y-8 pb-12 w-full">
+    <div className="h-screen overflow-hidden w-full">
+      <div className="h-full overflow-auto space-y-8 pb-12 w-full">
       {/* Header */}
       <MotionDiv initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-8">
         <div>
@@ -76,75 +45,57 @@ export default async function SavedJobsPage() {
 
       {/* Grid of Saved Jobs */}
       <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {savedJobs.map((job, index) => (
-          <MotionDiv 
-            key={job.id} 
-            initial={{ opacity: 0, y: 10 }} 
-            animate={{ opacity: 1, y: 0 }} 
-            transition={{ delay: index * 0.1 }}
-            className="panel p-6 flex flex-col group hover:border-blue-500/50 transition-all relative overflow-hidden"
-          >
-            {job.isHot && (
-              <div className="absolute top-0 right-0 bg-orange-500 text-white text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded-bl-xl z-10 shadow-sm">
-                Hot Role
-              </div>
-            )}
-            
-            <div className="flex items-start gap-4 mb-4">
-              <CompanyLogo 
-                src={job.logo} 
-                alt={`${job.company} logo`} 
-                className="w-12 h-12 rounded-xl bg-white border border-[var(--border)] shadow-sm object-cover"
-                fallbackName={job.company}
-              />
-              <div>
-                <h3 className="text-[16px] font-bold text-[var(--text)] leading-tight group-hover:text-blue-500 transition-colors">
-                  {job.title}
-                </h3>
-                <p className="text-[14px] font-medium text-[var(--muted-2)] mt-0.5">
-                  {job.company}
-                </p>
-              </div>
-            </div>
+        {savedJobs.map((savedJob, index) => {
+          const job = savedJob.job;
 
-            <div className="space-y-2 mb-6">
-              <div className="flex items-center gap-2 text-[13px] font-medium text-[var(--muted)]">
-                <MapPin className="w-4 h-4 text-[var(--muted-2)]" /> {job.location}
+          return (
+            <MotionDiv
+              key={job.id}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: index * 0.1 }}
+              className="panel p-6 flex flex-col group hover:border-blue-500/50 transition-all relative overflow-hidden"
+            >
+              <div className="flex items-start gap-4 mb-4">
+                <CompanyLogo
+                  src={job.logoUrl ?? ""}
+                  alt={`${job.company} logo`}
+                  className="w-12 h-12 rounded-xl bg-white border border-[var(--border)] shadow-sm object-cover"
+                  fallbackName={job.company}
+                />
+                <div>
+                  <h3 className="text-[16px] font-bold text-[var(--text)] group-hover:text-blue-500 transition-colors line-clamp-1">{job.title}</h3>
+                  <p className="text-[13px] font-medium text-[var(--muted-2)]">{job.company}</p>
+                </div>
               </div>
-              <div className="flex items-center gap-2 text-[13px] font-medium text-[var(--muted)]">
-                <DollarSign className="w-4 h-4 text-[var(--muted-2)]" /> {job.salary}
-              </div>
-              <div className="flex items-center gap-2 text-[13px] font-medium text-[var(--muted)]">
-                <Briefcase className="w-4 h-4 text-[var(--muted-2)]" /> {job.type}
-              </div>
-              <div className="flex items-center gap-2 text-[13px] font-medium text-[var(--muted)]">
-                <Clock className="w-4 h-4 text-[var(--muted-2)]" /> Saved {job.savedAt}
-              </div>
-            </div>
 
-            <div className="flex flex-wrap gap-2 mb-6">
-              {job.tags.map(tag => (
-                <span key={tag} className="px-2.5 py-1 bg-[var(--surface-2)] border border-[var(--border)] rounded-md text-[11px] font-bold text-[var(--text-2)]">
-                  {tag}
-                </span>
-              ))}
-            </div>
+              <div className="flex items-center gap-2 text-[12px] font-medium text-[var(--muted)] mb-4 flex-wrap">
+                <span className="flex items-center gap-1.5"><MapPin className="w-3.5 h-3.5" /> {job.location || 'Remote'}</span>
+                <span className="flex items-center gap-1.5"><DollarSign className="w-3.5 h-3.5" /> {job.salary || 'Competitive'}</span>
+                <span className="flex items-center gap-1.5"><Clock className="w-3.5 h-3.5" /> Saved {new Date(savedJob.createdAt).toLocaleDateString()}</span>
+              </div>
 
-            <div className="mt-auto grid grid-cols-2 gap-3 pt-4 border-t border-[var(--border)]">
-              <button className="btn btn-ghost h-9 text-[12px] font-bold rounded-lg flex items-center justify-center gap-2 border border-[var(--border)] hover:bg-[var(--surface-2)]">
-                View Details <ExternalLink className="w-3.5 h-3.5" />
+              <p className="text-[13px] text-[var(--text-2)] line-clamp-3 mb-6 leading-relaxed">
+                {job.description}
+              </p>
+
+              <div className="mt-auto flex items-center justify-between pt-4 border-t border-[var(--border)]">
+                <div className="flex items-center gap-2">
+                  <Building2 className="w-4 h-4 text-[var(--muted)]" />
+                  <span className="text-[12px] font-semibold text-[var(--muted-2)]">{job.company}</span>
+                </div>
+                <a href={`/jobs/${job.slug}`} className="btn btn-primary h-9 px-4 rounded-lg text-[12px] font-bold">
+                  View Job
+                  <ExternalLink className="w-3 h-3" />
+                </a>
+              </div>
+
+              <button className="absolute top-4 right-4 p-2 text-[var(--muted-2)] hover:text-red-500 hover:bg-red-500/10 rounded-lg transition-colors opacity-0 group-hover:opacity-100 disabled:opacity-0" title="Unsave Job" aria-label="Unsave">
+                <Trash2 className="w-4 h-4" />
               </button>
-              <button className="btn btn-primary h-9 text-[12px] font-bold rounded-lg">
-                Apply Now
-              </button>
-            </div>
-            
-            <button className="absolute top-4 right-4 p-2 text-[var(--muted-2)] hover:text-red-500 hover:bg-red-500/10 rounded-lg transition-colors opacity-0 group-hover:opacity-100 disabled:opacity-0" title="Unsave Job" aria-label="Unsave">
-               {/* Just visual mock as requested */}
-               <Trash2 className="w-4 h-4" />
-            </button>
-          </MotionDiv>
-        ))}
+            </MotionDiv>
+          );
+        })}
       </div>
       
       {savedJobs.length === 0 && (
@@ -159,6 +110,7 @@ export default async function SavedJobsPage() {
           </a>
         </MotionDiv>
       )}
+      </div>
     </div>
   );
 }

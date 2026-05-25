@@ -22,7 +22,8 @@ export default function SettingsPage() {
   if (!session?.user) return null;
 
   return (
-    <div className="w-full pb-12">
+    <div className="h-screen overflow-hidden w-full">
+      <div className="h-full overflow-auto w-full pb-12">
       <MotionDiv initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="mb-8">
         <h1 className="text-3xl font-extrabold tracking-tight text-[var(--text)] mb-2">
           Settings
@@ -214,6 +215,7 @@ export default function SettingsPage() {
           )}
           
         </MotionDiv>
+      </div>
       </div>
     </div>
   );

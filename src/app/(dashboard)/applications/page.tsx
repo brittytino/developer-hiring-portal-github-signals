@@ -73,7 +73,8 @@ export default async function ApplicationsPage({
   });
 
   return (
-    <div className="space-y-8 pb-12">
+    <div className="h-screen overflow-hidden">
+      <div className="h-full overflow-auto space-y-8 pb-12">
       {/* Header */}
       <MotionDiv initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
@@ -114,7 +115,7 @@ export default async function ApplicationsPage({
           );
         })}
       </MotionDiv>
-
+      
       {/* Main List Area */}
       <MotionDiv initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }} className="panel p-0 overflow-hidden">
         
@@ -200,6 +201,7 @@ export default async function ApplicationsPage({
           </div>
         )}
       </MotionDiv>
+      </div>
     </div>
   );
 }

@@ -207,93 +207,34 @@ export default async function DevDashboardPage() {
 
   const appliedJobIds = new Set(user.applications.map((a) => a.jobId));
   
-  // Fake graph data for sparklines to match design
-  const statsData = {
-    stars: [2, 4, 3, 7, 5, 8],
-    repos: [1, 2, 3, 4, 5, 6],
-    followers: [1, 1, 2, 4, 7, 9],
-    apps: [3, 2, 4, 3, 5, 4]
-  };
+  // Generate simple sparkline arrays from real DB values (no mock data)
+  const makeSpark = (val: number) => Array.from({ length: 6 }, (_, i) => Math.round(((i + 1) / 6) * (val || 0)) );
 
   const statCards = [
-    { label: "Stars Earned", sub: "Keep contributing!", value: profile?.stars ?? 0, icon: Star, color: "#3b82f6", data: statsData.stars },
-    { label: "Repositories", sub: "Active this month", value: profile?.repoCount ?? 0, icon: GitBranch, color: "#22c55e", data: statsData.repos },
-    { label: "Followers", sub: "Grow your network", value: profile?.followers ?? 0, icon: Users, color: "#a855f7", data: statsData.followers },
-    { label: "Applications", sub: "Applied so far", value: user.applications.length, icon: Briefcase, color: "#f97316", data: statsData.apps },
+    { label: "Stars Earned", sub: "Keep contributing!", value: profile?.stars ?? 0, icon: Star, color: "#3b82f6", data: makeSpark(profile?.stars ?? 0) },
+    { label: "Repositories", sub: "Active this month", value: profile?.repoCount ?? 0, icon: GitBranch, color: "#22c55e", data: makeSpark(profile?.repoCount ?? 0) },
+    { label: "Followers", sub: "Grow your network", value: profile?.followers ?? 0, icon: Users, color: "#a855f7", data: makeSpark(profile?.followers ?? 0) },
+    { label: "Applications", sub: "Applied so far", value: user.applications.length, icon: Briefcase, color: "#f97316", data: makeSpark(user.applications.length) },
   ];
 
-  const mockRecommendedJobs = [
-    {
-      id: "mock-1",
-      slug: "full-stack-developer-devdock",
-      title: "Full Stack Developer",
-      company: "DevDock",
-      logo: "https://logo.clearbit.com/github.com",
-      location: "San Francisco, CA",
-      isRemote: true,
-      workType: "Full-time",
-      isFeatured: true,
-      difficulty: "intermediate",
-      skills: ["React", "TypeScript", "Node.js"]
-    },
-    {
-      id: "mock-2",
-      slug: "frontend-developer-react-kovai-labs",
-      title: "Frontend Developer (React)",
-      company: "Kovai Labs",
-      logo: "https://logo.clearbit.com/reactjs.org",
-      location: "Coimbatore, India",
-      isRemote: true,
-      workType: "Full-time",
-      difficulty: "intermediate",
-      skills: ["React", "JavaScript", "CSS"]
-    },
-    {
-      id: "mock-3",
-      slug: "backend-engineer-node-buildcraft",
-      title: "Backend Engineer (Node.js)",
-      company: "Buildcraft",
-      logo: "https://logo.clearbit.com/nodejs.org",
-      location: "Remote",
-      isRemote: true,
-      workType: "Full-time",
-      isNew: true,
-      difficulty: "senior",
-      skills: ["Node.js", "Express", "PostgreSQL"]
-    },
-    {
-      id: "mock-4",
-      slug: "typescript-developer-codewave",
-      title: "TypeScript Developer",
-      company: "CodeWave",
-      logo: "https://logo.clearbit.com/typescriptlang.org",
-      location: "London, UK",
-      isRemote: true,
-      workType: "Full-time",
-      isHot: true,
-      difficulty: "junior",
-      skills: ["TypeScript", "Next.js", "React"]
-    }
-  ];
+  // Use only real DB data for job recommendations. If there are none, render an empty list (no mock data).
+  const jobsToRender = recentJobs.map(j => ({
+    id: j.id,
+    slug: j.slug,
+    title: j.title,
+    company: j.company,
+    logo: undefined,
+    location: j.location,
+    isRemote: j.isRemote,
+    workType: j.workType,
+    isFeatured: j.difficulty === "staff" || j.difficulty === "senior",
+    difficulty: j.difficulty,
+    skills: j.skills
+  }));
 
-  const jobsToRender = recentJobs.length > 0 
-    ? recentJobs.map(j => ({
-        id: j.id,
-        slug: j.slug,
-        title: j.title,
-        company: j.company,
-        logo: undefined,
-        location: j.location,
-        isRemote: j.isRemote,
-        workType: j.workType,
-        isFeatured: j.difficulty === "staff" || j.difficulty === "senior",
-        difficulty: j.difficulty,
-        skills: j.skills
-      }))
-    : mockRecommendedJobs;
-
+  // Make the dashboard occupy the available viewport height without page scroll
   return (
-    <div className="space-y-6 pb-12 w-full max-w-7xl mx-auto">
+    <div className="h-screen overflow-hidden w-full max-w-7xl mx-auto py-6">
       
       {/* Top Banner Row */}
       <MotionDiv 

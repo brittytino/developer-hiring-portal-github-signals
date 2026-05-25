@@ -14,6 +14,7 @@ const jobSchema = z.object({
   company: z.string().min(1).max(100),
   description: z.string().min(20).max(10000),
   location: z.string().max(100).optional(),
+  logoUrl: z.string().url().optional(),
   salaryMin: z.coerce.number().min(0).optional(),
   salaryMax: z.coerce.number().min(0).optional(),
   difficulty: z.enum(["entry", "mid", "senior", "staff"]),

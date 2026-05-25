@@ -94,6 +94,8 @@ export function JobForm({ mode, job, viewerRole }: { mode: JobFormMode; job?: Jo
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  const [logoPreview, setLogoPreview] = useState<string | null>(job?.company ? null : null);
+  const [isUploadingLogo, setIsUploadingLogo] = useState(false);
 
   const [workType, setWorkType] = useState<WorkType>(job?.workType ?? "full_time");
   const [skills, setSkills] = useState<string[]>(job?.skills ?? []);
@@ -130,8 +132,43 @@ export function JobForm({ mode, job, viewerRole }: { mode: JobFormMode; job?: Jo
   }
 
   async function handleSubmit(formData: FormData) {
+    // Upload logo if present
+    let logoUrl = null;
+    const logoFile = formData.get("logo") as File | null;
+    
+    if (logoFile && logoFile.size > 0) {
+      setIsUploadingLogo(true);
+      try {
+        const uploadFormData = new FormData();
+        uploadFormData.append("logo", logoFile);
+        
+        const uploadResponse = await fetch("/api/upload-logo", {
+          method: "POST",
+          body: uploadFormData,
+        });
+        
+        if (uploadResponse.ok) {
+          const uploadData = await uploadResponse.json();
+          logoUrl = uploadData.logoUrl;
+        } else {
+          setError("Failed to upload logo. Please try again.");
+          setIsUploadingLogo(false);
+          return;
+        }
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Failed to upload logo");
+        setIsUploadingLogo(false);
+        return;
+      }
+      setIsUploadingLogo(false);
+    }
+    
     formData.set("skills", JSON.stringify(skills));
     formData.set("requirements", JSON.stringify(requirements.filter((r) => r.trim())));
+    if (logoUrl) {
+      formData.set("logoUrl", logoUrl);
+    }
+    
     setError(null);
     startTransition(async () => {
       const result = mode === "edit" ? await updateJob(formData) : await createJob(formData);
@@ -174,6 +211,30 @@ export function JobForm({ mode, job, viewerRole }: { mode: JobFormMode; job?: Jo
         router.refresh();
       }
     });
+  }
+
+  function handleLogoChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    // Validate file type
+    if (!file.type.startsWith("image/")) {
+      setError("Please upload an image file");
+      return;
+    }
+
+    // Validate file size (max 2MB)
+    if (file.size > 2 * 1024 * 1024) {
+      setError("Logo must be smaller than 2MB");
+      return;
+    }
+
+    // Show preview
+    const reader = new FileReader();
+    reader.onload = (evt) => {
+      setLogoPreview(evt.target?.result as string);
+    };
+    reader.readAsDataURL(file);
   }
 
   async function handleToggleActive(nextActive: boolean) {
@@ -380,6 +441,37 @@ export function JobForm({ mode, job, viewerRole }: { mode: JobFormMode; job?: Jo
                 className="field"
               />
             </Field>
+
+            {!isOpenSource(workType) && (
+              <Field label="Company Logo" hint="Upload a PNG, JPG, or WebP image (max 2MB)">
+                <div className="space-y-3">
+                  <input
+                    type="file"
+                    name="logo"
+                    accept="image/*"
+                    onChange={handleLogoChange}
+                    disabled={isUploadingLogo}
+                    className="field file:mr-2 file:px-3 file:py-2 file:border file:border-[var(--border)] file:rounded-md file:text-sm file:font-medium file:bg-[var(--surface-2)] file:text-[var(--text)] hover:file:bg-[var(--surface-3)] cursor-pointer"
+                  />
+                  {logoPreview && (
+                    <div className="relative">
+                      <img
+                        src={logoPreview}
+                        alt="Logo preview"
+                        className="h-20 w-20 object-cover rounded-lg border border-[var(--border)]"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setLogoPreview(null)}
+                        className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-1 hover:bg-red-600"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </Field>
+            )}
 
             {!isOpenSource(workType) && (
               <Field label="Location">
@@ -653,10 +745,12 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 function Field({
   label,
   required,
+  hint,
   children,
 }: {
   label: string;
   required?: boolean;
+  hint?: string;
   children: React.ReactNode;
 }) {
   return (
@@ -665,6 +759,7 @@ function Field({
         {label}
         {required && <span style={{ color: "#f87171", marginLeft: "0.2rem" }}>*</span>}
       </span>
+      {hint && <p className="text-[12px] text-[var(--muted)]">{hint}</p>}
       {children}
     </label>
   );
