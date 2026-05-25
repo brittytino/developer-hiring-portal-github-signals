@@ -93,22 +93,22 @@ export function FullProfileEditModal({ user, profile, onClose }: FullProfileEdit
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.95, y: 20 }}
           onClick={(e) => e.stopPropagation()}
-          className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl max-w-2xl w-full flex flex-col max-h-[90vh] overflow-hidden border border-gray-100 dark:border-slate-800"
+          className="bg-[var(--surface)] rounded-2xl shadow-2xl max-w-2xl w-full flex flex-col max-h-[90vh] overflow-hidden border border-[var(--border)]"
         >
           {/* Header */}
-          <div className="flex items-center justify-between p-6 border-b border-gray-100 dark:border-slate-800 shrink-0">
-            <h2 className="text-xl font-bold text-slate-900 dark:text-white">Edit Profile</h2>
+          <div className="flex items-center justify-between p-6 border-b border-[var(--border)] shrink-0">
+            <h2 className="text-xl font-bold text-[var(--text)]">Edit Profile</h2>
             <button
               onClick={onClose}
               className="p-2 hover:bg-gray-100 dark:hover:bg-slate-800 rounded-lg transition-colors"
             >
-              <X className="w-5 h-5 text-slate-500 dark:text-slate-400" />
+              <X className="w-5 h-5 text-[var(--muted-2)]" />
             </button>
           </div>
 
           <div className="flex flex-1 min-h-0">
             {/* Sidebar Tabs */}
-            <div className="w-48 bg-gray-50 dark:bg-slate-800/50 border-r border-gray-100 dark:border-slate-800 p-4 space-y-2 shrink-0 overflow-y-auto">
+            <div className="w-48 bg-gray-50 dark:bg-slate-800/50 border-r border-[var(--border)] p-4 space-y-2 shrink-0 overflow-y-auto">
               {tabs.map((tab) => {
                 const Icon = tab.icon;
                 const isActive = activeTab === tab.id;
@@ -119,7 +119,7 @@ export function FullProfileEditModal({ user, profile, onClose }: FullProfileEdit
                     className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-all ${
                       isActive 
                         ? "bg-indigo-600 text-white shadow-sm" 
-                        : "text-slate-600 dark:text-slate-400 hover:bg-gray-200 dark:hover:bg-slate-700"
+                        : "text-[var(--text-2)] dark:text-[var(--muted)] hover:bg-gray-200 dark:hover:bg-slate-700"
                     }`}
                   >
                     <Icon className="w-4 h-4" /> {tab.label}
@@ -134,16 +134,16 @@ export function FullProfileEditModal({ user, profile, onClose }: FullProfileEdit
               {activeTab === "basic" && (
                 <div className="space-y-5 animate-in fade-in slide-in-from-right-4 duration-300">
                   <div>
-                    <label className="block text-sm font-bold text-slate-900 dark:text-slate-200 mb-2">Full Name</label>
-                    <input type="text" name="name" value={formData.name} onChange={handleChange} className="w-full px-4 py-2.5 rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition-all" placeholder="John Doe" />
+                    <label className="block text-sm font-bold text-[var(--text)] dark:text-slate-200 mb-2">Full Name</label>
+                    <input type="text" name="name" value={formData.name} onChange={handleChange} className="w-full px-4 py-2.5 rounded-xl border border-[var(--border)] bg-[var(--surface-2)] text-[var(--text)] focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition-all" placeholder="John Doe" />
                   </div>
                   <div>
-                    <label className="block text-sm font-bold text-slate-900 dark:text-slate-200 mb-2">Location</label>
-                    <input type="text" name="location" value={formData.location} onChange={handleChange} className="w-full px-4 py-2.5 rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition-all" placeholder="San Francisco, CA" />
+                    <label className="block text-sm font-bold text-[var(--text)] dark:text-slate-200 mb-2">Location</label>
+                    <input type="text" name="location" value={formData.location} onChange={handleChange} className="w-full px-4 py-2.5 rounded-xl border border-[var(--border)] bg-[var(--surface-2)] text-[var(--text)] focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition-all" placeholder="San Francisco, CA" />
                   </div>
                   <div>
-                    <label className="block text-sm font-bold text-slate-900 dark:text-slate-200 mb-2">Bio / About</label>
-                    <textarea name="bio" value={formData.bio} onChange={handleChange} rows={4} className="w-full px-4 py-2.5 rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition-all resize-none" placeholder="A brief summary about you..."></textarea>
+                    <label className="block text-sm font-bold text-[var(--text)] dark:text-slate-200 mb-2">Bio / About</label>
+                    <textarea name="bio" value={formData.bio} onChange={handleChange} rows={4} className="w-full px-4 py-2.5 rounded-xl border border-[var(--border)] bg-[var(--surface-2)] text-[var(--text)] focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition-all resize-none" placeholder="A brief summary about you..."></textarea>
                   </div>
                 </div>
               )}
@@ -151,12 +151,12 @@ export function FullProfileEditModal({ user, profile, onClose }: FullProfileEdit
               {activeTab === "professional" && (
                 <div className="space-y-5 animate-in fade-in slide-in-from-right-4 duration-300">
                   <div>
-                    <label className="block text-sm font-bold text-slate-900 dark:text-slate-200 mb-2">Primary Role</label>
-                    <input type="text" name="primaryRole" value={formData.primaryRole} onChange={handleChange} className="w-full px-4 py-2.5 rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition-all" placeholder="Frontend Engineer" />
+                    <label className="block text-sm font-bold text-[var(--text)] dark:text-slate-200 mb-2">Primary Role</label>
+                    <input type="text" name="primaryRole" value={formData.primaryRole} onChange={handleChange} className="w-full px-4 py-2.5 rounded-xl border border-[var(--border)] bg-[var(--surface-2)] text-[var(--text)] focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition-all" placeholder="Frontend Engineer" />
                   </div>
                   <div>
-                    <label className="block text-sm font-bold text-slate-900 dark:text-slate-200 mb-2">Experience Level</label>
-                    <select name="experienceLevel" value={formData.experienceLevel} onChange={handleChange} className="w-full px-4 py-2.5 rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition-all">
+                    <label className="block text-sm font-bold text-[var(--text)] dark:text-slate-200 mb-2">Experience Level</label>
+                    <select name="experienceLevel" value={formData.experienceLevel} onChange={handleChange} className="w-full px-4 py-2.5 rounded-xl border border-[var(--border)] bg-[var(--surface-2)] text-[var(--text)] focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition-all">
                       <option value="">Select level...</option>
                       <option value="JUNIOR">Junior (0-2 years)</option>
                       <option value="MID">Mid-Level (3-5 years)</option>
@@ -166,8 +166,8 @@ export function FullProfileEditModal({ user, profile, onClose }: FullProfileEdit
                     </select>
                   </div>
                   <div>
-                    <label className="block text-sm font-bold text-slate-900 dark:text-slate-200 mb-2">Years of Experience (Numeric)</label>
-                    <input type="number" name="yearsExperience" value={formData.yearsExperience} onChange={handleChange} min="0" max="50" className="w-full px-4 py-2.5 rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition-all" placeholder="e.g. 5" />
+                    <label className="block text-sm font-bold text-[var(--text)] dark:text-slate-200 mb-2">Years of Experience (Numeric)</label>
+                    <input type="number" name="yearsExperience" value={formData.yearsExperience} onChange={handleChange} min="0" max="50" className="w-full px-4 py-2.5 rounded-xl border border-[var(--border)] bg-[var(--surface-2)] text-[var(--text)] focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition-all" placeholder="e.g. 5" />
                   </div>
                 </div>
               )}
@@ -175,21 +175,21 @@ export function FullProfileEditModal({ user, profile, onClose }: FullProfileEdit
               {activeTab === "links" && (
                 <div className="space-y-5 animate-in fade-in slide-in-from-right-4 duration-300">
                   <div>
-                    <label className="block text-sm font-bold text-slate-900 dark:text-slate-200 mb-2">Portfolio / Website URL</label>
-                    <input type="url" name="portfolioUrl" value={formData.portfolioUrl} onChange={handleChange} className="w-full px-4 py-2.5 rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition-all" placeholder="https://yourwebsite.com" />
+                    <label className="block text-sm font-bold text-[var(--text)] dark:text-slate-200 mb-2">Portfolio / Website URL</label>
+                    <input type="url" name="portfolioUrl" value={formData.portfolioUrl} onChange={handleChange} className="w-full px-4 py-2.5 rounded-xl border border-[var(--border)] bg-[var(--surface-2)] text-[var(--text)] focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition-all" placeholder="https://yourwebsite.com" />
                   </div>
                   <div>
-                    <label className="block text-sm font-bold text-slate-900 dark:text-slate-200 mb-2">LinkedIn URL</label>
-                    <input type="url" name="linkedinUrl" value={formData.linkedinUrl} onChange={handleChange} className="w-full px-4 py-2.5 rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition-all" placeholder="https://linkedin.com/in/username" />
+                    <label className="block text-sm font-bold text-[var(--text)] dark:text-slate-200 mb-2">LinkedIn URL</label>
+                    <input type="url" name="linkedinUrl" value={formData.linkedinUrl} onChange={handleChange} className="w-full px-4 py-2.5 rounded-xl border border-[var(--border)] bg-[var(--surface-2)] text-[var(--text)] focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition-all" placeholder="https://linkedin.com/in/username" />
                   </div>
                   <div>
-                    <label className="block text-sm font-bold text-slate-900 dark:text-slate-200 mb-2">Twitter URL</label>
-                    <input type="url" name="twitterUrl" value={formData.twitterUrl} onChange={handleChange} className="w-full px-4 py-2.5 rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition-all" placeholder="https://twitter.com/username" />
+                    <label className="block text-sm font-bold text-[var(--text)] dark:text-slate-200 mb-2">Twitter URL</label>
+                    <input type="url" name="twitterUrl" value={formData.twitterUrl} onChange={handleChange} className="w-full px-4 py-2.5 rounded-xl border border-[var(--border)] bg-[var(--surface-2)] text-[var(--text)] focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition-all" placeholder="https://twitter.com/username" />
                   </div>
                   <div>
-                    <label className="block text-sm font-bold text-slate-900 dark:text-slate-200 mb-2">GitHub Username</label>
-                    <input type="text" name="githubUsername" value={formData.githubUsername} onChange={handleChange} className="w-full px-4 py-2.5 rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition-all" placeholder="octocat" />
-                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-2">Note: It's recommended to connect your GitHub directly via the GitHub Sync page.</p>
+                    <label className="block text-sm font-bold text-[var(--text)] dark:text-slate-200 mb-2">GitHub Username</label>
+                    <input type="text" name="githubUsername" value={formData.githubUsername} onChange={handleChange} className="w-full px-4 py-2.5 rounded-xl border border-[var(--border)] bg-[var(--surface-2)] text-[var(--text)] focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition-all" placeholder="octocat" />
+                    <p className="text-xs text-[var(--muted-2)] mt-2">Note: It's recommended to connect your GitHub directly via the GitHub Sync page.</p>
                   </div>
                 </div>
               )}
@@ -198,11 +198,11 @@ export function FullProfileEditModal({ user, profile, onClose }: FullProfileEdit
           </div>
 
           {/* Footer */}
-          <div className="p-6 border-t border-gray-100 dark:border-slate-800 flex justify-end gap-3 shrink-0 bg-gray-50 dark:bg-slate-800/50">
+          <div className="p-6 border-t border-[var(--border)] flex justify-end gap-3 shrink-0 bg-gray-50 dark:bg-slate-800/50">
             <button
               onClick={onClose}
               disabled={saving}
-              className="px-5 py-2.5 rounded-xl text-sm font-bold text-slate-600 dark:text-slate-300 hover:bg-gray-200 dark:hover:bg-slate-700 transition-colors disabled:opacity-50"
+              className="px-5 py-2.5 rounded-xl text-sm font-bold text-[var(--text-2)] dark:text-slate-300 hover:bg-gray-200 dark:hover:bg-slate-700 transition-colors disabled:opacity-50"
             >
               Cancel
             </button>

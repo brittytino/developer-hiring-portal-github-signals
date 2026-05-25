@@ -44,8 +44,8 @@ export function ProfilePageClient({
 
   // Reusable Skill Tag Component
   const SkillTag = ({ name, level }: { name: string; level: number }) => (
-    <div className="flex items-center gap-3 px-4 py-2 rounded-full border border-gray-100 bg-white shadow-sm hover:border-indigo-100 transition-colors">
-      <span className="text-sm font-bold text-slate-700">{name}</span>
+    <div className="flex items-center gap-3 px-4 py-2 rounded-full border border-[var(--border)] bg-[var(--surface)] shadow-sm hover:border-indigo-100 transition-colors">
+      <span className="text-sm font-bold text-[var(--text-2)]">{name}</span>
       <div className="flex gap-1">
         {[1, 2, 3, 4].map((i) => (
           <div
@@ -63,7 +63,7 @@ export function ProfilePageClient({
     <div className="w-full h-full flex flex-col">
       <div className="max-w-[1200px] mx-auto w-full flex flex-col h-full space-y-6">
         {/* Top Header Card */}
-        <div className="shrink-0 bg-white rounded-2xl p-6 md:p-8 border border-gray-100 shadow-sm flex flex-col xl:flex-row xl:items-center justify-between gap-8 relative overflow-hidden">
+        <div className="shrink-0 bg-[var(--surface)] rounded-2xl p-6 md:p-8 border border-[var(--border)] shadow-sm flex flex-col xl:flex-row xl:items-center justify-between gap-8 relative overflow-hidden">
           {/* Subtle Background gradient */}
           <div className="absolute top-0 right-0 w-96 h-96 bg-indigo-50/50 rounded-full blur-3xl -z-10 translate-x-1/3 -translate-y-1/3" />
 
@@ -78,29 +78,29 @@ export function ProfilePageClient({
                   className="w-24 h-24 rounded-full object-cover shadow-md border-4 border-white"
                 />
               ) : (
-                <div className="w-24 h-24 rounded-full bg-[#ff8a00] flex items-center justify-center text-4xl font-black text-white shadow-md border-4 border-white">
+                <div className="w-24 h-24 rounded-full bg-[#ff8a00] flex items-center justify-center text-4xl font-black text-[var(--bg)] shadow-md border-4 border-white">
                   {user?.name?.[0]?.toUpperCase() ?? "U"}
                 </div>
               )}
-              <button className="absolute bottom-0 right-0 w-8 h-8 bg-white border border-gray-200 rounded-full flex items-center justify-center text-slate-600 hover:text-indigo-600 shadow-sm transition-colors">
+              <button className="absolute bottom-0 right-0 w-8 h-8 bg-[var(--surface)] border border-[var(--border)] rounded-full flex items-center justify-center text-[var(--text-2)] hover:text-indigo-600 shadow-sm transition-colors">
                 <Camera className="w-4 h-4" />
               </button>
             </div>
 
             <div>
               <div className="flex items-center gap-3 mb-1">
-                <h1 className="text-2xl font-bold text-slate-900">
+                <h1 className="text-2xl font-bold text-[var(--text)]">
                   {user?.name || "Anonymous User"}
                 </h1>
                 <span className="px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-600 text-xs font-bold border border-blue-100 capitalize">
                   {profile?.experienceLevel || "Junior"}
                 </span>
               </div>
-              <p className="text-slate-700 font-semibold mb-3">
+              <p className="text-[var(--text-2)] font-semibold mb-3">
                 {profile?.primaryRole || "Software Engineer"}
               </p>
 
-              <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm font-medium text-slate-500">
+              <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm font-medium text-[var(--muted-2)]">
                 <div className="flex items-center gap-1.5">
                   <MapPin className="w-4 h-4" /> {profile?.location || "Add location"}
                 </div>
@@ -132,13 +132,13 @@ export function ProfilePageClient({
                   <Briefcase className="w-5 h-5" />
                 </div>
                 <div>
-                  <div className="text-xl font-black text-slate-900 leading-tight">
+                  <div className="text-xl font-black text-[var(--text)] leading-tight">
                     {stats?.total ?? 0}
                   </div>
-                  <div className="text-[11px] font-semibold text-slate-500 uppercase tracking-wide">
+                  <div className="text-[11px] font-semibold text-[var(--muted-2)] uppercase tracking-wide">
                     Applications
                   </div>
-                  <div className="text-[10px] text-slate-400">Total Applied</div>
+                  <div className="text-[10px] text-[var(--muted)]">Total Applied</div>
                 </div>
               </div>
               {/* Stat 2 */}
@@ -147,13 +147,13 @@ export function ProfilePageClient({
                   <CheckCircle2 className="w-5 h-5" />
                 </div>
                 <div>
-                  <div className="text-xl font-black text-slate-900 leading-tight">
+                  <div className="text-xl font-black text-[var(--text)] leading-tight">
                     {stats?.shortlisted ?? 0}
                   </div>
-                  <div className="text-[11px] font-semibold text-slate-500 uppercase tracking-wide">
+                  <div className="text-[11px] font-semibold text-[var(--muted-2)] uppercase tracking-wide">
                     Shortlisted
                   </div>
-                  <div className="text-[10px] text-slate-400">Moving Forward</div>
+                  <div className="text-[10px] text-[var(--muted)]">Moving Forward</div>
                 </div>
               </div>
               {/* Stat 3 */}
@@ -162,13 +162,13 @@ export function ProfilePageClient({
                   <Clock className="w-5 h-5" />
                 </div>
                 <div>
-                  <div className="text-xl font-black text-slate-900 leading-tight">
+                  <div className="text-xl font-black text-[var(--text)] leading-tight">
                     {stats?.inReview ?? 0}
                   </div>
-                  <div className="text-[11px] font-semibold text-slate-500 uppercase tracking-wide">
+                  <div className="text-[11px] font-semibold text-[var(--muted-2)] uppercase tracking-wide">
                     In Review
                   </div>
-                  <div className="text-[10px] text-slate-400">Under Review</div>
+                  <div className="text-[10px] text-[var(--muted)]">Under Review</div>
                 </div>
               </div>
               {/* Stat 4 */}
@@ -177,17 +177,20 @@ export function ProfilePageClient({
                   <XCircle className="w-5 h-5" />
                 </div>
                 <div>
-                  <div className="text-xl font-black text-slate-900 leading-tight">
+                  <div className="text-xl font-black text-[var(--text)] leading-tight">
                     {stats?.rejected ?? 0}
                   </div>
-                  <div className="absolute top-0 left-0 h-full bg-gradient-to-r from-emerald-400 to-emerald-500 rounded-full transition-all duration-1000" style={{ width: `${completionScore || 15}%` }} />
+                  <div className="text-[11px] font-semibold text-[var(--muted-2)] uppercase tracking-wide">
+                    Rejected
+                  </div>
+                  <div className="text-[10px] text-[var(--muted)]">Not Selected</div>
                 </div>
               </div>
             </div>
 
             <button 
               onClick={() => setIsEditProfileOpen(true)}
-              className="absolute top-6 right-6 xl:static flex items-center gap-2 px-4 py-2 border border-gray-200 bg-white rounded-xl text-sm font-bold text-slate-700 hover:bg-gray-50 transition-colors shadow-sm shrink-0"
+              className="absolute top-6 right-6 xl:static flex items-center gap-2 px-4 py-2 border border-[var(--border)] bg-[var(--surface)] rounded-xl text-sm font-bold text-[var(--text-2)] hover:bg-[var(--surface-2)] transition-colors shadow-sm shrink-0"
             >
               <Edit2 className="w-4 h-4" /> Edit Profile
             </button>
@@ -199,9 +202,9 @@ export function ProfilePageClient({
           {/* Left Column (Span 8) */}
           <div className="lg:col-span-8 flex flex-col gap-6 overflow-y-auto pr-2">
             {/* About Me */}
-            <div className="bg-white rounded-2xl p-6 md:p-8 border border-gray-100 shadow-sm">
+            <div className="bg-[var(--surface)] rounded-2xl p-6 md:p-8 border border-[var(--border)] shadow-sm">
               <div className="flex justify-between items-center mb-4">
-                <h2 className="text-lg font-bold text-slate-900">About Me</h2>
+                <h2 className="text-lg font-bold text-[var(--text)]">About Me</h2>
                 <button 
                   onClick={() => setIsEditProfileOpen(true)}
                   className="text-sm font-bold text-blue-600 hover:underline flex items-center gap-1.5"
@@ -210,37 +213,37 @@ export function ProfilePageClient({
                 </button>
               </div>
 
-              <p className="text-[15px] text-slate-600 leading-relaxed mb-6">
+              <p className="text-[15px] text-[var(--text-2)] leading-relaxed mb-6">
                 {profile?.bio || `Passionate ${profile?.primaryRole || 'Developer'} with a strong foundation in building scalable web applications. Experienced in modern development tools and solving complex problems to create real impact.`}
               </p>
 
-              <div className="border-t border-gray-100 pt-6 grid grid-cols-1 md:grid-cols-[200px_1fr] gap-y-5 gap-x-4">
-                <div className="text-sm font-semibold text-slate-500 flex items-center gap-2">
+              <div className="border-t border-[var(--border)] pt-6 grid grid-cols-1 md:grid-cols-[200px_1fr] gap-y-5 gap-x-4">
+                <div className="text-sm font-semibold text-[var(--muted-2)] flex items-center gap-2">
                   <MapPin className="w-4 h-4" /> Location
                 </div>
                 <div 
-                  className="text-sm font-bold text-slate-900 cursor-pointer hover:text-blue-600"
+                  className="text-sm font-bold text-[var(--text)] cursor-pointer hover:text-blue-600"
                   onClick={() => setIsEditProfileOpen(true)}
                 >
                   {profile?.location || "-"}
                 </div>
 
-                <div className="text-sm font-semibold text-slate-500 flex items-center gap-2">
+                <div className="text-sm font-semibold text-[var(--muted-2)] flex items-center gap-2">
                   <Building className="w-4 h-4" /> College
                 </div>
-                <div className="text-sm font-bold text-slate-900">-</div>
+                <div className="text-sm font-bold text-[var(--text)]">-</div>
 
-                <div className="text-sm font-semibold text-slate-500 flex items-center gap-2">
+                <div className="text-sm font-semibold text-[var(--muted-2)] flex items-center gap-2">
                   <GraduationCap className="w-4 h-4" /> Degree
                 </div>
-                <div className="text-sm font-bold text-slate-900">-</div>
+                <div className="text-sm font-bold text-[var(--text)]">-</div>
 
-                <div className="text-sm font-semibold text-slate-500 flex items-center gap-2">
+                <div className="text-sm font-semibold text-[var(--muted-2)] flex items-center gap-2">
                   <Calendar className="w-4 h-4" /> Graduation Year
                 </div>
-                <div className="text-sm font-bold text-slate-900">-</div>
+                <div className="text-sm font-bold text-[var(--text)]">-</div>
 
-                <div className="text-sm font-semibold text-slate-500 flex items-center gap-2">
+                <div className="text-sm font-semibold text-[var(--muted-2)] flex items-center gap-2">
                   <Clock className="w-4 h-4" /> Availability
                 </div>
                 <div>
@@ -251,21 +254,21 @@ export function ProfilePageClient({
                   </span>
                 </div>
 
-                <div className="text-sm font-semibold text-slate-500 flex items-center gap-2">
+                <div className="text-sm font-semibold text-[var(--muted-2)] flex items-center gap-2">
                   <Briefcase className="w-4 h-4" /> Preferred Roles
                 </div>
                 <div 
-                  className="text-sm font-bold text-slate-900 cursor-pointer hover:text-blue-600"
+                  className="text-sm font-bold text-[var(--text)] cursor-pointer hover:text-blue-600"
                   onClick={() => setIsEditProfileOpen(true)}
                 >
                   {profile?.primaryRole || "Software Engineer"}
                 </div>
 
-                <div className="text-sm font-semibold text-slate-500 flex items-center gap-2">
+                <div className="text-sm font-semibold text-[var(--muted-2)] flex items-center gap-2">
                   <UserIcon className="w-4 h-4" /> Experience Level
                 </div>
                 <div 
-                  className="text-sm font-bold text-slate-900 capitalize cursor-pointer hover:text-blue-600"
+                  className="text-sm font-bold text-[var(--text)] capitalize cursor-pointer hover:text-blue-600"
                   onClick={() => setIsEditProfileOpen(true)}
                 >
                   {profile?.experienceLevel || "Fresher"}
@@ -274,9 +277,9 @@ export function ProfilePageClient({
             </div>
 
             {/* Skills */}
-            <div className="bg-white rounded-2xl p-6 md:p-8 border border-gray-100 shadow-sm flex flex-col h-[auto] sm:h-64">
+            <div className="bg-[var(--surface)] rounded-2xl p-6 md:p-8 border border-[var(--border)] shadow-sm flex flex-col h-[auto] sm:h-64">
               <div className="flex justify-between items-center mb-6">
-                <h2 className="text-lg font-bold text-slate-900">Skills</h2>
+                <h2 className="text-lg font-bold text-[var(--text)]">Skills</h2>
                 <button 
                   className="text-sm font-bold text-blue-600 hover:underline flex items-center gap-1.5"
                   onClick={() => setEditingField("skills")}
@@ -292,8 +295,8 @@ export function ProfilePageClient({
                   ))}
                 </div>
               ) : (
-                <div className="mb-6 flex items-center justify-center h-full border-2 border-dashed border-gray-100 rounded-xl">
-                  <p className="text-sm font-medium text-slate-500">No skills added yet.</p>
+                <div className="mb-6 flex items-center justify-center h-full border-2 border-dashed border-[var(--border)] rounded-xl">
+                  <p className="text-sm font-medium text-[var(--muted-2)]">No skills added yet.</p>
                 </div>
               )}
 
@@ -305,9 +308,9 @@ export function ProfilePageClient({
             </div>
 
             {/* Recent Activity */}
-            <div className="bg-white rounded-2xl p-6 md:p-8 border border-gray-100 shadow-sm">
+            <div className="bg-[var(--surface)] rounded-2xl p-6 md:p-8 border border-[var(--border)] shadow-sm">
               <div className="flex justify-between items-center mb-6">
-                <h2 className="text-lg font-bold text-slate-900">
+                <h2 className="text-lg font-bold text-[var(--text)]">
                   Recent Activity
                 </h2>
                 <button className="text-sm font-bold text-blue-600 hover:underline">
@@ -324,22 +327,22 @@ export function ProfilePageClient({
                       </div>
                       <div className="flex-1">
                         <div className="flex items-center justify-between">
-                          <h4 className="text-sm font-bold text-slate-900">
+                          <h4 className="text-sm font-bold text-[var(--text)]">
                             Application submitted
                           </h4>
-                          <span className="text-xs font-semibold text-slate-400">
+                          <span className="text-xs font-semibold text-[var(--muted)]">
                             {formatDistanceToNow(new Date(app.createdAt), { addSuffix: true })}
                           </span>
                         </div>
-                        <p className="text-sm font-medium text-slate-500 mt-0.5">
+                        <p className="text-sm font-medium text-[var(--muted-2)] mt-0.5">
                           {app.job?.title} at {app.job?.company || "Company"}
                         </p>
                       </div>
                     </div>
                   ))
                 ) : (
-                  <div className="text-center py-6 border border-dashed border-gray-200 rounded-xl bg-gray-50/50">
-                    <p className="text-[13px] font-medium text-slate-500">No recent applications.</p>
+                  <div className="text-center py-6 border border-dashed border-[var(--border)] rounded-xl bg-[var(--surface-2)]/50">
+                    <p className="text-[13px] font-medium text-[var(--muted-2)]">No recent applications.</p>
                   </div>
                 )}
               </div>
@@ -349,8 +352,8 @@ export function ProfilePageClient({
           {/* Right Column (Span 4) */}
           <div className="lg:col-span-4 flex flex-col gap-6 overflow-y-auto pr-2">
             {/* Profile Completion */}
-            <div className="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm flex flex-col items-center">
-              <h2 className="text-base font-bold text-slate-900 self-start mb-6">
+            <div className="bg-[var(--surface)] rounded-2xl p-6 border border-[var(--border)] shadow-sm flex flex-col items-center">
+              <h2 className="text-base font-bold text-[var(--text)] self-start mb-6">
                 Profile Completion
               </h2>
 
@@ -386,34 +389,34 @@ export function ProfilePageClient({
                   <span className="text-4xl font-black text-indigo-950 tracking-tighter">
                     {completionScore || 0}%
                   </span>
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--muted)]">
                     Completed
                   </span>
                 </div>
               </div>
 
-              <p className="text-xs text-slate-500 mt-4 leading-relaxed font-medium">
+              <p className="text-xs text-[var(--muted-2)] mt-4 leading-relaxed font-medium">
                 Your profile is looking great! Add more details to attract better opportunities.
               </p>
             </div>
 
             {/* Resume */}
-            <div className="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm">
+            <div className="bg-[var(--surface)] rounded-2xl p-6 border border-[var(--border)] shadow-sm">
               <div className="flex justify-between items-center mb-6">
-                <h2 className="text-base font-bold text-slate-900">Resume</h2>
+                <h2 className="text-base font-bold text-[var(--text)]">Resume</h2>
               </div>
 
               {profile?.resumeUrl ? (
-                <div className="flex items-center justify-between p-3 rounded-xl border border-gray-100 bg-slate-50">
+                <div className="flex items-center justify-between p-3 rounded-xl border border-[var(--border)] bg-[var(--surface-2)]">
                   <div className="flex items-center gap-3 overflow-hidden">
-                    <div className="w-10 h-10 rounded-lg bg-white border border-slate-200 flex items-center justify-center shrink-0 text-slate-500">
+                    <div className="w-10 h-10 rounded-lg bg-[var(--surface)] border border-slate-200 flex items-center justify-center shrink-0 text-[var(--muted-2)]">
                       <FileText className="w-5 h-5" />
                     </div>
                     <div className="truncate">
-                      <h3 className="text-sm font-bold text-slate-900 truncate max-w-[150px]">
+                      <h3 className="text-sm font-bold text-[var(--text)] truncate max-w-[150px]">
                         {profile?.resumeUrl ? profile.resumeUrl.split('/').pop() : "No Resume Uploaded"}
                       </h3>
-                      <p className="text-xs text-slate-500 font-medium mt-0.5">
+                      <p className="text-xs text-[var(--muted-2)] font-medium mt-0.5">
                         {profile?.resumeUrl ? "PDF Document" : "Upload to strengthen profile"}
                       </p>
                     </div>
@@ -424,7 +427,7 @@ export function ProfilePageClient({
                         resumeUrl={profile.resumeUrl} 
                         triggerLabel=""
                         triggerIcon={
-                          <div className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition-colors">
+                          <div className="w-8 h-8 rounded-lg flex items-center justify-center text-[var(--muted)] hover:text-indigo-600 hover:bg-indigo-50 transition-colors">
                             <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-eye"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg>
                           </div>
                         }
@@ -433,15 +436,15 @@ export function ProfilePageClient({
                     )}
                     <button 
                       onClick={() => setIsResumeUploadOpen(true)}
-                      className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition-colors"
+                      className="w-8 h-8 rounded-lg flex items-center justify-center text-[var(--muted)] hover:text-indigo-600 hover:bg-indigo-50 transition-colors"
                     >
                       <Edit2 className="w-4 h-4" />
                     </button>
                   </div>
                 </div>
               ) : (
-                <div className="text-center py-4 border-2 border-dashed border-gray-200 rounded-xl bg-gray-50/50">
-                  <p className="text-[13px] font-medium text-slate-500 mb-2">No resume uploaded</p>
+                <div className="text-center py-4 border-2 border-dashed border-[var(--border)] rounded-xl bg-[var(--surface-2)]/50">
+                  <p className="text-[13px] font-medium text-[var(--muted-2)] mb-2">No resume uploaded</p>
                   <button 
                     className="text-[12px] font-bold text-blue-600 hover:underline"
                     onClick={() => setIsResumeUploadOpen(true)}
@@ -467,14 +470,14 @@ export function ProfilePageClient({
       {/* Resume Upload Modal */}
       {isResumeUploadOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-xl w-full max-w-md border border-gray-100 dark:border-slate-800 p-6 relative">
+          <div className="bg-[var(--surface)] dark:bg-[var(--text)] text-[var(--bg)] rounded-2xl shadow-xl w-full max-w-md border border-[var(--border)] dark:border-slate-800 p-6 relative">
             <button 
               onClick={() => setIsResumeUploadOpen(false)}
-              className="absolute top-4 right-4 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+              className="absolute top-4 right-4 text-[var(--muted)] hover:text-[var(--text-2)] dark:hover:text-slate-200"
             >
               <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-x"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
             </button>
-            <h2 className="text-xl font-bold mb-4 text-slate-900 dark:text-white">Update Resume</h2>
+            <h2 className="text-xl font-bold mb-4 text-[var(--text)] dark:text-[var(--bg)]">Update Resume</h2>
             <ResumeUploadCard resumeUrl={profile?.resumeUrl} />
           </div>
         </div>

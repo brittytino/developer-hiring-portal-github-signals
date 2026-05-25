@@ -54,7 +54,7 @@ export default async function ProfilePage() {
     : [];
 
   return (
-    <div className="h-screen bg-[#fafafa] p-6 lg:p-10 font-sans text-slate-900 w-full overflow-hidden">
+    <div className="h-screen w-full font-sans overflow-hidden flex flex-col px-4 md:px-8 py-6">
       <ProfilePageClient
         user={session.user}
         profile={profile}

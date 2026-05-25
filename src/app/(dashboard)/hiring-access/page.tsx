@@ -57,7 +57,7 @@ export default function HiringAccessPage() {
   }
 
   return (
-    <div className="h-screen w-full bg-[#fafafa] dark:bg-slate-950 font-sans text-slate-900 dark:text-slate-100 overflow-hidden flex flex-col p-6 md:p-8">
+    <div className="h-screen w-full font-sans overflow-hidden flex flex-col px-4 md:px-8 py-6">
       <div className="max-w-[1100px] mx-auto w-full flex flex-col h-full">
         
         {/* Header Section */}

@@ -33,7 +33,7 @@ export default async function GitHubSyncPage() {
   }
 
   return (
-    <div className="h-screen bg-[#fafafa] p-6 lg:p-10 font-sans text-slate-900 w-full overflow-hidden">
+    <div className="h-screen overflow-hidden p-6 md:p-8">
       <GitHubSyncClient profile={profile || {}} pinnedRepos={pinnedRepos} />
     </div>
   );

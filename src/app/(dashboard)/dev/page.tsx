@@ -68,7 +68,7 @@ function ActivityChart({ data = [] }: { data?: number[] }) {
       <div className="absolute inset-0 flex flex-col justify-between pointer-events-none pb-6">
         {[20, 15, 10, 5, 0].map(v => (
           <div key={v} className="flex items-center gap-4 w-full">
-            <span className="text-[11px] text-slate-400 w-4 text-right font-medium">{v}</span>
+            <span className="text-[11px] text-[var(--muted)] w-4 text-right font-medium">{v}</span>
             <div className="h-px bg-gray-100 w-full" />
           </div>
         ))}
@@ -88,7 +88,7 @@ function ActivityChart({ data = [] }: { data?: number[] }) {
           ))}
         </svg>
       </div>
-      <div className="absolute bottom-0 left-10 right-0 flex justify-between text-[11px] font-medium text-slate-400">
+      <div className="absolute bottom-0 left-10 right-0 flex justify-between text-[11px] font-medium text-[var(--muted)]">
         <span>May 18</span><span>May 23</span><span>May 28</span><span>Jun 02</span><span>Jun 07</span><span>Jun 12</span><span>Jun 17</span><span>Jun 22</span>
       </div>
     </div>
@@ -148,12 +148,12 @@ function DashboardJobCard({ job }: { job: any; applied: boolean }) {
   }
 
   return (
-    <div className="bg-white rounded-2xl p-5 flex flex-col justify-between min-h-[160px] border border-gray-100 shadow-sm hover:shadow-md hover:border-blue-200 transition-all group relative">
+    <div className="bg-[var(--surface)] rounded-2xl p-5 flex flex-col justify-between min-h-[160px] border border-[var(--border)] shadow-sm hover:shadow-md hover:border-blue-200 transition-all group relative">
       <Link href={`/jobs/${job.slug}`} className="absolute inset-0 z-0" aria-label={`View ${job.title}`} />
       
       <div className="flex justify-between items-start mb-3 relative z-10">
         <div className="flex items-center gap-3">
-           <div className="w-12 h-12 rounded-xl bg-slate-900 flex items-center justify-center text-white font-bold text-lg overflow-hidden flex-shrink-0 shadow-sm">
+           <div className="w-12 h-12 rounded-xl bg-[var(--text)] text-[var(--bg)] flex items-center justify-center text-white font-bold text-lg overflow-hidden flex-shrink-0 shadow-sm">
              {job.logo ? (
                <img src={job.logo} alt={job.company} className="w-full h-full object-cover" />
              ) : (
@@ -166,21 +166,21 @@ function DashboardJobCard({ job }: { job: any; applied: boolean }) {
                  {badgeText}
                </span>
              )}
-             <div className="text-[13px] font-bold text-slate-900 mt-1">{job.company}</div>
+             <div className="text-[13px] font-bold text-[var(--text)] mt-1">{job.company}</div>
            </div>
         </div>
-        <button className="text-slate-400 hover:text-slate-600 transition-colors relative z-20">
+        <button className="text-[var(--muted)] hover:text-[var(--text-2)] transition-colors relative z-20">
           <Bookmark className="w-4 h-4" />
         </button>
       </div>
 
       <div className="space-y-1 mb-3 relative z-10">
-        <h3 className="text-[15px] font-bold text-slate-900 group-hover:text-blue-600 transition-colors leading-snug line-clamp-2">
+        <h3 className="text-[15px] font-bold text-[var(--text)] group-hover:text-blue-600 transition-colors leading-snug line-clamp-2">
           {job.title}
         </h3>
       </div>
 
-      <div className="flex items-center gap-2 text-[12px] font-semibold text-slate-500 relative z-10">
+      <div className="flex items-center gap-2 text-[12px] font-semibold text-[var(--muted-2)] relative z-10">
         <span>{job.isRemote ? "Remote" : job.location || "Remote"}</span>
         <span>•</span>
         <span>{job.workType || "Full-time"}</span>
@@ -265,7 +265,8 @@ export default async function DevDashboardPage() {
   const reputationPercentage = Math.min(100, Math.max(0, (profile?.reputationScore ?? 0) * 10));
 
   return (
-    <div className="w-full h-full font-sans pb-8">
+    <div className="h-screen w-full font-sans overflow-hidden flex flex-col">
+      <div className="h-full overflow-auto space-y-6 pb-12 p-6 lg:p-10">
       <div className="max-w-[1400px] mx-auto space-y-6">
         
         {/* ROW 1: Banner & Reputation */}
@@ -279,17 +280,17 @@ export default async function DevDashboardPage() {
               className="absolute right-0 bottom-0 h-[110%] object-contain pointer-events-none z-0 hidden md:block" 
             />
             <div className="relative z-10 max-w-md">
-              <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight mb-2">
+              <h1 className="text-3xl font-extrabold text-[var(--text)] tracking-tight mb-2">
                 Good evening, {user.name?.split(" ")[0] ?? "Developer"}! 👋
               </h1>
-              <p className="text-[15px] text-slate-600 font-medium mb-6">
+              <p className="text-[15px] text-[var(--text-2)] font-medium mb-6">
                 Keep building, keep growing. You're doing great.
               </p>
               <div className="flex items-center gap-3">
                 <Link href="/jobs" className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-xl text-sm font-bold shadow-sm transition-colors flex items-center gap-2">
                   Browse Jobs <ArrowRight className="w-4 h-4" />
                 </Link>
-                <Link href="/applications" className="bg-white hover:bg-gray-50 text-slate-700 border border-gray-200 px-5 py-2.5 rounded-xl text-sm font-bold shadow-sm transition-colors">
+                <Link href="/applications" className="bg-[var(--surface)] hover:bg-[var(--surface-2)] text-[var(--text-2)] border border-[var(--border)] px-5 py-2.5 rounded-xl text-sm font-bold shadow-sm transition-colors">
                   View Applications
                 </Link>
               </div>
@@ -304,7 +305,7 @@ export default async function DevDashboardPage() {
             <div className="flex justify-between items-start h-full w-full relative z-10">
               <div className="flex flex-col justify-between h-full">
                 <div>
-                  <div className="flex items-center gap-1.5 text-slate-300 font-medium text-sm mb-2">
+                  <div className="flex items-center gap-1.5 text-[var(--muted)] font-medium text-sm mb-2">
                     Reputation Score <Info className="w-4 h-4" />
                   </div>
                   <div className="flex items-baseline gap-3">
@@ -315,7 +316,7 @@ export default async function DevDashboardPage() {
                   </div>
                 </div>
                 <div className="mt-4">
-                  <p className="text-[13px] font-medium text-slate-300">Great progress!</p>
+                  <p className="text-[13px] font-medium text-[var(--muted)]">Great progress!</p>
                 </div>
               </div>
               
@@ -329,18 +330,18 @@ export default async function DevDashboardPage() {
         {/* ROW 2: Stat Cards */}
         <MotionDiv initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
           {statCards.map((stat) => (
-            <MotionCard key={stat.label} className="bg-white rounded-2xl border border-gray-100 p-6 flex items-center justify-between shadow-sm">
+            <MotionCard key={stat.label} className="bg-[var(--surface)] rounded-2xl border border-[var(--border)] p-6 flex items-center justify-between shadow-sm">
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-3 mb-3">
                   <div className={`w-10 h-10 rounded-xl ${stat.bg} ${stat.text} flex items-center justify-center`}>
                     <stat.icon className="w-5 h-5" />
                   </div>
                   <div>
-                    <div className="text-2xl font-black text-slate-900 leading-none">{formatNumber(stat.value)}</div>
-                    <span className="text-xs font-bold text-slate-500">{stat.label}</span>
+                    <div className="text-2xl font-black text-[var(--text)] leading-none">{formatNumber(stat.value)}</div>
+                    <span className="text-xs font-bold text-[var(--muted-2)]">{stat.label}</span>
                   </div>
                 </div>
-                <p className="text-[11px] font-semibold text-slate-400 mt-1">{stat.sub}</p>
+                <p className="text-[11px] font-semibold text-[var(--muted)] mt-1">{stat.sub}</p>
               </div>
               <div className="w-20 h-12 opacity-80">
                 <Sparkline data={stat.data} color={stat.color} />
@@ -356,7 +357,7 @@ export default async function DevDashboardPage() {
           <MotionDiv initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }} className="lg:col-span-4 space-y-6">
             
             {/* Profile Card */}
-            <MotionCard className="bg-white rounded-2xl border border-gray-100 p-6 shadow-sm">
+            <MotionCard className="bg-[var(--surface)] rounded-2xl border border-[var(--border)] p-6 shadow-sm">
               <div className="flex items-start gap-4 mb-5">
                 <div className="relative flex-shrink-0">
                   <div className="w-16 h-16 rounded-full flex items-center justify-center text-white font-black text-3xl shadow-sm overflow-hidden bg-[#ff8a00]">
@@ -370,8 +371,8 @@ export default async function DevDashboardPage() {
                   <span className="absolute bottom-0 right-0 w-4 h-4 rounded-full bg-green-500 border-2 border-white" />
                 </div>
                 <div className="flex-1 min-w-0 pt-1">
-                  <h2 className="text-lg font-bold text-slate-900 truncate">{user.name || "Developer"}</h2>
-                  <p className="text-[13px] font-semibold text-slate-500 truncate mt-0.5">{profile?.primaryRole ?? "Software Engineer"}</p>
+                  <h2 className="text-lg font-bold text-[var(--text)] truncate">{user.name || "Developer"}</h2>
+                  <p className="text-[13px] font-semibold text-[var(--muted-2)] truncate mt-0.5">{profile?.primaryRole ?? "Software Engineer"}</p>
                   <div className="inline-flex mt-1.5 px-2 py-0.5 rounded-md bg-blue-50 text-blue-600 text-[10px] font-bold border border-blue-100 uppercase tracking-wide">
                     {experienceLevelLabel(profile?.experienceLevel ?? "junior")}
                   </div>
@@ -379,25 +380,31 @@ export default async function DevDashboardPage() {
               </div>
 
               <div className="space-y-3 mb-6">
-                <div className="flex items-center gap-2 text-[13px] font-medium text-slate-500">
+                <div className="flex items-center gap-2 text-[13px] font-medium text-[var(--muted-2)]">
                   <MapPin className="w-4 h-4" />
                   {profile?.location ?? "Remote"}
                 </div>
                 {profile?.githubUsername && (
-                  <a href={`https://github.com/${profile.githubUsername}`} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-[13px] font-medium text-slate-500 hover:text-slate-900 transition-colors">
+                  <a href={`https://github.com/${profile.githubUsername}`} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-[13px] font-medium text-[var(--muted-2)] hover:text-[var(--text)] transition-colors">
                     <Code2 className="w-4 h-4" />
                     @{profile.githubUsername}
                   </a>
                 )}
-                <Link href="/profile" className="flex items-center gap-1.5 text-[13px] font-semibold text-slate-500 hover:text-slate-900">
-                  <ExternalLink className="w-4 h-4" /> View Full Profile
-                </Link>
+                {profile?.githubUsername ? (
+                  <a href={`https://github.com/${profile.githubUsername}`} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 text-[13px] font-semibold text-[var(--muted-2)] hover:text-[var(--text)]">
+                    <ExternalLink className="w-4 h-4" /> View GitHub Profile
+                  </a>
+                ) : (
+                  <Link href="/profile" className="flex items-center gap-1.5 text-[13px] font-semibold text-[var(--muted-2)] hover:text-[var(--text)]">
+                    <ExternalLink className="w-4 h-4" /> View Full Profile
+                  </Link>
+                )}
               </div>
 
-              <div className="pt-5 border-t border-gray-100">
+              <div className="pt-5 border-t border-[var(--border)]">
                 <div className="flex justify-between items-center mb-4">
-                  <h3 className="text-sm font-bold text-slate-900">Top Skills</h3>
-                  <Link href="/profile" className="flex items-center gap-1 text-[12px] font-semibold text-slate-500 hover:text-slate-900">
+                  <h3 className="text-sm font-bold text-[var(--text)]">Top Skills</h3>
+                  <Link href="/profile" className="flex items-center gap-1 text-[12px] font-semibold text-[var(--muted-2)] hover:text-[var(--text)]">
                     <Edit2 className="w-3.5 h-3.5" /> Edit
                   </Link>
                 </div>
@@ -407,43 +414,40 @@ export default async function DevDashboardPage() {
                       {skill}
                     </span>
                   )) : (
-                    <span className="text-[12px] text-slate-500">No skills added.</span>
+                    <span className="text-[12px] text-[var(--muted-2)]">No skills added.</span>
                   )}
                 </div>
               </div>
             </MotionCard>
 
             {/* Streak Card */}
-            <MotionCard className="bg-white rounded-2xl border border-gray-100 p-6 shadow-sm">
+            <MotionCard className="bg-[var(--surface)] rounded-2xl border border-[var(--border)] p-6 shadow-sm">
               <div className="flex items-center gap-3 mb-5">
                 <div className="w-10 h-10 rounded-full bg-green-50 border border-green-100 flex items-center justify-center shrink-0">
                   <span className="text-green-500 text-lg">🔥</span>
                 </div>
                 <div>
-                  <div className="text-xl font-black text-slate-900 leading-none">7</div>
-                  <div className="text-[11px] font-bold text-slate-500 mt-1 uppercase tracking-wide">Day Streak</div>
+                  <div className="text-xl font-black text-[var(--text)] leading-none">7</div>
+                  <div className="text-[11px] font-bold text-[var(--muted-2)] mt-1 uppercase tracking-wide">Day Streak</div>
                 </div>
-                <div className="ml-auto text-[11px] font-bold text-slate-500">Keep it up! 🔥</div>
+                <div className="ml-auto text-[11px] font-bold text-[var(--muted-2)]">Keep it up! 🔥</div>
               </div>
 
-              {/* Weekly heat map styled to match perfectly */}
-              <div className="flex flex-col gap-1.5">
-                <div className="flex justify-between text-[10px] font-bold text-slate-400 px-1">
-                  <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span>
-                </div>
-                <div className="grid grid-cols-7 gap-1.5">
-                  {Array.from({ length: 28 }).map((_, idx) => {
-                    const level = contributionData[idx] ?? 0;
-                    const bgClass = 
-                      level === 0 ? "bg-gray-100" :
-                      level === 1 ? "bg-green-200" :
-                      level === 2 ? "bg-green-400" :
-                      "bg-green-500";
-                    return (
-                      <div key={idx} className={cn("aspect-square rounded-[4px] transition-colors", bgClass)} />
-                    );
-                  })}
-                </div>
+              {/* GitHub Heatmap */}
+              <div className="flex flex-col gap-1.5 w-full overflow-hidden mt-2">
+                {profile?.githubUsername ? (
+                  <div className="w-full bg-[var(--surface-2)] rounded-xl p-3 border border-[var(--border)] overflow-x-auto no-scrollbar">
+                     <img 
+                       src={`https://ghchart.rshah.org/22c55e/${profile.githubUsername}`} 
+                       alt="GitHub Heatmap" 
+                       className="min-w-[400px] h-24 object-cover dark:opacity-80" 
+                     />
+                  </div>
+                ) : (
+                  <div className="p-4 bg-[var(--surface-2)] border border-[var(--border)] rounded-xl text-center text-[12px] font-bold text-[var(--muted-2)]">
+                    Connect GitHub to see your contribution heatmap!
+                  </div>
+                )}
               </div>
             </MotionCard>
           </MotionDiv>
@@ -452,9 +456,9 @@ export default async function DevDashboardPage() {
           <MotionDiv initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }} className="lg:col-span-4 space-y-6">
             
             {/* Recent Applications */}
-            <MotionCard className="bg-white rounded-2xl border border-gray-100 p-6 shadow-sm">
+            <MotionCard className="bg-[var(--surface)] rounded-2xl border border-[var(--border)] p-6 shadow-sm">
               <div className="flex items-center justify-between mb-5">
-                <h2 className="text-[15px] font-bold text-slate-900">Recent Applications</h2>
+                <h2 className="text-[15px] font-bold text-[var(--text)]">Recent Applications</h2>
                 <Link href="/applications" className="text-[13px] font-semibold text-blue-600 hover:underline flex items-center gap-1">
                   View all <ArrowRight className="w-3.5 h-3.5" />
                 </Link>
@@ -462,15 +466,15 @@ export default async function DevDashboardPage() {
               
               <div className="space-y-3">
                 {user.applications.length > 0 ? user.applications.slice(0, 3).map(app => (
-                  <div key={app.id} className="flex items-center gap-4 p-4 rounded-xl border border-gray-100 hover:border-gray-200 hover:bg-gray-50/50 transition-colors">
+                  <div key={app.id} className="flex items-center gap-4 p-4 rounded-xl border border-[var(--border)] hover:border-[var(--border)] hover:bg-[var(--surface-2)]/50 transition-colors">
                     <div className="w-10 h-10 rounded-xl bg-[#111827] flex items-center justify-center flex-shrink-0 text-white font-black text-sm">
                       {app.job.company?.[0]?.toUpperCase()}
                     </div>
                     <div className="flex-1 min-w-0">
-                      <h3 className="text-[13px] font-bold text-slate-900 truncate">
-                        {app.job.title} <br/><span className="font-semibold text-slate-500">({app.job.company})</span>
+                      <h3 className="text-[13px] font-bold text-[var(--text)] truncate">
+                        {app.job.title} <br/><span className="font-semibold text-[var(--muted-2)]">({app.job.company})</span>
                       </h3>
-                      <p className="text-[11px] font-medium text-slate-500 truncate mt-1">{formatDistanceToNow(new Date(app.createdAt), { addSuffix: true })}</p>
+                      <p className="text-[11px] font-medium text-[var(--muted-2)] truncate mt-1">{formatDistanceToNow(new Date(app.createdAt), { addSuffix: true })}</p>
                     </div>
                     <div className="flex flex-col items-end gap-2">
                       <span className={cn("px-2.5 py-1 rounded-md text-[10px] font-bold uppercase border flex items-center gap-1", statusColor(app.status))}>
@@ -480,17 +484,17 @@ export default async function DevDashboardPage() {
                     </div>
                   </div>
                 )) : (
-                  <div className="text-center py-6 border border-dashed border-gray-200 rounded-xl bg-gray-50/50">
-                    <p className="text-[13px] font-medium text-slate-500">No recent applications</p>
+                  <div className="text-center py-6 border border-dashed border-[var(--border)] rounded-xl bg-[var(--surface-2)]/50">
+                    <p className="text-[13px] font-medium text-[var(--muted-2)]">No recent applications</p>
                   </div>
                 )}
               </div>
             </MotionCard>
 
             {/* Pinned Repositories */}
-            <MotionCard className="bg-white rounded-2xl border border-gray-100 p-6 shadow-sm">
+            <MotionCard className="bg-[var(--surface)] rounded-2xl border border-[var(--border)] p-6 shadow-sm">
               <div className="flex items-center justify-between mb-5">
-                <h2 className="text-[15px] font-bold text-slate-900">Pinned Repositories</h2>
+                <h2 className="text-[15px] font-bold text-[var(--text)]">Pinned Repositories</h2>
                 <a href={`https://github.com/${profile?.githubUsername || ""}`} target="_blank" rel="noopener noreferrer" className="text-[13px] font-semibold text-blue-600 hover:underline flex items-center gap-1">
                   View on GitHub <ExternalLink className="w-3.5 h-3.5" />
                 </a>
@@ -498,19 +502,19 @@ export default async function DevDashboardPage() {
               
               <div className="space-y-4">
                 {pinnedRepos.length > 0 ? pinnedRepos.slice(0, 2).map(repo => (
-                  <div key={repo.name} className="p-4 rounded-xl border border-gray-100 hover:border-gray-200 transition-colors">
+                  <div key={repo.name} className="p-4 rounded-xl border border-[var(--border)] hover:border-[var(--border)] transition-colors">
                     <div className="flex items-center justify-between mb-2">
                       <div className="flex items-center gap-2">
-                        <Code2 className="w-4 h-4 text-slate-400" />
-                        <span className="text-[14px] font-bold text-slate-900">{repo.name}</span>
+                        <Code2 className="w-4 h-4 text-[var(--muted)]" />
+                        <span className="text-[14px] font-bold text-[var(--text)]">{repo.name}</span>
                         <span className="px-2 py-0.5 rounded-md bg-green-50 text-green-600 text-[10px] font-bold border border-green-100">Public</span>
                       </div>
-                      <ExternalLink className="w-4 h-4 text-slate-400" />
+                      <ExternalLink className="w-4 h-4 text-[var(--muted)]" />
                     </div>
-                    <p className="text-[12px] font-medium text-slate-500 mb-4 line-clamp-2">
+                    <p className="text-[12px] font-medium text-[var(--muted-2)] mb-4 line-clamp-2">
                       {repo.description || "No description provided."}
                     </p>
-                    <div className="flex items-center gap-4 text-[12px] font-semibold text-slate-500">
+                    <div className="flex items-center gap-4 text-[12px] font-semibold text-[var(--muted-2)]">
                       {repo.primaryLanguage && (
                         <span className="flex items-center gap-1.5">
                           <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: repo.primaryLanguage.color }} />
@@ -522,8 +526,8 @@ export default async function DevDashboardPage() {
                     </div>
                   </div>
                 )) : (
-                  <div className="text-center py-6 border border-dashed border-gray-200 rounded-xl bg-gray-50/50">
-                    <p className="text-[13px] font-medium text-slate-500">No pinned repositories</p>
+                  <div className="text-center py-6 border border-dashed border-[var(--border)] rounded-xl bg-[var(--surface-2)]/50">
+                    <p className="text-[13px] font-medium text-[var(--muted-2)]">No pinned repositories</p>
                   </div>
                 )}
               </div>
@@ -532,11 +536,11 @@ export default async function DevDashboardPage() {
 
           {/* RIGHT COLUMN: Activity Overview */}
           <MotionDiv initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.4 }} className="lg:col-span-4">
-            <MotionCard className="bg-white rounded-2xl border border-gray-100 p-6 h-full flex flex-col justify-between shadow-sm">
+            <MotionCard className="bg-[var(--surface)] rounded-2xl border border-[var(--border)] p-6 h-full flex flex-col justify-between shadow-sm">
               <div>
                 <div className="flex items-center justify-between mb-4">
-                  <h2 className="text-[15px] font-bold text-slate-900">Activity Overview</h2>
-                  <button className="flex items-center gap-1.5 text-[12px] font-semibold text-slate-600 px-3 py-1.5 rounded-lg border border-gray-200 hover:bg-gray-50 transition-colors">
+                  <h2 className="text-[15px] font-bold text-[var(--text)]">Activity Overview</h2>
+                  <button className="flex items-center gap-1.5 text-[12px] font-semibold text-[var(--text-2)] px-3 py-1.5 rounded-lg border border-[var(--border)] hover:bg-[var(--surface-2)] transition-colors">
                     This Month <ChevronDown className="w-3.5 h-3.5" />
                   </button>
                 </div>
@@ -545,26 +549,26 @@ export default async function DevDashboardPage() {
               </div>
 
               <div className="grid grid-cols-3 gap-3 mt-8">
-                <div className="p-3 rounded-xl border border-gray-100 flex flex-col justify-center items-center text-center shadow-sm">
+                <div className="p-3 rounded-xl border border-[var(--border)] flex flex-col justify-center items-center text-center shadow-sm">
                   <div className="w-8 h-8 rounded-lg bg-blue-50 flex items-center justify-center text-blue-600 mb-2 shrink-0">
                     <Zap className="w-4 h-4 fill-current" />
                   </div>
-                  <div className="text-lg font-black text-slate-900">{profile?.repoCount ? profile.repoCount * 3 : 0}</div>
-                  <div className="text-[10px] font-bold text-slate-500 mt-1 uppercase tracking-wide">Contributions</div>
+                  <div className="text-lg font-black text-[var(--text)]">{profile?.repoCount ? profile.repoCount * 3 : 0}</div>
+                  <div className="text-[10px] font-bold text-[var(--muted-2)] mt-1 uppercase tracking-wide">Contributions</div>
                 </div>
-                <div className="p-3 rounded-xl border border-gray-100 flex flex-col justify-center items-center text-center shadow-sm">
+                <div className="p-3 rounded-xl border border-[var(--border)] flex flex-col justify-center items-center text-center shadow-sm">
                   <div className="w-8 h-8 rounded-lg bg-green-50 flex items-center justify-center text-green-600 mb-2 shrink-0">
                     <GitBranch className="w-4 h-4" />
                   </div>
-                  <div className="text-lg font-black text-slate-900">{profile?.repoCount ?? 0}</div>
-                  <div className="text-[10px] font-bold text-slate-500 mt-1 uppercase tracking-wide">Commits</div>
+                  <div className="text-lg font-black text-[var(--text)]">{profile?.repoCount ?? 0}</div>
+                  <div className="text-[10px] font-bold text-[var(--muted-2)] mt-1 uppercase tracking-wide">Commits</div>
                 </div>
-                <div className="p-3 rounded-xl border border-gray-100 flex flex-col justify-center items-center text-center shadow-sm">
+                <div className="p-3 rounded-xl border border-[var(--border)] flex flex-col justify-center items-center text-center shadow-sm">
                   <div className="w-8 h-8 rounded-lg bg-purple-50 flex items-center justify-center text-purple-600 mb-2 shrink-0">
                     <Users className="w-4 h-4" />
                   </div>
-                  <div className="text-lg font-black text-slate-900">{profile?.mergedPRs ?? 0}</div>
-                  <div className="text-[10px] font-bold text-slate-500 mt-1 uppercase tracking-wide">PRs Merged</div>
+                  <div className="text-lg font-black text-[var(--text)]">{profile?.mergedPRs ?? 0}</div>
+                  <div className="text-[10px] font-bold text-[var(--muted-2)] mt-1 uppercase tracking-wide">PRs Merged</div>
                 </div>
               </div>
             </MotionCard>
@@ -580,8 +584,8 @@ export default async function DevDashboardPage() {
                 <Star className="w-5 h-5 fill-current" />
               </div>
               <div>
-                <h2 className="text-lg font-extrabold text-slate-900">Recommended for you</h2>
-                <p className="text-[13px] font-medium text-slate-500 mt-0.5">Jobs that match your skills and profile</p>
+                <h2 className="text-lg font-extrabold text-[var(--text)]">Recommended for you</h2>
+                <p className="text-[13px] font-medium text-[var(--muted-2)] mt-0.5">Jobs that match your skills and profile</p>
               </div>
             </div>
             <Link href="/jobs" className="text-[13px] font-bold text-blue-600 hover:underline flex items-center gap-1.5">
@@ -593,14 +597,14 @@ export default async function DevDashboardPage() {
             {jobsToRender.length > 0 ? jobsToRender.map((job) => (
                <DashboardJobCard key={job.id} job={job} applied={appliedJobIds.has(job.id)} />
             )) : (
-               <div className="col-span-full text-center py-10 bg-white rounded-2xl border border-gray-100 shadow-sm">
-                  <p className="text-slate-500 font-medium">No recommended jobs found. Check back later!</p>
+               <div className="col-span-full text-center py-10 bg-[var(--surface)] rounded-2xl border border-[var(--border)] shadow-sm">
+                  <p className="text-[var(--muted-2)] font-medium">No recommended jobs found. Check back later!</p>
                </div>
             )}
             
             {/* Scroll right button indicator */}
             {jobsToRender.length >= 4 && (
-              <button className="absolute -right-4 top-1/2 -translate-y-1/2 w-10 h-10 bg-white border border-gray-200 rounded-full shadow-md flex items-center justify-center text-slate-600 hover:text-slate-900 hover:border-gray-300 hidden xl:flex z-20">
+              <button className="absolute -right-4 top-1/2 -translate-y-1/2 w-10 h-10 bg-[var(--surface)] border border-[var(--border)] rounded-full shadow-md flex items-center justify-center text-[var(--text-2)] hover:text-[var(--text)] hover:border-gray-300 hidden xl:flex z-20">
                  <ChevronRight className="w-5 h-5" />
               </button>
             )}
@@ -608,6 +612,7 @@ export default async function DevDashboardPage() {
         </MotionDiv>
         
       </div>
+    </div>
     </div>
   );
 }

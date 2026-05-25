@@ -19,7 +19,7 @@ export default async function SettingsPage() {
   });
 
   return (
-    <div className="min-h-screen bg-[#fafafa] font-sans text-slate-900 w-full overflow-y-auto">
+    <div className="h-screen overflow-hidden p-6 md:p-8 flex flex-col w-full">
       <SettingsClient session={session} profile={profile || {}} />
     </div>
   );
