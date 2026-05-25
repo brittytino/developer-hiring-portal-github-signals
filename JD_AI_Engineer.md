@@ -1,49 +1,36 @@
-# 🚀 Careers at HireSapien: AI Engineer
+# AI Engineer
 
-We are building an **AI-driven workforce intelligence platform** focused on readiness, simulations, longitudinal intelligence, and company-aligned competency ecosystems.
+## About Us
+HireSapien is an AI-driven workforce intelligence platform focused on readiness, simulations, longitudinal intelligence, and company-aligned competency ecosystems. We are building long-term, scalable systems and prioritize product understanding, structural thinking, and rapid, responsible execution.
 
-This is **not** a normal startup environment.  
-We are looking for people who can take ownership, think structurally, move fast, and grow with the product.
+## Role Overview
+- **Position:** AI Engineer
+- **Location:** Onsite
+- **Compensation:** ₹50,000/month
+- **Openings:** 1
 
-## 💼 Role details
+## Key Responsibilities
+- Design and maintain scalable AI infrastructure.
+- Develop insight generation systems and hosted inference pipelines.
+- Build and optimize intelligence APIs.
+- Implement anti-gaming systems and native AI workflows.
 
-**Role:** AI Engineer  
-**Openings:** 1  
-**Location:** Onsite  
-**Pay:** ₹50,000/month  
+## Required Skills & Qualifications
+- Strong proficiency in Python.
+- Experience with LLM workflows and prompt engineering.
+- Hands-on experience with API integrations.
+- Solid understanding of AI infrastructure and model evaluation/testing.
 
-## 🎯 What you'll work on
-- AI infrastructure
-- Insight generation systems
-- Hosted inference pipelines
-- Intelligence APIs
-- Anti-gaming systems
-- Native AI workflows
+## What We Value
+- **Ownership:** Taking full responsibility for your work.
+- **Strategic Thinking:** Prioritizing problem-solving over simple task execution.
+- **Agility:** Moving with speed while maintaining responsibility and quality.
+- **Adaptability:** Maintaining curiosity and a willingness to learn.
+- **Product Focus:** Understanding the broader product vision rather than isolated coding.
 
-## 🛠️ Skills expected
-- Python
-- LLM workflows
-- Prompt engineering
-- API integrations
-- AI infra understanding
-- Model evaluation/testing
-
-## 💎 What We Value
-
-- **Ownership over excuses**
-- **Thinking over task execution**
-- **Speed with responsibility**
-- **Curiosity and adaptability**
-- **Product understanding over isolated coding**
-
-We are building long-term systems, not short-term demos.
-
-If you want to work on AI systems, workforce intelligence, simulations, SaaS infrastructure, and large-scale readiness ecosystems, apply with us.
-
-## ⚡ How to Apply
-
-**Apply with:**
-- Resume
-- GitHub/Portfolio
-- Relevant project links
-- Short intro about yourself
+## How to Apply
+Please submit your application including:
+- An updated resume.
+- Your GitHub or portfolio link.
+- Links to relevant projects.
+- A brief introduction about yourself.

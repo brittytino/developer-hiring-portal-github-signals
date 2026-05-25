@@ -1,40 +1,35 @@
-# 🚀 Careers at HireSapien: Data Ops Intern
+# Data Ops Intern
 
-We are building an **AI-driven workforce intelligence platform** focused on readiness, simulations, longitudinal intelligence, and company-aligned competency ecosystems.
+## About Us
+HireSapien is an AI-driven workforce intelligence platform focused on readiness, simulations, longitudinal intelligence, and company-aligned competency ecosystems. We are building long-term, scalable systems and prioritize product understanding, structural thinking, and rapid, responsible execution.
 
-This is **not** a normal startup environment.  
-We are looking for people who can take ownership, think structurally, move fast, and grow with the product.
+## Role Overview
+- **Position:** Data Ops Intern
+- **Location:** Onsite
+- **Compensation:** ₹12,000/month
+- **Openings:** 1
 
-## 💼 Role details
+## Key Responsibilities
+- Manage and organize question banks and operational data.
+- Assist in creating reports, mappings, and validation workflows.
+- Provide documentation support and perform data cleanup tasks.
 
-**Role:** Data Ops Intern  
-**Openings:** 1  
-**Location:** Onsite  
-**Pay:** ₹12,000/month  
+## Required Skills & Qualifications
+- Strong attention to detail and organizational skills.
+- Basic understanding of data management and reporting.
+- Familiarity with spreadsheet software and data workflows.
+- Eagerness to learn and support operational processes.
 
-## 🎯 What you'll work on
-- Question banks
-- Reports & mappings
-- Validation workflows
-- Documentation support
-- Operational data cleanup
+## What We Value
+- **Ownership:** Taking full responsibility for your work.
+- **Strategic Thinking:** Prioritizing problem-solving over simple task execution.
+- **Agility:** Moving with speed while maintaining responsibility and quality.
+- **Adaptability:** Maintaining curiosity and a willingness to learn.
+- **Product Focus:** Understanding the broader product vision rather than isolated coding.
 
-## 💎 What We Value
-
-- **Ownership over excuses**
-- **Thinking over task execution**
-- **Speed with responsibility**
-- **Curiosity and adaptability**
-- **Product understanding over isolated coding**
-
-We are building long-term systems, not short-term demos.
-
-If you want to work on AI systems, workforce intelligence, simulations, SaaS infrastructure, and large-scale readiness ecosystems, apply with us.
-
-## ⚡ How to Apply
-
-**Apply with:**
-- Resume
-- GitHub/Portfolio
-- Relevant project links
-- Short intro about yourself
+## How to Apply
+Please submit your application including:
+- An updated resume.
+- Your GitHub or portfolio link.
+- Links to relevant projects.
+- A brief introduction about yourself.

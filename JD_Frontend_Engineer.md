@@ -1,47 +1,35 @@
-# 🚀 Careers at HireSapien: Frontend Engineer
+# Frontend Engineer
 
-We are building an **AI-driven workforce intelligence platform** focused on readiness, simulations, longitudinal intelligence, and company-aligned competency ecosystems.
+## About Us
+HireSapien is an AI-driven workforce intelligence platform focused on readiness, simulations, longitudinal intelligence, and company-aligned competency ecosystems. We are building long-term, scalable systems and prioritize product understanding, structural thinking, and rapid, responsible execution.
 
-This is **not** a normal startup environment.  
-We are looking for people who can take ownership, think structurally, move fast, and grow with the product.
+## Role Overview
+- **Position:** Frontend Engineer
+- **Location:** Onsite
+- **Compensation:** ₹30,000/month
+- **Openings:** 1
 
-## 💼 Role details
+## Key Responsibilities
+- Design and develop intuitive product UI/UX and dashboard systems.
+- Build interfaces for institutional workflows and reports & analytics.
+- Ensure highly responsive and accessible frontend systems.
 
-**Role:** Frontend Engineer  
-**Openings:** 1  
-**Location:** Onsite  
-**Pay:** ₹30,000/month  
+## Required Skills & Qualifications
+- Proficiency in React and Next.js.
+- Strong experience with Tailwind CSS and modern UI systems.
+- Expertise in responsive design and data visualization.
+- Solid understanding of Figma and design handoffs.
 
-## 🎯 What you'll work on
-- Product UI/UX
-- Dashboard systems
-- Institutional workflows
-- Reports & analytics interfaces
-- Responsive frontend systems
+## What We Value
+- **Ownership:** Taking full responsibility for your work.
+- **Strategic Thinking:** Prioritizing problem-solving over simple task execution.
+- **Agility:** Moving with speed while maintaining responsibility and quality.
+- **Adaptability:** Maintaining curiosity and a willingness to learn.
+- **Product Focus:** Understanding the broader product vision rather than isolated coding.
 
-## 🛠️ Skills expected
-- React / Next.js
-- Tailwind / UI systems
-- Responsive design
-- Data visualization
-- Figma understanding
-
-## 💎 What We Value
-
-- **Ownership over excuses**
-- **Thinking over task execution**
-- **Speed with responsibility**
-- **Curiosity and adaptability**
-- **Product understanding over isolated coding**
-
-We are building long-term systems, not short-term demos.
-
-If you want to work on AI systems, workforce intelligence, simulations, SaaS infrastructure, and large-scale readiness ecosystems, apply with us.
-
-## ⚡ How to Apply
-
-**Apply with:**
-- Resume
-- GitHub/Portfolio
-- Relevant project links
-- Short intro about yourself
+## How to Apply
+Please submit your application including:
+- An updated resume.
+- Your GitHub or portfolio link.
+- Links to relevant projects.
+- A brief introduction about yourself.

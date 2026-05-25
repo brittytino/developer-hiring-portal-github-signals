@@ -165,6 +165,10 @@ export function JobForm({ mode, job, viewerRole }: { mode: JobFormMode; job?: Jo
     
     formData.set("skills", JSON.stringify(skills));
     formData.set("requirements", JSON.stringify(requirements.filter((r) => r.trim())));
+    
+    // Remove the binary file from formData to avoid Next.js Server Action 1MB body limit errors
+    formData.delete("logo");
+    
     if (logoUrl) {
       formData.set("logoUrl", logoUrl);
     }
