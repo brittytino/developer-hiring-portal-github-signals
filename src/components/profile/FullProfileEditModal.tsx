@@ -6,16 +6,18 @@ import { X, Save, User, Briefcase, Link as LinkIcon, Loader } from "lucide-react
 import { updateProfileMultiple, updateUserField } from "@/actions/profile-actions";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
+import CreatableSelect from 'react-select/creatable';
 
 interface FullProfileEditModalProps {
   user: any;
   profile: any;
   onClose: () => void;
+  initialTab?: "basic" | "professional" | "links" | "skills";
 }
 
-export function FullProfileEditModal({ user, profile, onClose }: FullProfileEditModalProps) {
+export function FullProfileEditModal({ user, profile, onClose, initialTab = "basic" }: FullProfileEditModalProps) {
   const router = useRouter();
-  const [activeTab, setActiveTab] = useState<"basic" | "professional" | "links">("basic");
+  const [activeTab, setActiveTab] = useState<"basic" | "professional" | "links" | "skills">(initialTab);
   const [saving, setSaving] = useState(false);
 
   // Form State
@@ -34,6 +36,7 @@ export function FullProfileEditModal({ user, profile, onClose }: FullProfileEdit
     degree: profile?.degree || "",
     graduationYear: profile?.graduationYear || "",
     availability: profile?.availability || "",
+    skills: Array.isArray(profile?.skills) ? profile.skills : [],
   });
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
@@ -63,6 +66,7 @@ export function FullProfileEditModal({ user, profile, onClose }: FullProfileEdit
         degree: formData.degree,
         graduationYear: formData.graduationYear,
         availability: formData.availability,
+        skills: formData.skills,
       };
 
       const result = await updateProfileMultiple(profileData);
@@ -84,8 +88,72 @@ export function FullProfileEditModal({ user, profile, onClose }: FullProfileEdit
   const tabs = [
     { id: "basic", label: "Basic Info", icon: User },
     { id: "professional", label: "Professional", icon: Briefcase },
+    { id: "skills", label: "Skills", icon: Loader },
     { id: "links", label: "Social & Links", icon: LinkIcon },
   ] as const;
+
+  const popularSkills = [
+    "JavaScript", "TypeScript", "React", "Next.js", "Node.js", "Python", 
+    "Go", "Rust", "Java", "C++", "C#", "Ruby", "PHP", "Swift", "Kotlin", 
+    "SQL", "PostgreSQL", "MongoDB", "Docker", "Kubernetes", "AWS", "GraphQL", "Tailwind CSS"
+  ].map(s => ({ value: s, label: s }));
+
+  const currentSkills = formData.skills.map((s: string) => ({ value: s, label: s }));
+
+  const customStyles = {
+    control: (provided: any, state: any) => ({
+      ...provided,
+      backgroundColor: 'var(--surface-2)',
+      borderColor: state.isFocused ? '#6366f1' : 'var(--border)',
+      boxShadow: state.isFocused ? '0 0 0 2px rgba(99, 102, 241, 0.2)' : 'none',
+      '&:hover': {
+        borderColor: state.isFocused ? '#6366f1' : 'var(--border)'
+      },
+      borderRadius: '0.75rem',
+      padding: '0.2rem',
+    }),
+    menu: (provided: any) => ({
+      ...provided,
+      backgroundColor: 'var(--surface-2)',
+      border: '1px solid var(--border)',
+      borderRadius: '0.75rem',
+      overflow: 'hidden',
+      zIndex: 100,
+    }),
+    option: (provided: any, state: any) => ({
+      ...provided,
+      backgroundColor: state.isFocused ? 'var(--surface-3)' : 'transparent',
+      color: 'var(--text)',
+      cursor: 'pointer',
+      '&:hover': {
+        backgroundColor: 'var(--surface-3)',
+      }
+    }),
+    multiValue: (provided: any) => ({
+      ...provided,
+      backgroundColor: '#4f46e5',
+      borderRadius: '0.5rem',
+    }),
+    multiValueLabel: (provided: any) => ({
+      ...provided,
+      color: 'white',
+      fontWeight: 'bold',
+      fontSize: '0.85rem',
+    }),
+    multiValueRemove: (provided: any) => ({
+      ...provided,
+      color: 'white',
+      '&:hover': {
+        backgroundColor: '#4338ca',
+        color: 'white',
+        borderRadius: '0 0.5rem 0.5rem 0',
+      }
+    }),
+    input: (provided: any) => ({
+      ...provided,
+      color: 'var(--text)',
+    }),
+  };
 
   return (
     <AnimatePresence>
@@ -199,6 +267,29 @@ export function FullProfileEditModal({ user, profile, onClose }: FullProfileEdit
                       <label className="block text-sm font-bold text-[var(--text)] text-[var(--muted)] mb-2">Graduation Year</label>
                       <input type="text" name="graduationYear" value={formData.graduationYear} onChange={handleChange} className="w-full px-4 py-2.5 rounded-xl border border-[var(--border)] bg-[var(--surface-2)] text-[var(--text)] focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition-all" placeholder="2024" />
                     </div>
+                  </div>
+                </div>
+              )}
+
+              {activeTab === "skills" && (
+                <div className="space-y-5 animate-in fade-in slide-in-from-right-4 duration-300">
+                  <div>
+                    <label className="block text-sm font-bold text-[var(--text)] text-[var(--muted)] mb-2">Technical Skills & Languages</label>
+                    <CreatableSelect
+                      isMulti
+                      options={popularSkills}
+                      value={currentSkills}
+                      onChange={(newValue) => {
+                        setFormData(prev => ({
+                          ...prev,
+                          skills: newValue.map((v: any) => v.value)
+                        }));
+                      }}
+                      styles={customStyles}
+                      placeholder="Select or type to add skills..."
+                      classNamePrefix="react-select"
+                    />
+                    <p className="text-xs text-[var(--muted-2)] mt-2">Type a skill and press Enter to add a custom skill, or select from the dropdown.</p>
                   </div>
                 </div>
               )}

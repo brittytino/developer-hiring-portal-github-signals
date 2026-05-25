@@ -37,8 +37,8 @@ export function ProfilePageClient({
   completionScore,
   skills,
 }: any) {
-  const [editingField, setEditingField] = useState<string | null>(null);
   const [isEditProfileOpen, setIsEditProfileOpen] = useState(false);
+  const [initialEditTab, setInitialEditTab] = useState<"basic" | "professional" | "links" | "skills">("basic");
   const [isResumeUploadOpen, setIsResumeUploadOpen] = useState(false);
   const [refresh, setRefresh] = useState(0);
 
@@ -61,7 +61,7 @@ export function ProfilePageClient({
 
   return (
     <div className="w-full h-full flex flex-col">
-      <div className="max-w-[1200px] mx-auto w-full flex flex-col h-full space-y-6">
+      <div className="w-full flex flex-col h-full space-y-6">
         {/* Top Header Card */}
         <div className="shrink-0 bg-[var(--surface)] rounded-2xl p-6 md:p-8 border border-[var(--border)] shadow-sm flex flex-col xl:flex-row xl:items-center justify-between gap-8 relative overflow-hidden">
           {/* Subtle Background gradient */}
@@ -123,9 +123,9 @@ export function ProfilePageClient({
             </div>
           </div>
 
-          {/* Right Stats Area */}
-          <div className="flex items-start xl:items-center gap-4 z-10 w-full xl:w-auto overflow-x-auto pb-2 xl:pb-0">
-            <div className="flex bg-indigo-50/40 rounded-2xl border border-indigo-50/50 p-4 gap-6 shrink-0">
+          {/* Right Stats Area & Edit Button */}
+          <div className="flex flex-col sm:flex-row xl:flex-row items-start sm:items-center xl:items-center gap-4 z-10 w-full xl:w-auto">
+            <div className="flex bg-indigo-50/40 rounded-2xl border border-indigo-50/50 p-4 gap-6 shrink-0 overflow-x-auto w-full sm:w-auto pb-2 sm:pb-0">
               {/* Stat 1 */}
               <div className="flex items-center gap-3 pr-6 border-r border-indigo-100/50">
                 <div className="w-10 h-10 rounded-full bg-purple-100 text-purple-600 flex items-center justify-center">
@@ -190,7 +190,7 @@ export function ProfilePageClient({
 
             <button 
               onClick={() => setIsEditProfileOpen(true)}
-              className="absolute top-6 right-6 xl:static flex items-center gap-2 px-4 py-2 border border-[var(--border)] bg-[var(--surface)] rounded-xl text-sm font-bold text-[var(--text-2)] hover:bg-[var(--surface-2)] transition-colors shadow-sm shrink-0"
+              className="flex items-center gap-2 px-5 py-2.5 bg-indigo-600 text-white rounded-xl text-sm font-bold hover:bg-indigo-700 transition-colors shadow-sm shrink-0 whitespace-nowrap"
             >
               <Edit2 className="w-4 h-4" /> Edit Profile
             </button>
@@ -198,9 +198,9 @@ export function ProfilePageClient({
         </div>
 
         {/* Main Content Grid */}
-        <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-6 pb-6">
+        <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-6 pb-6">
           {/* Left Column (Span 8) */}
-          <div className="lg:col-span-8 flex flex-col gap-6 overflow-y-auto pr-2">
+          <div className="lg:col-span-8 flex flex-col gap-6">
             {/* About Me */}
             <div className="bg-[var(--surface)] rounded-2xl p-6 md:p-8 border border-[var(--border)] shadow-sm">
               <div className="flex justify-between items-center mb-4">
@@ -297,7 +297,10 @@ export function ProfilePageClient({
                 <h2 className="text-lg font-bold text-[var(--text)]">Skills</h2>
                 <button 
                   className="text-sm font-bold text-blue-600 hover:underline flex items-center gap-1.5"
-                  onClick={() => setEditingField("skills")}
+                  onClick={() => {
+                    setInitialEditTab("skills");
+                    setIsEditProfileOpen(true);
+                  }}
                 >
                   <Edit2 className="w-3.5 h-3.5" /> Edit
                 </button>
@@ -365,7 +368,7 @@ export function ProfilePageClient({
           </div>
 
           {/* Right Column (Span 4) */}
-          <div className="lg:col-span-4 flex flex-col gap-6 overflow-y-auto pr-2">
+          <div className="lg:col-span-4 flex flex-col gap-6">
             {/* Profile Completion */}
             <div className="bg-[var(--surface)] rounded-2xl p-6 border border-[var(--border)] shadow-sm flex flex-col items-center">
               <h2 className="text-base font-bold text-[var(--text)] self-start mb-6">
@@ -478,7 +481,11 @@ export function ProfilePageClient({
         <FullProfileEditModal 
           user={user} 
           profile={profile} 
-          onClose={() => setIsEditProfileOpen(false)} 
+          onClose={() => {
+            setIsEditProfileOpen(false);
+            setInitialEditTab("basic");
+          }} 
+          initialTab={initialEditTab}
         />
       )}
 

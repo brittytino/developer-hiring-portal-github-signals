@@ -206,8 +206,37 @@ export default async function DevDashboardPage() {
   });
 
   if (!user) redirect("/login");
-
   const profile = user.profile;
+  if (!profile) redirect("/profile");
+
+  // Calculate Streak dynamically from GitHub SVG
+  let currentStreak = 0;
+  if (profile.githubUsername) {
+    try {
+      const res = await fetch(`https://ghchart.rshah.org/22c55e/${profile.githubUsername}`, { next: { revalidate: 3600 } });
+      if (res.ok) {
+        const svg = await res.text();
+        const regex = /data-score="(\d+)"\s+data-date="(\d{4}-\d{2}-\d{2})"/g;
+        let match;
+        const days = [];
+        while ((match = regex.exec(svg)) !== null) {
+          days.push({ score: parseInt(match[1], 10), date: match[2] });
+        }
+        days.reverse();
+        for (let i = 0; i < days.length; i++) {
+          if (days[i].score > 0) {
+            currentStreak++;
+          } else if (i !== 0) {
+            break;
+          }
+        }
+      }
+    } catch (e) {
+      console.error("Failed to fetch streak", e);
+    }
+  }
+
+
   const skills = Array.isArray(profile?.skills) ? (profile.skills as string[]) : [];
   const pinnedRepos = Array.isArray(profile?.pinnedRepos) ? (profile.pinnedRepos as unknown as PinnedRepo[]) : [];
   
@@ -430,10 +459,12 @@ export default async function DevDashboardPage() {
                   <span className="text-green-500 text-lg">🔥</span>
                 </div>
                 <div>
-                  <div className="text-xl font-black text-[var(--text)] leading-none">7</div>
+                  <div className="text-xl font-black text-[var(--text)] leading-none">{currentStreak}</div>
                   <div className="text-[11px] font-bold text-[var(--muted-2)] mt-1 uppercase tracking-wide">Day Streak</div>
                 </div>
-                <div className="ml-auto text-[11px] font-bold text-[var(--muted-2)]">Keep it up! 🔥</div>
+                <div className="ml-auto text-[11px] font-bold text-[var(--muted-2)]">
+                  {currentStreak > 0 ? "Keep it up! 🔥" : "Start your streak today!"}
+                </div>
               </div>
 
               {/* GitHub Heatmap */}

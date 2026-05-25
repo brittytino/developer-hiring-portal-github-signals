@@ -101,7 +101,7 @@ export function GitHubSyncClient({ profile, pinnedRepos }: { profile: any; pinne
 
   return (
     <div className="w-full h-full flex flex-col">
-      <div className="max-w-[1200px] mx-auto w-full flex flex-col h-full space-y-6 overflow-y-auto pr-2 pb-12">
+      <div className="w-full flex flex-col h-full space-y-6 pb-12">
         
         {/* Header Section */}
         <div className="shrink-0 flex flex-col md:flex-row justify-between items-start md:items-center bg-[var(--surface)] rounded-2xl p-6 lg:p-8 border border-[var(--border)] shadow-sm relative overflow-hidden">

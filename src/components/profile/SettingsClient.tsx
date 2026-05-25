@@ -89,7 +89,7 @@ export function SettingsClient({ session, profile }: { session: any; profile: an
 
   return (
     <div className="w-full h-full flex flex-col">
-      <div className="max-w-[1100px] mx-auto w-full h-full flex flex-col pb-12 overflow-y-auto pr-2">
+      <div className="w-full h-full flex flex-col pb-12">
         
         {/* Header */}
         <div className="mb-8">
