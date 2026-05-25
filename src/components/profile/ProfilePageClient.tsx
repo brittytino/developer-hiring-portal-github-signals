@@ -23,8 +23,9 @@ import {
   Download,
   ArrowRight,
 } from "lucide-react";
-import { ProfileEditModal } from "@/components/profile/ProfileEditModal";
 import { ResumeViewerDialog } from "@/components/profile/ResumeViewerDialog";
+import { ResumeUploadCard } from "@/components/profile/ResumeUploadCard";
+import { FullProfileEditModal } from "@/components/profile/FullProfileEditModal";
 import { SyncGitHubButton } from "@/components/profile/SyncGitHubButton";
 import { formatDistanceToNow } from "date-fns";
 
@@ -37,6 +38,8 @@ export function ProfilePageClient({
   skills,
 }: any) {
   const [editingField, setEditingField] = useState<string | null>(null);
+  const [isEditProfileOpen, setIsEditProfileOpen] = useState(false);
+  const [isResumeUploadOpen, setIsResumeUploadOpen] = useState(false);
   const [refresh, setRefresh] = useState(0);
 
   // Reusable Skill Tag Component
@@ -57,10 +60,10 @@ export function ProfilePageClient({
   );
 
   return (
-    <div className="w-full pb-8">
-      <div className="max-w-[1200px] mx-auto space-y-6">
+    <div className="w-full h-full flex flex-col">
+      <div className="max-w-[1200px] mx-auto w-full flex flex-col h-full space-y-6">
         {/* Top Header Card */}
-        <div className="bg-white rounded-2xl p-6 md:p-8 border border-gray-100 shadow-sm flex flex-col xl:flex-row xl:items-center justify-between gap-8 relative overflow-hidden">
+        <div className="shrink-0 bg-white rounded-2xl p-6 md:p-8 border border-gray-100 shadow-sm flex flex-col xl:flex-row xl:items-center justify-between gap-8 relative overflow-hidden">
           {/* Subtle Background gradient */}
           <div className="absolute top-0 right-0 w-96 h-96 bg-indigo-50/50 rounded-full blur-3xl -z-10 translate-x-1/3 -translate-y-1/3" />
 
@@ -177,16 +180,13 @@ export function ProfilePageClient({
                   <div className="text-xl font-black text-slate-900 leading-tight">
                     {stats?.rejected ?? 0}
                   </div>
-                  <div className="text-[11px] font-semibold text-slate-500 uppercase tracking-wide">
-                    Rejected
-                  </div>
-                  <div className="text-[10px] text-slate-400">Not Selected</div>
+                  <div className="absolute top-0 left-0 h-full bg-gradient-to-r from-emerald-400 to-emerald-500 rounded-full transition-all duration-1000" style={{ width: `${completionScore || 15}%` }} />
                 </div>
               </div>
             </div>
 
             <button 
-              onClick={() => setEditingField("basicInfo")}
+              onClick={() => setIsEditProfileOpen(true)}
               className="absolute top-6 right-6 xl:static flex items-center gap-2 px-4 py-2 border border-gray-200 bg-white rounded-xl text-sm font-bold text-slate-700 hover:bg-gray-50 transition-colors shadow-sm shrink-0"
             >
               <Edit2 className="w-4 h-4" /> Edit Profile
@@ -195,15 +195,15 @@ export function ProfilePageClient({
         </div>
 
         {/* Main Content Grid */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-6 pb-6">
           {/* Left Column (Span 8) */}
-          <div className="lg:col-span-8 space-y-6">
+          <div className="lg:col-span-8 flex flex-col gap-6 overflow-y-auto pr-2">
             {/* About Me */}
             <div className="bg-white rounded-2xl p-6 md:p-8 border border-gray-100 shadow-sm">
               <div className="flex justify-between items-center mb-4">
                 <h2 className="text-lg font-bold text-slate-900">About Me</h2>
                 <button 
-                  onClick={() => setEditingField("bio")}
+                  onClick={() => setIsEditProfileOpen(true)}
                   className="text-sm font-bold text-blue-600 hover:underline flex items-center gap-1.5"
                 >
                   <Edit2 className="w-3.5 h-3.5" /> Edit
@@ -220,7 +220,7 @@ export function ProfilePageClient({
                 </div>
                 <div 
                   className="text-sm font-bold text-slate-900 cursor-pointer hover:text-blue-600"
-                  onClick={() => setEditingField("location")}
+                  onClick={() => setIsEditProfileOpen(true)}
                 >
                   {profile?.location || "-"}
                 </div>
@@ -246,7 +246,6 @@ export function ProfilePageClient({
                 <div>
                   <span 
                     className="px-2.5 py-1 rounded-md bg-emerald-50 text-emerald-700 text-xs font-bold border border-emerald-100 cursor-pointer hover:bg-emerald-100"
-                    onClick={() => setEditingField("availability")}
                   >
                     {profile?.availability || "Available for Opportunities"}
                   </span>
@@ -257,7 +256,7 @@ export function ProfilePageClient({
                 </div>
                 <div 
                   className="text-sm font-bold text-slate-900 cursor-pointer hover:text-blue-600"
-                  onClick={() => setEditingField("primaryRole")}
+                  onClick={() => setIsEditProfileOpen(true)}
                 >
                   {profile?.primaryRole || "Software Engineer"}
                 </div>
@@ -267,7 +266,7 @@ export function ProfilePageClient({
                 </div>
                 <div 
                   className="text-sm font-bold text-slate-900 capitalize cursor-pointer hover:text-blue-600"
-                  onClick={() => setEditingField("experienceLevel")}
+                  onClick={() => setIsEditProfileOpen(true)}
                 >
                   {profile?.experienceLevel || "Fresher"}
                 </div>
@@ -345,80 +344,10 @@ export function ProfilePageClient({
                 )}
               </div>
             </div>
-
-            {/* Connected Accounts */}
-            <div className="bg-white rounded-2xl p-6 md:p-8 border border-gray-100 shadow-sm">
-              <h2 className="text-lg font-bold text-slate-900 mb-6">
-                Connected Accounts
-              </h2>
-
-              <div className="space-y-3">
-                <div className="flex items-center justify-between p-4 rounded-xl border border-gray-100">
-                  <div className="flex items-center gap-4">
-                    <div className="w-10 h-10 rounded-full bg-slate-900 text-white flex items-center justify-center">
-                      <Github className="w-5 h-5" />
-                    </div>
-                    <div>
-                      <h4 className="text-sm font-bold text-slate-900 flex items-center gap-6">
-                        GitHub
-                        <span className="text-xs font-medium text-slate-500">
-                          {profile?.githubUsername || 'Not connected'}
-                        </span>
-                      </h4>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    {profile?.githubUsername ? (
-                      <span className="px-3 py-1 bg-emerald-50 text-emerald-600 rounded-full text-[11px] font-bold border border-emerald-100">
-                        Connected
-                      </span>
-                    ) : (
-                      <SyncGitHubButton />
-                    )}
-                    <button className="text-slate-400 hover:text-slate-600">
-                      <MoreVertical className="w-5 h-5" />
-                    </button>
-                  </div>
-                </div>
-
-                <div className="flex items-center justify-between p-4 rounded-xl border border-gray-100">
-                  <div className="flex items-center gap-4">
-                    <div className="w-10 h-10 rounded-full bg-[#0077b5] text-white flex items-center justify-center">
-                      <Linkedin className="w-5 h-5 fill-current" />
-                    </div>
-                    <div>
-                      <h4 className="text-sm font-bold text-slate-900 flex items-center gap-6">
-                        LinkedIn
-                        <span className="text-xs font-medium text-slate-500">
-                          {profile?.linkedinUrl ? profile.linkedinUrl.split('/').pop() : 'Not connected'}
-                        </span>
-                      </h4>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    {profile?.linkedinUrl ? (
-                      <span className="px-3 py-1 bg-emerald-50 text-emerald-600 rounded-full text-[11px] font-bold border border-emerald-100">
-                        Connected
-                      </span>
-                    ) : (
-                      <button 
-                        className="text-xs font-bold text-blue-600 hover:underline"
-                        onClick={() => setEditingField("linkedinUrl")}
-                      >
-                        Connect
-                      </button>
-                    )}
-                    <button className="text-slate-400 hover:text-slate-600">
-                      <MoreVertical className="w-5 h-5" />
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </div>
           </div>
 
           {/* Right Column (Span 4) */}
-          <div className="lg:col-span-4 space-y-6">
+          <div className="lg:col-span-4 flex flex-col gap-6 overflow-y-auto pr-2">
             {/* Profile Completion */}
             <div className="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm flex flex-col items-center">
               <h2 className="text-base font-bold text-slate-900 self-start mb-6">
@@ -431,7 +360,6 @@ export function ProfilePageClient({
                   className="w-full h-full transform -rotate-90"
                   viewBox="0 0 100 100"
                 >
-                  {/* Background Circle */}
                   <circle
                     cx="50"
                     cy="50"
@@ -441,7 +369,6 @@ export function ProfilePageClient({
                     fill="transparent"
                     className="text-indigo-50"
                   />
-                  {/* Progress Circle (dynamic) */}
                   <circle
                     cx="50"
                     cy="50"
@@ -465,140 +392,50 @@ export function ProfilePageClient({
                 </div>
               </div>
 
-              {/* Checklist */}
-              <div className="w-full space-y-3 mb-8">
-                {[
-                  { label: "Basic Information", done: !!profile?.location },
-                  { label: "About You", done: !!profile?.bio },
-                  { label: "Skills", done: skills && skills.length > 0 },
-                  { label: "Experience", done: !!profile?.yearsExperience },
-                  { label: "Resume", done: !!profile?.resumeUrl }
-                ].map((item, i) => (
-                  <div key={i} className={`flex items-center gap-3 text-sm ${item.done ? 'font-semibold text-slate-700' : 'font-medium text-slate-400'}`}>
-                    {item.done ? (
-                      <CheckCircle2 className="w-5 h-5 text-emerald-500 shrink-0" />
-                    ) : (
-                      <CircleDashed className="w-5 h-5 shrink-0" />
-                    )}
-                    {item.label}
-                  </div>
-                ))}
-              </div>
-
-              <button className="w-full py-2.5 rounded-xl bg-indigo-50 text-indigo-600 font-bold text-sm flex items-center justify-center gap-2 hover:bg-indigo-100 transition-colors">
-                <ArrowRight className="w-4 h-4" /> Improve Profile
-              </button>
-            </div>
-
-            {/* Preferences */}
-            <div className="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm">
-              <div className="flex justify-between items-center mb-6">
-                <h2 className="text-base font-bold text-slate-900">
-                  Preferences
-                </h2>
-                <button 
-                  className="text-sm font-bold text-blue-600 hover:underline"
-                  onClick={() => setEditingField("preferences")}
-                >
-                  Edit
-                </button>
-              </div>
-
-              <div className="space-y-6">
-                <div className="flex gap-4">
-                  <div className="w-8 h-8 rounded-full bg-slate-50 border border-slate-100 flex items-center justify-center shrink-0">
-                    <Briefcase className="w-4 h-4 text-slate-500" />
-                  </div>
-                  <div>
-                    <h4 className="text-sm font-bold text-slate-900">
-                      Job Types
-                    </h4>
-                    <p className="text-xs font-semibold text-slate-500 mt-0.5">
-                      Full-time, Internship
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex gap-4">
-                  <div className="w-8 h-8 rounded-full bg-slate-50 border border-slate-100 flex items-center justify-center shrink-0">
-                    <MapPin className="w-4 h-4 text-slate-500" />
-                  </div>
-                  <div>
-                    <h4 className="text-sm font-bold text-slate-900">
-                      Preferred Locations
-                    </h4>
-                    <p className="text-xs font-semibold text-slate-500 mt-0.5">
-                      {profile?.remotePreference === 'remote' ? 'Remote Only' : profile?.remotePreference === 'hybrid' ? 'Hybrid, Remote' : profile?.remotePreference === 'onsite' ? 'On-site Only' : 'Remote, Bengaluru, Coimbatore'}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex gap-4">
-                  <div className="w-8 h-8 rounded-full bg-slate-50 border border-slate-100 flex items-center justify-center shrink-0">
-                    <DollarSign className="w-4 h-4 text-slate-500" />
-                  </div>
-                  <div>
-                    <h4 className="text-sm font-bold text-slate-900">
-                      Salary Expectation
-                    </h4>
-                    <p className="text-xs font-semibold text-slate-500 mt-0.5">
-                      {profile?.monthlySalary ? `$${profile.monthlySalary}/mo` : 'Not specified'}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex gap-4">
-                  <div className="w-8 h-8 rounded-full bg-slate-50 border border-slate-100 flex items-center justify-center shrink-0">
-                    <Clock className="w-4 h-4 text-slate-500" />
-                  </div>
-                  <div>
-                    <h4 className="text-sm font-bold text-slate-900">
-                      Notice Period
-                    </h4>
-                    <p className="text-xs font-semibold text-slate-500 mt-0.5">
-                      {profile?.availability || 'Immediately'}
-                    </p>
-                  </div>
-                </div>
-              </div>
+              <p className="text-xs text-slate-500 mt-4 leading-relaxed font-medium">
+                Your profile is looking great! Add more details to attract better opportunities.
+              </p>
             </div>
 
             {/* Resume */}
             <div className="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm">
               <div className="flex justify-between items-center mb-6">
                 <h2 className="text-base font-bold text-slate-900">Resume</h2>
-                <button 
-                  className="text-sm font-bold text-blue-600 hover:underline"
-                  onClick={() => setEditingField("resumeUrl")}
-                >
-                  Update
-                </button>
               </div>
 
               {profile?.resumeUrl ? (
-                <div className="flex items-center justify-between p-3 rounded-xl border border-gray-100 bg-slate-50 hover:bg-slate-100/80 transition-colors">
+                <div className="flex items-center justify-between p-3 rounded-xl border border-gray-100 bg-slate-50">
                   <div className="flex items-center gap-3 overflow-hidden">
                     <div className="w-10 h-10 rounded-lg bg-white border border-slate-200 flex items-center justify-center shrink-0 text-slate-500">
                       <FileText className="w-5 h-5" />
                     </div>
                     <div className="truncate">
-                      <h4 className="text-sm font-bold text-slate-900 truncate">
-                        {user?.name?.split(' ')[0] || 'User'}_Resume.pdf
-                      </h4>
-                      <p className="text-[11px] font-semibold text-slate-400 mt-0.5">
-                        PDF Document
+                      <h3 className="text-sm font-bold text-slate-900 truncate max-w-[150px]">
+                        {profile?.resumeUrl ? profile.resumeUrl.split('/').pop() : "No Resume Uploaded"}
+                      </h3>
+                      <p className="text-xs text-slate-500 font-medium mt-0.5">
+                        {profile?.resumeUrl ? "PDF Document" : "Upload to strengthen profile"}
                       </p>
                     </div>
                   </div>
-                  <div className="flex items-center gap-1 shrink-0 ml-2">
-                    <ResumeViewerDialog
-                      resumeUrl={profile.resumeUrl}
-                      triggerLabel=""
-                      triggerIcon={<Download className="w-4 h-4 text-slate-500" />}
-                      buttonClassName="w-8 h-8 rounded-full flex items-center justify-center hover:bg-white hover:shadow-sm p-0 bg-transparent border-none"
-                    />
-                    <button className="w-8 h-8 rounded-full flex items-center justify-center text-slate-500 hover:bg-white hover:shadow-sm">
-                      <MoreVertical className="w-4 h-4" />
+                  <div className="flex items-center gap-2">
+                    {profile?.resumeUrl && (
+                      <ResumeViewerDialog 
+                        resumeUrl={profile.resumeUrl} 
+                        triggerLabel=""
+                        triggerIcon={
+                          <div className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition-colors">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-eye"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg>
+                          </div>
+                        }
+                        buttonClassName="p-0 border-0 bg-transparent"
+                      />
+                    )}
+                    <button 
+                      onClick={() => setIsResumeUploadOpen(true)}
+                      className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition-colors"
+                    >
+                      <Edit2 className="w-4 h-4" />
                     </button>
                   </div>
                 </div>
@@ -607,7 +444,7 @@ export function ProfilePageClient({
                   <p className="text-[13px] font-medium text-slate-500 mb-2">No resume uploaded</p>
                   <button 
                     className="text-[12px] font-bold text-blue-600 hover:underline"
-                    onClick={() => setEditingField("resumeUrl")}
+                    onClick={() => setIsResumeUploadOpen(true)}
                   >
                     Upload now
                   </button>
@@ -619,14 +456,28 @@ export function ProfilePageClient({
       </div>
 
       {/* Edit Modal */}
-      {editingField && (
-        <ProfileEditModal
-          field={editingField}
-          currentValue={profile?.[editingField] || ""}
-          label={editingField.charAt(0).toUpperCase() + editingField.slice(1)}
-          onClose={() => setEditingField(null)}
-          onSuccess={() => setRefresh(refresh + 1)}
+      {isEditProfileOpen && (
+        <FullProfileEditModal 
+          user={user} 
+          profile={profile} 
+          onClose={() => setIsEditProfileOpen(false)} 
         />
+      )}
+
+      {/* Resume Upload Modal */}
+      {isResumeUploadOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-xl w-full max-w-md border border-gray-100 dark:border-slate-800 p-6 relative">
+            <button 
+              onClick={() => setIsResumeUploadOpen(false)}
+              className="absolute top-4 right-4 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-x"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+            </button>
+            <h2 className="text-xl font-bold mb-4 text-slate-900 dark:text-white">Update Resume</h2>
+            <ResumeUploadCard resumeUrl={profile?.resumeUrl} />
+          </div>
+        </div>
       )}
     </div>
   );

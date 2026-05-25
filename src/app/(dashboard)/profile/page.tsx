@@ -54,14 +54,16 @@ export default async function ProfilePage() {
     : [];
 
   return (
-    <ProfilePageClient
-      user={session.user}
-      profile={profile}
-      applications={applications}
-      stats={stats}
-      completionScore={completionScore}
-      skills={skills}
-    />
+    <div className="h-screen bg-[#fafafa] p-6 lg:p-10 font-sans text-slate-900 w-full overflow-hidden">
+      <ProfilePageClient
+        user={session.user}
+        profile={profile}
+        applications={applications}
+        stats={stats}
+        completionScore={completionScore}
+        skills={skills}
+      />
+    </div>
   );
 }
 

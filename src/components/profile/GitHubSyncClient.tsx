@@ -100,11 +100,11 @@ export function GitHubSyncClient({ profile, pinnedRepos }: { profile: any; pinne
   const hasGitHub = !!profile?.githubUsername;
 
   return (
-    <div className="w-full pb-8">
-      <div className="max-w-[1200px] mx-auto space-y-6">
+    <div className="w-full h-full flex flex-col">
+      <div className="max-w-[1200px] mx-auto w-full flex flex-col h-full space-y-6">
         
         {/* Header Section */}
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-center bg-white rounded-2xl p-8 border border-gray-100 shadow-sm relative overflow-hidden">
+        <div className="shrink-0 flex flex-col md:flex-row justify-between items-start md:items-center bg-white rounded-2xl p-6 lg:p-8 border border-gray-100 shadow-sm relative overflow-hidden">
           <div className="max-w-xl relative z-10">
             <h1 className="text-3xl font-bold mb-3 text-slate-900">GitHub Sync</h1>
             <p className="text-slate-500 text-[15px] leading-relaxed">
@@ -134,13 +134,13 @@ export function GitHubSyncClient({ profile, pinnedRepos }: { profile: any; pinne
         </div>
 
         {errorMessage && (
-          <div className="bg-red-50 text-red-600 p-4 rounded-xl border border-red-100 text-sm font-semibold">
+          <div className="shrink-0 bg-red-50 text-red-600 p-4 rounded-xl border border-red-100 text-sm font-semibold">
             {errorMessage}
           </div>
         )}
 
         {/* GitHub Connected Status Card */}
-        <div className="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div className="shrink-0 bg-white rounded-2xl p-6 border border-gray-100 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div className="flex items-center gap-5">
             <div className="w-14 h-14 bg-slate-900 rounded-full flex items-center justify-center">
               <Github className="w-8 h-8 text-white" />
@@ -186,7 +186,7 @@ export function GitHubSyncClient({ profile, pinnedRepos }: { profile: any; pinne
 
         {/* Stats & Last Sync Row */}
         {hasGitHub && (
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div className="shrink-0 grid grid-cols-1 lg:grid-cols-3 gap-6">
             
             {/* Sync Overview */}
             <div className="lg:col-span-2 bg-white rounded-2xl p-6 border border-gray-100 shadow-sm">
@@ -225,11 +225,13 @@ export function GitHubSyncClient({ profile, pinnedRepos }: { profile: any; pinne
                 {/* Stat 4 */}
                 <div className="flex items-center gap-4">
                   <div className="w-12 h-12 rounded-full bg-blue-50 text-blue-500 flex items-center justify-center shrink-0">
-                    <GitPullRequest className="w-5 h-5" />
+                    <Activity className="w-5 h-5" />
                   </div>
                   <div className="min-w-0">
-                    <div className="text-2xl font-bold text-slate-900 truncate">{profile.mergedPRs || 0}</div>
-                    <div className="text-xs text-slate-500 font-medium truncate">Pull Requests</div>
+                    <div className="text-2xl font-bold text-slate-900 truncate">
+                      {profile.contributionData && typeof profile.contributionData === 'object' && 'commits' in profile.contributionData ? (profile.contributionData as any).commits : 0}
+                    </div>
+                    <div className="text-xs text-slate-500 font-medium truncate">Contributions</div>
                   </div>
                 </div>
               </div>
@@ -267,18 +269,18 @@ export function GitHubSyncClient({ profile, pinnedRepos }: { profile: any; pinne
 
         {/* Main Content Bottom Row */}
         {hasGitHub && (
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-3 gap-6 pb-6">
             
             {/* Synced Repositories */}
-            <div className="lg:col-span-2 bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden flex flex-col">
+            <div className="lg:col-span-2 bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden flex flex-col h-full">
               <div className="p-6 border-b border-gray-50 flex justify-between items-start sm:items-center">
                 <div>
                   <h3 className="text-base font-bold text-slate-900">Synced Repositories</h3>
-                  <p className="text-xs text-slate-500 mt-1 font-medium">These repositories are imported and visible on your profile.</p>
+                  <p className="text-xs text-slate-500 mt-1 font-medium">These repositories are imported and visible here.</p>
                 </div>
               </div>
               
-              <div className="flex-1 divide-y divide-gray-50 max-h-[400px] overflow-y-auto">
+              <div className="flex-1 overflow-y-auto divide-y divide-gray-50 min-h-0">
                 {pinnedRepos && pinnedRepos.length > 0 ? pinnedRepos.map((repo, i) => (
                   <div key={repo.name} className="p-4 px-6 flex items-center justify-between hover:bg-gray-50/50 transition-colors">
                     <div className="flex items-center gap-4">
@@ -311,7 +313,7 @@ export function GitHubSyncClient({ profile, pinnedRepos }: { profile: any; pinne
                 )}
               </div>
 
-              <div className="p-4 border-t border-gray-50 text-center">
+              <div className="shrink-0 p-4 border-t border-gray-50 text-center">
                 <a href={`https://github.com/${profile.githubUsername}`} target="_blank" rel="noopener noreferrer" className="text-blue-600 text-sm font-semibold hover:underline flex items-center justify-center gap-1 mx-auto">
                   View on GitHub <ChevronRight className="w-4 h-4" />
                 </a>
@@ -319,7 +321,7 @@ export function GitHubSyncClient({ profile, pinnedRepos }: { profile: any; pinne
             </div>
 
             {/* Sync Settings */}
-            <div className="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm flex flex-col">
+            <div className="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm flex flex-col h-full overflow-y-auto">
               <h3 className="text-base font-bold text-slate-900 mb-6">Sync Settings</h3>
               
               <div className="space-y-6 flex-1">

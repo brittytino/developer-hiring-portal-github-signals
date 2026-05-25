@@ -46,9 +46,38 @@ export async function POST(req: NextRequest) {
       starCount = match ? parseInt(match[1]) * 1 : 0;
     }
 
-    // Fetch pinned repositories (public ones from GitHub API)
-    const pinsRes = await fetch(`https://api.github.com/repos/${profile.githubUsername}?per_page=6`, { headers });
-    const pinnedRepos = pinsRes.ok ? await pinsRes.json() : [];
+    // Format top 6 repositories (including private)
+    const parsedRepos = Array.isArray(repos) ? repos : [];
+    const pinnedRepos = parsedRepos.slice(0, 6).map((r: any) => ({
+      name: r.name,
+      url: r.html_url,
+      description: r.description,
+      stargazerCount: r.stargazers_count,
+      forkCount: r.forks_count,
+      isPrivate: r.private,
+      primaryLanguage: r.language ? { name: r.language, color: "#6366f1" } : null,
+      updatedAt: r.updated_at
+    }));
+
+    // Fetch PR count
+    let mergedPRs = 0;
+    try {
+      const prsRes = await fetch(`https://api.github.com/search/issues?q=author:${userData.login}+type:pr+is:merged`, { headers });
+      if (prsRes.ok) {
+        const prsData = await prsRes.json();
+        mergedPRs = prsData.total_count || 0;
+      }
+    } catch(e) {}
+
+    // Fetch commit count
+    let totalCommits = 0;
+    try {
+      const commitsRes = await fetch(`https://api.github.com/search/commits?q=author:${userData.login}`, { headers });
+      if (commitsRes.ok) {
+        const commitsData = await commitsRes.json();
+        totalCommits = commitsData.total_count || 0;
+      }
+    } catch(e) {}
 
     // Get top languages from repositories
     const languageMap: Record<string, number> = {};
@@ -76,9 +105,15 @@ export async function POST(req: NextRequest) {
         bio: userData.bio || undefined,
         company: userData.company || undefined,
         twitterUrl: userData.twitter_username ? `https://twitter.com/${userData.twitter_username}` : undefined,
+        pinnedRepos: pinnedRepos,
+        mergedPRs: mergedPRs,
+        contributionData: {
+          commits: totalCommits,
+          prs: mergedPRs,
+        },
         reputationScore: calculateReputationScore({
           stars: starCount,
-          repoCount: repos.length,
+          repoCount: parsedRepos.length,
           followers: userData.followers,
         }),
         updatedAt: new Date(),
