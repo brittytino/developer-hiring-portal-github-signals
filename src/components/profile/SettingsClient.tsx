@@ -106,7 +106,7 @@ export function SettingsClient({ session, profile }: { session: any; profile: an
               className={`pb-3 text-sm font-semibold whitespace-nowrap transition-colors border-b-2 ${
                 activeTab === tab 
                   ? "border-indigo-600 text-indigo-600" 
-                  : "border-transparent text-[var(--muted-2)] hover:text-slate-800"
+                  : "border-transparent text-[var(--muted-2)] hover:text-[var(--text)]"
               }`}
             >
               {tab}

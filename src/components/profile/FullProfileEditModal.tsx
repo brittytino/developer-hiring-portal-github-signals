@@ -100,7 +100,7 @@ export function FullProfileEditModal({ user, profile, onClose }: FullProfileEdit
             <h2 className="text-xl font-bold text-[var(--text)]">Edit Profile</h2>
             <button
               onClick={onClose}
-              className="p-2 hover:bg-gray-100 dark:hover:bg-slate-800 rounded-lg transition-colors"
+              className="p-2 hover:bg-[var(--surface-2)] rounded-lg transition-colors"
             >
               <X className="w-5 h-5 text-[var(--muted-2)]" />
             </button>
@@ -108,7 +108,7 @@ export function FullProfileEditModal({ user, profile, onClose }: FullProfileEdit
 
           <div className="flex flex-1 min-h-0">
             {/* Sidebar Tabs */}
-            <div className="w-48 bg-gray-50 dark:bg-slate-800/50 border-r border-[var(--border)] p-4 space-y-2 shrink-0 overflow-y-auto">
+            <div className="w-48 bg-[var(--surface-2)] /50 border-r border-[var(--border)] p-4 space-y-2 shrink-0 overflow-y-auto">
               {tabs.map((tab) => {
                 const Icon = tab.icon;
                 const isActive = activeTab === tab.id;
@@ -119,7 +119,7 @@ export function FullProfileEditModal({ user, profile, onClose }: FullProfileEdit
                     className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-all ${
                       isActive 
                         ? "bg-indigo-600 text-white shadow-sm" 
-                        : "text-[var(--text-2)] dark:text-[var(--muted)] hover:bg-gray-200 dark:hover:bg-slate-700"
+                        : "text-[var(--text-2)] hover:bg-[var(--surface-2)]"
                     }`}
                   >
                     <Icon className="w-4 h-4" /> {tab.label}
@@ -134,15 +134,15 @@ export function FullProfileEditModal({ user, profile, onClose }: FullProfileEdit
               {activeTab === "basic" && (
                 <div className="space-y-5 animate-in fade-in slide-in-from-right-4 duration-300">
                   <div>
-                    <label className="block text-sm font-bold text-[var(--text)] dark:text-slate-200 mb-2">Full Name</label>
+                    <label className="block text-sm font-bold text-[var(--text)] text-[var(--muted)] mb-2">Full Name</label>
                     <input type="text" name="name" value={formData.name} onChange={handleChange} className="w-full px-4 py-2.5 rounded-xl border border-[var(--border)] bg-[var(--surface-2)] text-[var(--text)] focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition-all" placeholder="John Doe" />
                   </div>
                   <div>
-                    <label className="block text-sm font-bold text-[var(--text)] dark:text-slate-200 mb-2">Location</label>
+                    <label className="block text-sm font-bold text-[var(--text)] text-[var(--muted)] mb-2">Location</label>
                     <input type="text" name="location" value={formData.location} onChange={handleChange} className="w-full px-4 py-2.5 rounded-xl border border-[var(--border)] bg-[var(--surface-2)] text-[var(--text)] focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition-all" placeholder="San Francisco, CA" />
                   </div>
                   <div>
-                    <label className="block text-sm font-bold text-[var(--text)] dark:text-slate-200 mb-2">Bio / About</label>
+                    <label className="block text-sm font-bold text-[var(--text)] text-[var(--muted)] mb-2">Bio / About</label>
                     <textarea name="bio" value={formData.bio} onChange={handleChange} rows={4} className="w-full px-4 py-2.5 rounded-xl border border-[var(--border)] bg-[var(--surface-2)] text-[var(--text)] focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition-all resize-none" placeholder="A brief summary about you..."></textarea>
                   </div>
                 </div>
@@ -151,11 +151,11 @@ export function FullProfileEditModal({ user, profile, onClose }: FullProfileEdit
               {activeTab === "professional" && (
                 <div className="space-y-5 animate-in fade-in slide-in-from-right-4 duration-300">
                   <div>
-                    <label className="block text-sm font-bold text-[var(--text)] dark:text-slate-200 mb-2">Primary Role</label>
+                    <label className="block text-sm font-bold text-[var(--text)] text-[var(--muted)] mb-2">Primary Role</label>
                     <input type="text" name="primaryRole" value={formData.primaryRole} onChange={handleChange} className="w-full px-4 py-2.5 rounded-xl border border-[var(--border)] bg-[var(--surface-2)] text-[var(--text)] focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition-all" placeholder="Frontend Engineer" />
                   </div>
                   <div>
-                    <label className="block text-sm font-bold text-[var(--text)] dark:text-slate-200 mb-2">Experience Level</label>
+                    <label className="block text-sm font-bold text-[var(--text)] text-[var(--muted)] mb-2">Experience Level</label>
                     <select name="experienceLevel" value={formData.experienceLevel} onChange={handleChange} className="w-full px-4 py-2.5 rounded-xl border border-[var(--border)] bg-[var(--surface-2)] text-[var(--text)] focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition-all">
                       <option value="">Select level...</option>
                       <option value="JUNIOR">Junior (0-2 years)</option>
@@ -166,7 +166,7 @@ export function FullProfileEditModal({ user, profile, onClose }: FullProfileEdit
                     </select>
                   </div>
                   <div>
-                    <label className="block text-sm font-bold text-[var(--text)] dark:text-slate-200 mb-2">Years of Experience (Numeric)</label>
+                    <label className="block text-sm font-bold text-[var(--text)] text-[var(--muted)] mb-2">Years of Experience (Numeric)</label>
                     <input type="number" name="yearsExperience" value={formData.yearsExperience} onChange={handleChange} min="0" max="50" className="w-full px-4 py-2.5 rounded-xl border border-[var(--border)] bg-[var(--surface-2)] text-[var(--text)] focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition-all" placeholder="e.g. 5" />
                   </div>
                 </div>
@@ -175,19 +175,19 @@ export function FullProfileEditModal({ user, profile, onClose }: FullProfileEdit
               {activeTab === "links" && (
                 <div className="space-y-5 animate-in fade-in slide-in-from-right-4 duration-300">
                   <div>
-                    <label className="block text-sm font-bold text-[var(--text)] dark:text-slate-200 mb-2">Portfolio / Website URL</label>
+                    <label className="block text-sm font-bold text-[var(--text)] text-[var(--muted)] mb-2">Portfolio / Website URL</label>
                     <input type="url" name="portfolioUrl" value={formData.portfolioUrl} onChange={handleChange} className="w-full px-4 py-2.5 rounded-xl border border-[var(--border)] bg-[var(--surface-2)] text-[var(--text)] focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition-all" placeholder="https://yourwebsite.com" />
                   </div>
                   <div>
-                    <label className="block text-sm font-bold text-[var(--text)] dark:text-slate-200 mb-2">LinkedIn URL</label>
+                    <label className="block text-sm font-bold text-[var(--text)] text-[var(--muted)] mb-2">LinkedIn URL</label>
                     <input type="url" name="linkedinUrl" value={formData.linkedinUrl} onChange={handleChange} className="w-full px-4 py-2.5 rounded-xl border border-[var(--border)] bg-[var(--surface-2)] text-[var(--text)] focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition-all" placeholder="https://linkedin.com/in/username" />
                   </div>
                   <div>
-                    <label className="block text-sm font-bold text-[var(--text)] dark:text-slate-200 mb-2">Twitter URL</label>
+                    <label className="block text-sm font-bold text-[var(--text)] text-[var(--muted)] mb-2">Twitter URL</label>
                     <input type="url" name="twitterUrl" value={formData.twitterUrl} onChange={handleChange} className="w-full px-4 py-2.5 rounded-xl border border-[var(--border)] bg-[var(--surface-2)] text-[var(--text)] focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition-all" placeholder="https://twitter.com/username" />
                   </div>
                   <div>
-                    <label className="block text-sm font-bold text-[var(--text)] dark:text-slate-200 mb-2">GitHub Username</label>
+                    <label className="block text-sm font-bold text-[var(--text)] text-[var(--muted)] mb-2">GitHub Username</label>
                     <input type="text" name="githubUsername" value={formData.githubUsername} onChange={handleChange} className="w-full px-4 py-2.5 rounded-xl border border-[var(--border)] bg-[var(--surface-2)] text-[var(--text)] focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition-all" placeholder="octocat" />
                     <p className="text-xs text-[var(--muted-2)] mt-2">Note: It's recommended to connect your GitHub directly via the GitHub Sync page.</p>
                   </div>
@@ -198,11 +198,11 @@ export function FullProfileEditModal({ user, profile, onClose }: FullProfileEdit
           </div>
 
           {/* Footer */}
-          <div className="p-6 border-t border-[var(--border)] flex justify-end gap-3 shrink-0 bg-gray-50 dark:bg-slate-800/50">
+          <div className="p-6 border-t border-[var(--border)] flex justify-end gap-3 shrink-0 bg-[var(--surface-2)] /50">
             <button
               onClick={onClose}
               disabled={saving}
-              className="px-5 py-2.5 rounded-xl text-sm font-bold text-[var(--text-2)] dark:text-slate-300 hover:bg-gray-200 dark:hover:bg-slate-700 transition-colors disabled:opacity-50"
+              className="px-5 py-2.5 rounded-xl text-sm font-bold text-[var(--text-2)] hover:bg-[var(--surface-2)] transition-colors disabled:opacity-50"
             >
               Cancel
             </button>

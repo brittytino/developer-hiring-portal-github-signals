@@ -370,7 +370,7 @@ export default async function CandidateProfilePage({
             </div>
             
             {profile?.githubUsername ? (
-              <div className="overflow-hidden rounded-xl bg-white dark:bg-[#0d1117] p-2 border border-[var(--border)]">
+              <div className="overflow-hidden rounded-xl bg-[var(--surface-2)] p-2 border border-[var(--border)]">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={`https://ghchart.rshah.org/2563EB/${profile.githubUsername}`}

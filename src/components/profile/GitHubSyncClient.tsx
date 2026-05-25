@@ -338,7 +338,7 @@ export function GitHubSyncClient({ profile, pinnedRepos }: { profile: any; pinne
                   {/* Custom Toggle */}
                   <div 
                     onClick={() => setAutoSync(!autoSync)}
-                    className={`w-9 h-5 rounded-full relative cursor-pointer shadow-inner shrink-0 transition-colors ${autoSync ? 'bg-indigo-500' : 'bg-gray-300'}`}
+                    className={`w-9 h-5 rounded-full relative cursor-pointer shadow-inner shrink-0 transition-colors ${autoSync ? 'bg-indigo-500' : 'bg-[var(--border)]'}`}
                   >
                     <div className={`w-4 h-4 bg-[var(--surface)] rounded-full absolute top-0.5 shadow-sm transition-all ${autoSync ? 'right-0.5' : 'left-0.5'}`}></div>
                   </div>
@@ -356,7 +356,7 @@ export function GitHubSyncClient({ profile, pinnedRepos }: { profile: any; pinne
                   {/* Custom Toggle */}
                   <div 
                     onClick={togglePrivateRepos}
-                    className={`w-9 h-5 rounded-full relative cursor-pointer shadow-inner shrink-0 transition-colors ${includePrivate ? 'bg-indigo-500' : 'bg-gray-300'}`}
+                    className={`w-9 h-5 rounded-full relative cursor-pointer shadow-inner shrink-0 transition-colors ${includePrivate ? 'bg-indigo-500' : 'bg-[var(--border)]'}`}
                   >
                     <div className={`w-4 h-4 bg-[var(--surface)] rounded-full absolute top-0.5 shadow-sm transition-all ${includePrivate ? 'right-0.5' : 'left-0.5'}`}></div>
                   </div>
@@ -374,7 +374,7 @@ export function GitHubSyncClient({ profile, pinnedRepos }: { profile: any; pinne
                   {/* Custom Toggle */}
                   <div 
                     onClick={() => setIncludeContributions(!includeContributions)}
-                    className={`w-9 h-5 rounded-full relative cursor-pointer shadow-inner shrink-0 transition-colors ${includeContributions ? 'bg-indigo-500' : 'bg-gray-300'}`}
+                    className={`w-9 h-5 rounded-full relative cursor-pointer shadow-inner shrink-0 transition-colors ${includeContributions ? 'bg-indigo-500' : 'bg-[var(--border)]'}`}
                   >
                     <div className={`w-4 h-4 bg-[var(--surface)] rounded-full absolute top-0.5 shadow-sm transition-all ${includeContributions ? 'right-0.5' : 'left-0.5'}`}></div>
                   </div>

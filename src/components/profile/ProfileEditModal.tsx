@@ -60,7 +60,7 @@ export function ProfileEditModal({
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.95, y: 20 }}
           onClick={(e) => e.stopPropagation()}
-          className="bg-white dark:bg-zinc-900 rounded-2xl shadow-2xl max-w-md w-full p-8 border border-[var(--border)]"
+          className="bg-[var(--surface)] dark:bg-zinc-900 rounded-2xl shadow-2xl max-w-md w-full p-8 border border-[var(--border)]"
         >
           {/* Header */}
           <div className="flex items-center justify-between mb-6">
@@ -115,7 +115,7 @@ export function ProfileEditModal({
             <button
               onClick={onClose}
               disabled={saving}
-              className="flex-1 h-11 rounded-xl border border-[var(--border)] bg-white dark:bg-zinc-800 text-[var(--text)] font-bold text-[13px] hover:bg-[var(--surface-2)] transition-colors disabled:opacity-50"
+              className="flex-1 h-11 rounded-xl border border-[var(--border)] bg-[var(--surface)] dark:bg-zinc-800 text-[var(--text)] font-bold text-[13px] hover:bg-[var(--surface-2)] transition-colors disabled:opacity-50"
             >
               Cancel
             </button>

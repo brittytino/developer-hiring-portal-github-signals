@@ -60,7 +60,7 @@ export default async function SavedJobsPage() {
                 <CompanyLogo
                   src={job.logoUrl ?? ""}
                   alt={`${job.company} logo`}
-                  className="w-12 h-12 rounded-xl bg-white border border-[var(--border)] shadow-sm object-cover"
+                  className="w-12 h-12 rounded-xl bg-[var(--surface)] border border-[var(--border)] shadow-sm object-cover"
                   fallbackName={job.company}
                 />
                 <div>

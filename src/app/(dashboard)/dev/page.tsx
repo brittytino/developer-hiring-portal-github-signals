@@ -69,7 +69,7 @@ function ActivityChart({ data = [] }: { data?: number[] }) {
         {[20, 15, 10, 5, 0].map(v => (
           <div key={v} className="flex items-center gap-4 w-full">
             <span className="text-[11px] text-[var(--muted)] w-4 text-right font-medium">{v}</span>
-            <div className="h-px bg-gray-100 w-full" />
+            <div className="h-px bg-[var(--border)] w-full" />
           </div>
         ))}
       </div>
@@ -265,9 +265,8 @@ export default async function DevDashboardPage() {
   const reputationPercentage = Math.min(100, Math.max(0, (profile?.reputationScore ?? 0) * 10));
 
   return (
-    <div className="h-screen w-full font-sans overflow-hidden flex flex-col">
-      <div className="h-full overflow-auto space-y-6 pb-12 p-6 lg:p-10">
-      <div className="max-w-[1400px] mx-auto space-y-6">
+    <div className="w-full font-sans space-y-6 pb-12">
+      <div className="w-full mx-auto space-y-6">
         
         {/* ROW 1: Banner & Reputation */}
         <MotionDiv initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -604,7 +603,7 @@ export default async function DevDashboardPage() {
             
             {/* Scroll right button indicator */}
             {jobsToRender.length >= 4 && (
-              <button className="absolute -right-4 top-1/2 -translate-y-1/2 w-10 h-10 bg-[var(--surface)] border border-[var(--border)] rounded-full shadow-md flex items-center justify-center text-[var(--text-2)] hover:text-[var(--text)] hover:border-gray-300 hidden xl:flex z-20">
+              <button className="absolute -right-4 top-1/2 -translate-y-1/2 w-10 h-10 bg-[var(--surface)] border border-[var(--border)] rounded-full shadow-md flex items-center justify-center text-[var(--text-2)] hover:text-[var(--text)] hover:border-[var(--border)] hidden xl:flex z-20">
                  <ChevronRight className="w-5 h-5" />
               </button>
             )}
@@ -612,7 +611,6 @@ export default async function DevDashboardPage() {
         </MotionDiv>
         
       </div>
-    </div>
     </div>
   );
 }

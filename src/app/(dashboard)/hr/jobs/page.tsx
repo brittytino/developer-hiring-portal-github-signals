@@ -86,9 +86,9 @@ export default async function HRJobsPage() {
                         : status === "review"
                         ? "bg-amber-400"
                         : status === "draft"
-                        ? "bg-gray-400"
+                        ? "bg-[var(--muted-2)]"
                         : status === "expired"
-                        ? "bg-slate-400"
+                        ? "bg-[var(--muted)]"
                         : "bg-red-500"
                     )}
                   />
