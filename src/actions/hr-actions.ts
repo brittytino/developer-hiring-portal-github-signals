@@ -83,7 +83,8 @@ export async function createJob(formData: FormData) {
     return { error: "Too many requests. Please try again later." };
   }
 
-  const raw = Object.fromEntries(formData.entries());
+  try {
+    const raw = Object.fromEntries(formData.entries());
   const parsed = jobSchema.safeParse(raw);
   if (!parsed.success) {
     return { error: parsed.error.issues[0]?.message ?? "Validation failed" };
@@ -154,6 +155,12 @@ export async function createJob(formData: FormData) {
   revalidatePath("/jobs");
   revalidatePath("/hr/jobs");
   revalidatePath("/hr/dashboard");
+  
+  } catch (error: any) {
+    console.error("CREATE JOB ERROR:", error);
+    return { error: error.message || "An unexpected error occurred" };
+  }
+  
   redirect("/hr/jobs");
 }
 
@@ -172,7 +179,8 @@ export async function updateJob(formData: FormData) {
   const jobId = formData.get("jobId") as string;
   if (!jobId) return { error: "Missing job ID" };
 
-  const raw = Object.fromEntries(formData.entries());
+  try {
+    const raw = Object.fromEntries(formData.entries());
   const parsed = jobSchema.safeParse(raw);
   if (!parsed.success) {
     return { error: parsed.error.issues[0]?.message ?? "Validation failed" };
@@ -239,6 +247,12 @@ export async function updateJob(formData: FormData) {
   revalidatePath("/hr/jobs");
   revalidatePath("/hr/dashboard");
   revalidatePath(`/jobs/${job.slug}`);
+  
+  } catch (error: any) {
+    console.error("UPDATE JOB ERROR:", error);
+    return { error: error.message || "An unexpected error occurred" };
+  }
+  
   return { success: true };
 }
 

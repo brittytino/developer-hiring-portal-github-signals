@@ -151,12 +151,12 @@ export default function HelpCenterPage() {
   const showAllResults = searchQuery === "";
 
   return (
-    <div className="w-full bg-white dark:bg-zinc-950">
+    <div className="w-full bg-[var(--bg)] min-h-screen">
       {/* Hero Section */}
       <MotionDiv
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
-        className="relative overflow-hidden bg-gradient-to-br from-blue-50 to-indigo-50 dark:from-blue-900/20 dark:to-indigo-900/20 px-6 py-20"
+        className="relative overflow-hidden bg-gradient-to-br from-indigo-50/50 via-purple-50/50 to-pink-50/50 dark:from-indigo-500/5 dark:via-purple-500/5 dark:to-pink-500/5 px-6 py-20 border-b border-[var(--border)]"
       >
         <div className="max-w-5xl mx-auto text-center">
           <h1 className="text-5xl font-black text-[var(--text)] mb-4">
@@ -174,7 +174,7 @@ export default function HelpCenterPage() {
               placeholder="Search help articles..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full h-14 pl-12 pr-6 rounded-xl border-2 border-[var(--border)] bg-white dark:bg-zinc-900 text-[15px] text-[var(--text)] placeholder-[var(--muted)] focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition-all"
+              className="w-full h-14 pl-12 pr-6 rounded-xl border border-[var(--border)] bg-[var(--surface)] text-[15px] text-[var(--text)] placeholder-[var(--muted)] focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-all shadow-sm"
             />
           </div>
         </div>
@@ -220,7 +220,7 @@ export default function HelpCenterPage() {
                       >
                         <button
                           onClick={() => toggleExpand(itemId)}
-                          className="w-full p-6 text-left bg-white dark:bg-zinc-900/50 hover:bg-[var(--surface-2)] transition-colors flex items-center justify-between gap-4"
+                          className="w-full p-6 text-left bg-[var(--surface)] hover:bg-[var(--surface-2)] transition-colors flex items-center justify-between gap-4"
                         >
                           <h3 className="text-[15px] font-bold text-[var(--text)]">
                             {item.question}
@@ -261,7 +261,7 @@ export default function HelpCenterPage() {
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.2 }}
-        className="bg-gradient-to-br from-blue-50 to-indigo-50 dark:from-blue-900/10 dark:to-indigo-900/10 px-6 py-16"
+        className="bg-[var(--surface)] border-t border-[var(--border)] px-6 py-16"
       >
         <div className="max-w-5xl mx-auto">
           <h2 className="text-3xl font-bold text-[var(--text)] text-center mb-12">
@@ -274,7 +274,7 @@ export default function HelpCenterPage() {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.3 }}
-              className="panel p-8 text-center"
+              className="bg-[var(--surface-2)] border border-[var(--border)] rounded-2xl p-8 text-center shadow-sm"
             >
               <div className="w-14 h-14 rounded-full bg-blue-500/10 flex items-center justify-center mx-auto mb-6">
                 <Mail className="w-7 h-7 text-blue-500" />
@@ -298,7 +298,7 @@ export default function HelpCenterPage() {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.4 }}
-              className="panel p-8 text-center"
+              className="bg-[var(--surface-2)] border border-[var(--border)] rounded-2xl p-8 text-center shadow-sm"
             >
               <div className="w-14 h-14 rounded-full bg-purple-500/10 flex items-center justify-center mx-auto mb-6">
                 <MessageCircle className="w-7 h-7 text-purple-500" />
@@ -319,7 +319,7 @@ export default function HelpCenterPage() {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.5 }}
-              className="panel p-8 text-center"
+              className="bg-[var(--surface-2)] border border-[var(--border)] rounded-2xl p-8 text-center shadow-sm"
             >
               <div className="w-14 h-14 rounded-full bg-green-500/10 flex items-center justify-center mx-auto mb-6">
                 <Globe className="w-7 h-7 text-green-500" />
@@ -344,7 +344,7 @@ export default function HelpCenterPage() {
       </MotionDiv>
 
       {/* Footer Links */}
-      <div className="bg-white dark:bg-zinc-900 px-6 py-12 border-t border-[var(--border)]">
+      <div className="bg-[var(--bg)] px-6 py-12 border-t border-[var(--border)]">
         <div className="max-w-5xl mx-auto flex flex-wrap items-center justify-center gap-6 text-center md:text-left">
           <Link
             href="/privacy"

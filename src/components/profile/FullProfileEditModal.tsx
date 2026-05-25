@@ -243,11 +243,11 @@ export function FullProfileEditModal({ user, profile, onClose, initialTab = "bas
                     <label className="block text-sm font-bold text-[var(--text)] text-[var(--muted)] mb-2">Experience Level</label>
                     <select name="experienceLevel" value={formData.experienceLevel} onChange={handleChange} className="w-full px-4 py-2.5 rounded-xl border border-[var(--border)] bg-[var(--surface-2)] text-[var(--text)] focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition-all">
                       <option value="">Select level...</option>
-                      <option value="JUNIOR">Junior (0-2 years)</option>
-                      <option value="MID">Mid-Level (3-5 years)</option>
-                      <option value="SENIOR">Senior (5-8 years)</option>
-                      <option value="LEAD">Lead (8+ years)</option>
-                      <option value="PRINCIPAL">Principal (10+ years)</option>
+                      <option value="junior">Junior (0-2 years)</option>
+                      <option value="mid">Mid-Level (3-5 years)</option>
+                      <option value="senior">Senior (5-8 years)</option>
+                      <option value="staff">Staff / Lead (8+ years)</option>
+                      <option value="principal">Principal (10+ years)</option>
                     </select>
                   </div>
                   <div>

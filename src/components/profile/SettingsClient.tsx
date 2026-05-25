@@ -65,7 +65,7 @@ export function SettingsClient({ session, profile }: { session: any; profile: an
 
   const [isSaving, setIsSaving] = useState(false);
 
-  const tabs = ["General", "Notifications", "Privacy", "Preferences", "Account"];
+  const tabs = ["General"];
 
   const handlePrefChange = async (key: string, value: any) => {
     const newPrefs = { ...prefs, [key]: value };

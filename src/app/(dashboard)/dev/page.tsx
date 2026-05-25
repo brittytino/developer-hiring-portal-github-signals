@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db";
 import { redirect } from "next/navigation";
 import { MotionDiv, MotionCard } from "@/components/dashboard/motion-wrapper";
 import Link from "next/link";
+import { Greeting } from "@/components/dashboard/Greeting";
 import {
   Star,
   GitBranch,
@@ -292,10 +293,6 @@ export default async function DevDashboardPage() {
 
   // Generate reputation percentage roughly between 40-100
   const reputationPercentage = Math.min(100, Math.max(0, (profile?.reputationScore ?? 0) * 10));
-  const currentHour = new Date().getHours();
-  let greetingTime = "evening";
-  if (currentHour < 12) greetingTime = "morning";
-  else if (currentHour < 17) greetingTime = "afternoon";
 
   return (
     <div className="w-full font-sans space-y-6 pb-12">
@@ -313,7 +310,7 @@ export default async function DevDashboardPage() {
             />
             <div className="relative z-10 max-w-md">
               <h1 className="text-3xl font-extrabold text-[var(--text)] tracking-tight mb-2">
-                Good {greetingTime}, {user.name?.split(" ")[0] ?? "Developer"}! 👋
+                <Greeting name={user.name?.split(" ")[0] ?? "Developer"} />
               </h1>
               <p className="text-[15px] text-[var(--text-2)] font-medium mb-6">
                 Keep building, keep growing. You're doing great.
