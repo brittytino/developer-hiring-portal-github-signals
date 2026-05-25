@@ -1,28 +1,32 @@
 "use client";
 
-import { useState } from "react";
-import { motion } from "framer-motion";
-import { MotionDiv, MotionCard } from "@/components/dashboard/motion-wrapper";
-import { ProfileEditModal } from "@/components/profile/ProfileEditModal";
+import React, { useState } from "react";
 import {
-  Briefcase, CheckCircle2, Clock, XCircle, MapPin, Mail, Github,
-  Linkedin, Camera, Edit2, GraduationCap, Calendar,
-  User, Building2, Sparkles, FileText, Download, MoreVertical,
-  CheckCircle, Circle
+  MapPin,
+  Mail,
+  Github,
+  Linkedin,
+  Briefcase,
+  CheckCircle2,
+  Clock,
+  XCircle,
+  Edit2,
+  Camera,
+  Building,
+  GraduationCap,
+  Calendar,
+  MoreVertical,
+  Check,
+  CircleDashed,
+  DollarSign,
+  FileText,
+  Download,
+  ArrowRight,
 } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
-import Link from "next/link";
-import { formatDistanceToNow } from "date-fns";
+import { ProfileEditModal } from "@/components/profile/ProfileEditModal";
 import { ResumeViewerDialog } from "@/components/profile/ResumeViewerDialog";
-
-interface ProfilePageClientProps {
-  user: any;
-  profile: any;
-  applications: any[];
-  stats: any;
-  completionScore: number;
-  skills: string[];
-}
+import { SyncGitHubButton } from "@/components/profile/SyncGitHubButton";
+import { formatDistanceToNow } from "date-fns";
 
 export function ProfilePageClient({
   user,
@@ -31,573 +35,620 @@ export function ProfilePageClient({
   stats,
   completionScore,
   skills,
-}: ProfilePageClientProps) {
+}: any) {
   const [editingField, setEditingField] = useState<string | null>(null);
   const [refresh, setRefresh] = useState(0);
 
-  const editableFields = [
-    { key: "location", label: "Location", current: profile?.location },
-    { key: "bio", label: "Bio", current: profile?.bio, type: "textarea" },
-    { key: "primaryRole", label: "Primary Role", current: profile?.primaryRole },
-    { key: "experienceLevel", label: "Experience Level", current: profile?.experienceLevel, type: "select", options: [
-      { label: "Junior", value: "junior" },
-      { label: "Mid-Level", value: "mid" },
-      { label: "Senior", value: "senior" },
-      { label: "Staff", value: "staff" }
-    ] },
-    { key: "yearsExperience", label: "Years of Experience", current: profile?.yearsExperience, type: "number" },
-    { key: "monthlySalary", label: "Monthly Salary", current: profile?.monthlySalary, type: "number" },
-  ];
+  // Reusable Skill Tag Component
+  const SkillTag = ({ name, level }: { name: string; level: number }) => (
+    <div className="flex items-center gap-3 px-4 py-2 rounded-full border border-gray-100 bg-white shadow-sm hover:border-indigo-100 transition-colors">
+      <span className="text-sm font-bold text-slate-700">{name}</span>
+      <div className="flex gap-1">
+        {[1, 2, 3, 4].map((i) => (
+          <div
+            key={i}
+            className={`w-1.5 h-1.5 rounded-full ${
+              i <= level ? "bg-indigo-600" : "bg-indigo-100"
+            }`}
+          />
+        ))}
+      </div>
+    </div>
+  );
 
   return (
-    <div className="h-screen overflow-hidden w-full">
-      <div className="h-full overflow-auto w-full max-w-[1200px] mx-auto p-6 md:p-8 space-y-6">
-        {/* Header Profile Card */}
-        <MotionDiv
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="panel p-0 overflow-hidden bg-white dark:bg-zinc-900 border border-[var(--border)] rounded-[1.5rem] relative shadow-sm"
-        >
-          <div className="h-28 bg-gradient-to-r from-blue-50 to-purple-50 dark:from-blue-900/20 dark:to-purple-900/20 w-full" />
-          <div className="p-8 pt-0 flex flex-col xl:flex-row gap-8 justify-between relative">
-            <div className="flex flex-col md:flex-row gap-6 -mt-12 items-center md:items-end text-center md:text-left">
-              <div className="relative shrink-0">
-                {user.image ? (
-                  <img
-                    src={user.image}
-                    alt={user.name ?? ""}
-                    className="w-[120px] h-[120px] rounded-full object-cover border-4 border-white dark:border-zinc-900 shadow-sm bg-[var(--surface-2)]"
-                  />
-                ) : (
-                  <div className="w-[120px] h-[120px] rounded-full border-4 border-white dark:border-zinc-900 shadow-sm bg-blue-500/10 flex items-center justify-center text-4xl font-bold text-blue-500">
-                    {user.name?.[0] ?? "U"}
+    <div className="w-full pb-8">
+      <div className="max-w-[1200px] mx-auto space-y-6">
+        {/* Top Header Card */}
+        <div className="bg-white rounded-2xl p-6 md:p-8 border border-gray-100 shadow-sm flex flex-col xl:flex-row xl:items-center justify-between gap-8 relative overflow-hidden">
+          {/* Subtle Background gradient */}
+          <div className="absolute top-0 right-0 w-96 h-96 bg-indigo-50/50 rounded-full blur-3xl -z-10 translate-x-1/3 -translate-y-1/3" />
+
+          {/* Left Info */}
+          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-6 z-10">
+            <div className="relative">
+              {user?.image ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={user.image}
+                  alt={user.name ?? ""}
+                  className="w-24 h-24 rounded-full object-cover shadow-md border-4 border-white"
+                />
+              ) : (
+                <div className="w-24 h-24 rounded-full bg-[#ff8a00] flex items-center justify-center text-4xl font-black text-white shadow-md border-4 border-white">
+                  {user?.name?.[0]?.toUpperCase() ?? "U"}
+                </div>
+              )}
+              <button className="absolute bottom-0 right-0 w-8 h-8 bg-white border border-gray-200 rounded-full flex items-center justify-center text-slate-600 hover:text-indigo-600 shadow-sm transition-colors">
+                <Camera className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div>
+              <div className="flex items-center gap-3 mb-1">
+                <h1 className="text-2xl font-bold text-slate-900">
+                  {user?.name || "Anonymous User"}
+                </h1>
+                <span className="px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-600 text-xs font-bold border border-blue-100 capitalize">
+                  {profile?.experienceLevel || "Junior"}
+                </span>
+              </div>
+              <p className="text-slate-700 font-semibold mb-3">
+                {profile?.primaryRole || "Software Engineer"}
+              </p>
+
+              <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm font-medium text-slate-500">
+                <div className="flex items-center gap-1.5">
+                  <MapPin className="w-4 h-4" /> {profile?.location || "Add location"}
+                </div>
+                {user?.email && (
+                  <div className="flex items-center gap-1.5">
+                    <Mail className="w-4 h-4" /> {user.email}
                   </div>
                 )}
-                <motion.div
-                  whileHover={{ scale: 1.1 }}
-                  whileTap={{ scale: 0.95 }}
-                  className="absolute bottom-2 right-2 w-8 h-8 bg-white dark:bg-zinc-800 rounded-full border border-[var(--border)] flex items-center justify-center shadow-sm cursor-pointer hover:bg-zinc-50 dark:hover:bg-zinc-700 transition-colors"
-                >
-                  <Camera className="w-4 h-4 text-[var(--muted-2)]" />
-                </motion.div>
+                {profile?.githubUsername && (
+                  <div className="flex items-center gap-1.5">
+                    <Github className="w-4 h-4" /> {profile.githubUsername}
+                  </div>
+                )}
+                {profile?.linkedinUrl && (
+                  <div className="flex items-center gap-1.5">
+                    <Linkedin className="w-4 h-4" /> {profile.linkedinUrl.split("/").pop()}
+                  </div>
+                )}
               </div>
+            </div>
+          </div>
 
-              <div className="pb-2">
-                <div className="flex flex-col md:flex-row items-center gap-3 mb-1">
-                  <h1 className="text-[24px] font-bold text-[var(--text)] tracking-tight">
-                    {user.name}
-                  </h1>
-                  <Badge className="bg-blue-50 text-blue-600 border-blue-100 dark:bg-blue-500/10 dark:text-blue-400 dark:border-blue-500/20 text-[11px] font-bold px-2.5 py-0.5 rounded-md">
-                    {profile.experienceLevel === "junior"
-                      ? "Junior"
-                      : profile.experienceLevel === "mid"
-                      ? "Mid-Level"
-                      : profile.experienceLevel === "senior"
-                      ? "Senior"
-                      : "Developer"}
-                  </Badge>
+          {/* Right Stats Area */}
+          <div className="flex items-start xl:items-center gap-4 z-10 w-full xl:w-auto overflow-x-auto pb-2 xl:pb-0">
+            <div className="flex bg-indigo-50/40 rounded-2xl border border-indigo-50/50 p-4 gap-6 shrink-0">
+              {/* Stat 1 */}
+              <div className="flex items-center gap-3 pr-6 border-r border-indigo-100/50">
+                <div className="w-10 h-10 rounded-full bg-purple-100 text-purple-600 flex items-center justify-center">
+                  <Briefcase className="w-5 h-5" />
                 </div>
-                <p className="text-[15px] font-medium text-[var(--text)] mb-3">
-                  {profile.primaryRole || "Software Engineer"}
-                </p>
-
-                <div className="flex flex-wrap items-center justify-center md:justify-start gap-4 text-[13px] font-medium text-[var(--muted-2)]">
-                  <span className="flex items-center gap-1.5">
-                    <MapPin className="w-4 h-4" /> {profile.location || "Add location"}
-                  </span>
-                  {user.email && (
-                    <span className="flex items-center gap-1.5">
-                      <Mail className="w-4 h-4" /> {user.email}
-                    </span>
-                  )}
-                  {profile.githubUsername && (
-                    <span className="flex items-center gap-1.5">
-                      <Github className="w-4 h-4" /> {profile.githubUsername}
-                    </span>
-                  )}
-                  {profile.linkedinUrl && (
-                    <span className="flex items-center gap-1.5">
-                      <Linkedin className="w-4 h-4" /> {profile.linkedinUrl.split("/").pop()}
-                    </span>
-                  )}
+                <div>
+                  <div className="text-xl font-black text-slate-900 leading-tight">
+                    {stats?.total ?? 0}
+                  </div>
+                  <div className="text-[11px] font-semibold text-slate-500 uppercase tracking-wide">
+                    Applications
+                  </div>
+                  <div className="text-[10px] text-slate-400">Total Applied</div>
+                </div>
+              </div>
+              {/* Stat 2 */}
+              <div className="flex items-center gap-3 pr-6 border-r border-indigo-100/50">
+                <div className="w-10 h-10 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center">
+                  <CheckCircle2 className="w-5 h-5" />
+                </div>
+                <div>
+                  <div className="text-xl font-black text-slate-900 leading-tight">
+                    {stats?.shortlisted ?? 0}
+                  </div>
+                  <div className="text-[11px] font-semibold text-slate-500 uppercase tracking-wide">
+                    Shortlisted
+                  </div>
+                  <div className="text-[10px] text-slate-400">Moving Forward</div>
+                </div>
+              </div>
+              {/* Stat 3 */}
+              <div className="flex items-center gap-3 pr-6 border-r border-indigo-100/50">
+                <div className="w-10 h-10 rounded-full bg-orange-100 text-orange-600 flex items-center justify-center">
+                  <Clock className="w-5 h-5" />
+                </div>
+                <div>
+                  <div className="text-xl font-black text-slate-900 leading-tight">
+                    {stats?.inReview ?? 0}
+                  </div>
+                  <div className="text-[11px] font-semibold text-slate-500 uppercase tracking-wide">
+                    In Review
+                  </div>
+                  <div className="text-[10px] text-slate-400">Under Review</div>
+                </div>
+              </div>
+              {/* Stat 4 */}
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-full bg-red-100 text-red-600 flex items-center justify-center">
+                  <XCircle className="w-5 h-5" />
+                </div>
+                <div>
+                  <div className="text-xl font-black text-slate-900 leading-tight">
+                    {stats?.rejected ?? 0}
+                  </div>
+                  <div className="text-[11px] font-semibold text-slate-500 uppercase tracking-wide">
+                    Rejected
+                  </div>
+                  <div className="text-[10px] text-slate-400">Not Selected</div>
                 </div>
               </div>
             </div>
 
-            <div className="flex flex-col items-center xl:items-end justify-between pt-4 xl:pt-6">
-              <motion.div
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.95 }}
-              >
-                <button
-                  onClick={() => setEditingField("basicInfo")}
-                  className="hidden xl:flex btn bg-white dark:bg-zinc-800 border border-[var(--border)] h-9 px-4 rounded-xl text-[12px] font-bold shadow-sm hover:bg-zinc-50 dark:hover:bg-zinc-700 transition-colors items-center gap-2"
-                >
-                  <Edit2 className="w-3.5 h-3.5" /> Edit Profile
-                </button>
-              </motion.div>
-
-              <div className="flex flex-wrap justify-center xl:justify-end items-center gap-4 sm:gap-6 mt-6 xl:mt-0 w-full xl:w-auto">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-purple-50 dark:bg-purple-500/10 flex items-center justify-center shrink-0">
-                    <Briefcase className="w-5 h-5 text-purple-600 dark:text-purple-400" />
-                  </div>
-                  <div>
-                    <p className="text-[18px] font-black leading-none">{stats.total}</p>
-                    <p className="text-[11px] font-bold text-[var(--text)] mt-1">Applications</p>
-                    <p className="text-[10px] font-medium text-[var(--muted-2)]">Total Applied</p>
-                  </div>
-                </div>
-                <div className="w-px h-10 bg-[var(--border)] hidden sm:block" />
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-green-50 dark:bg-green-500/10 flex items-center justify-center shrink-0">
-                    <CheckCircle2 className="w-5 h-5 text-green-600 dark:text-green-400" />
-                  </div>
-                  <div>
-                    <p className="text-[18px] font-black leading-none">{stats.shortlisted}</p>
-                    <p className="text-[11px] font-bold text-[var(--text)] mt-1">Shortlisted</p>
-                    <p className="text-[10px] font-medium text-[var(--muted-2)]">Moving Forward</p>
-                  </div>
-                </div>
-                <div className="w-px h-10 bg-[var(--border)] hidden sm:block" />
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-orange-50 dark:bg-orange-500/10 flex items-center justify-center shrink-0">
-                    <Clock className="w-5 h-5 text-orange-600 dark:text-orange-400" />
-                  </div>
-                  <div>
-                    <p className="text-[18px] font-black leading-none">{stats.inReview}</p>
-                    <p className="text-[11px] font-bold text-[var(--text)] mt-1">In Review</p>
-                    <p className="text-[10px] font-medium text-[var(--muted-2)]">Under Review</p>
-                  </div>
-                </div>
-                <div className="w-px h-10 bg-[var(--border)] hidden sm:block" />
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-red-50 dark:bg-red-500/10 flex items-center justify-center shrink-0">
-                    <XCircle className="w-5 h-5 text-red-600 dark:text-red-400" />
-                  </div>
-                  <div>
-                    <p className="text-[18px] font-black leading-none">{stats.rejected}</p>
-                    <p className="text-[11px] font-bold text-[var(--text)] mt-1">Rejected</p>
-                    <p className="text-[10px] font-medium text-[var(--muted-2)]">Not Selected</p>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </MotionDiv>
-
-        {/* Main 3 columns */}
-        <div className="grid lg:grid-cols-3 gap-6">
-          {/* Col 1: About Me */}
-          <div className="space-y-6">
-            <MotionDiv
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.1 }}
-              className="panel p-6 bg-white dark:bg-zinc-900 border border-[var(--border)] rounded-[1.5rem] shadow-sm"
+            <button 
+              onClick={() => setEditingField("basicInfo")}
+              className="absolute top-6 right-6 xl:static flex items-center gap-2 px-4 py-2 border border-gray-200 bg-white rounded-xl text-sm font-bold text-slate-700 hover:bg-gray-50 transition-colors shadow-sm shrink-0"
             >
-              <div className="flex items-center justify-between mb-4">
-                <h2 className="text-[16px] font-bold text-[var(--text)]">About Me</h2>
-                <motion.button
-                  whileHover={{ scale: 1.1 }}
-                  whileTap={{ scale: 0.95 }}
-                  onClick={() => setEditingField("bio")}
-                  className="text-[12px] font-bold text-blue-500 flex items-center gap-1 hover:text-blue-600 transition-colors"
-                >
-                  <Edit2 className="w-3.5 h-3.5" /> Edit
-                </motion.button>
-              </div>
-              <p className="text-[13.5px] font-medium text-[var(--muted-2)] leading-relaxed mb-6">
-                {profile.bio ||
-                  `Passionate ${profile.primaryRole || "Developer"} with a strong foundation in building scalable web applications. Experienced in modern development tools and solving complex problems to create real impact.`}
-              </p>
-              <div className="space-y-4 pt-6 border-t border-[var(--border)]">
-                {[
-                  { icon: MapPin, label: "Location", value: profile.location || "-" },
-                  { icon: Building2, label: "College", value: "-" },
-                  { icon: GraduationCap, label: "Degree", value: "-" },
-                  { icon: Calendar, label: "Graduation Year", value: "-" },
-                  {
-                    icon: Clock,
-                    label: "Availability",
-                    value: profile.availability || "Available for Opportunities",
-                    badge: true,
-                  },
-                  {
-                    icon: Briefcase,
-                    label: "Preferred Roles",
-                    value: profile.primaryRole || "Software Engineer",
-                  },
-                  {
-                    icon: User,
-                    label: "Experience Level",
-                    value: profile.experienceLevel || "Fresher",
-                    capitalize: true,
-                  },
-                ].map((item) => (
-                  <motion.div
-                    key={item.label}
-                    whileHover={{ x: 4 }}
-                    className="grid grid-cols-[130px_1fr] gap-2 items-start text-[13px] cursor-pointer"
-                    onClick={() => setEditingField(item.label.toLowerCase())}
-                  >
-                    <span className="flex items-center gap-2 text-[var(--muted-2)] font-medium">
-                      <item.icon className="w-4 h-4" /> {item.label}
-                    </span>
-                    {item.badge ? (
-                      <span className="font-bold text-green-600 bg-green-50 dark:bg-green-500/10 dark:text-green-400 px-2.5 py-0.5 rounded-full w-fit">
-                        {item.value}
-                      </span>
-                    ) : (
-                      <span className={item.capitalize ? "font-bold text-[var(--text)] capitalize" : "font-bold text-[var(--text)]"}>
-                        {item.value}
-                      </span>
-                    )}
-                  </motion.div>
-                ))}
-              </div>
-            </MotionDiv>
-          </div>
-
-          {/* Col 2: Skills & Activity */}
-          <div className="space-y-6">
-            <MotionDiv
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.2 }}
-              className="panel p-6 bg-white dark:bg-zinc-900 border border-[var(--border)] rounded-[1.5rem] shadow-sm"
-            >
-              <div className="flex items-center justify-between mb-5">
-                <h2 className="text-[16px] font-bold text-[var(--text)]">Skills</h2>
-                <Link
-                  href="/settings"
-                  className="text-[12px] font-bold text-blue-500 flex items-center gap-1 hover:text-blue-600 transition-colors"
-                >
-                  <Edit2 className="w-3.5 h-3.5" /> Edit
-                </Link>
-              </div>
-
-              {skills.length > 0 ? (
-                <div className="flex flex-wrap gap-2.5">
-                  {skills.slice(0, 10).map((s) => (
-                    <div
-                      key={s}
-                      className="flex items-center gap-2.5 px-3 py-1.5 rounded-full border border-[var(--border)] bg-[var(--surface-2)]"
-                    >
-                      <span className="text-[12px] font-bold text-[var(--text)]">{s}</span>
-                      <div className="flex gap-0.5">
-                        <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />
-                        <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />
-                        <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />
-                        <span className="w-1.5 h-1.5 rounded-full bg-[var(--border)]" />
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <p className="text-[13px] font-medium text-[var(--muted-2)]">No skills added yet.</p>
-              )}
-              {skills.length > 10 && (
-                <button className="text-[12px] font-bold text-blue-500 mt-5 flex items-center gap-1 hover:text-blue-600 transition-colors">
-                  View all skills →
-                </button>
-              )}
-            </MotionDiv>
-
-            <MotionDiv
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.3 }}
-              className="panel p-6 bg-white dark:bg-zinc-900 border border-[var(--border)] rounded-[1.5rem] shadow-sm"
-            >
-              <div className="flex items-center justify-between mb-6">
-                <h2 className="text-[16px] font-bold text-[var(--text)]">Recent Activity</h2>
-                <Link
-                  href="/applications"
-                  className="text-[12px] font-bold text-blue-500 hover:text-blue-600 transition-colors"
-                >
-                  View all
-                </Link>
-              </div>
-              <div className="space-y-6">
-                {applications.length > 0
-                  ? applications.map((app) => (
-                      <div key={app.id} className="flex gap-4">
-                        <div className="w-8 h-8 rounded-full bg-green-50 dark:bg-green-500/10 flex items-center justify-center shrink-0 mt-0.5">
-                          <CheckCircle2 className="w-4 h-4 text-green-500" />
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center justify-between gap-2">
-                            <h4 className="text-[13.5px] font-bold text-[var(--text)] truncate">
-                              Application submitted
-                            </h4>
-                            <span className="text-[11px] font-medium text-[var(--muted-2)] whitespace-nowrap">
-                              {formatDistanceToNow(new Date(app.createdAt), { addSuffix: true })}
-                            </span>
-                          </div>
-                          <p className="text-[12.5px] font-medium text-[var(--muted-2)] mt-1 truncate">
-                            {app.job.title} at {app.job.company || "Company"}
-                          </p>
-                        </div>
-                      </div>
-                    ))
-                  : (
-                    <div className="flex gap-4">
-                      <div className="w-8 h-8 rounded-full bg-purple-50 dark:bg-purple-500/10 flex items-center justify-center shrink-0 mt-0.5">
-                        <Edit2 className="w-4 h-4 text-purple-500" />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center justify-between gap-2">
-                          <h4 className="text-[13.5px] font-bold text-[var(--text)] truncate">
-                            Profile updated
-                          </h4>
-                          <span className="text-[11px] font-medium text-[var(--muted-2)] whitespace-nowrap">
-                            Just now
-                          </span>
-                        </div>
-                        <p className="text-[12.5px] font-medium text-[var(--muted-2)] mt-1 truncate">
-                          Skills and preferences updated
-                        </p>
-                      </div>
-                    </div>
-                  )}
-              </div>
-            </MotionDiv>
-          </div>
-
-          {/* Col 3: Completion & Preferences */}
-          <div className="space-y-6">
-            <MotionDiv
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.4 }}
-              className="panel p-6 bg-white dark:bg-zinc-900 border border-[var(--border)] rounded-[1.5rem] shadow-sm"
-            >
-              <h2 className="text-[16px] font-bold text-[var(--text)] mb-6">Profile Completion</h2>
-              <div className="flex items-center gap-6">
-                <div className="relative w-28 h-28 shrink-0 flex items-center justify-center">
-                  <svg className="absolute inset-0 w-full h-full transform -rotate-90">
-                    <circle
-                      cx="56"
-                      cy="56"
-                      r="48"
-                      fill="none"
-                      stroke="var(--border)"
-                      strokeWidth="12"
-                    />
-                    <circle
-                      cx="56"
-                      cy="56"
-                      r="48"
-                      fill="none"
-                      stroke="#6366f1"
-                      strokeWidth="12"
-                      strokeDasharray={2 * Math.PI * 48}
-                      strokeDashoffset={2 * Math.PI * 48 * (1 - completionScore / 100)}
-                      strokeLinecap="round"
-                      className="transition-all duration-1000"
-                    />
-                  </svg>
-                  <div className="text-center z-10">
-                    <span className="block text-[24px] font-black leading-none text-[var(--text)]">
-                      {completionScore}%
-                    </span>
-                    <span className="block text-[10px] font-bold text-[var(--muted-2)] uppercase tracking-wider mt-1">
-                      Completed
-                    </span>
-                  </div>
-                </div>
-
-                <div className="space-y-2.5 flex-1">
-                  {[
-                    { label: "Basic Information", done: !!profile.location },
-                    { label: "About You", done: !!profile.bio },
-                    { label: "Skills", done: skills.length > 0 },
-                    { label: "Experience", done: !!profile.yearsExperience },
-                    { label: "Resume", done: !!profile.resumeUrl },
-                  ].map((item, i) => (
-                    <div key={i} className="flex items-center gap-2">
-                      {item.done ? (
-                        <CheckCircle className="w-4 h-4 text-green-500 shrink-0" />
-                      ) : (
-                        <Circle className="w-4 h-4 text-[var(--border)] shrink-0" />
-                      )}
-                      <span
-                        className={`text-[12px] font-medium ${
-                          item.done
-                            ? "text-[var(--text)]"
-                            : "text-[var(--muted-2)]"
-                        }`}
-                      >
-                        {item.label}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              <Link
-                href="/settings"
-                className="w-full mt-6 h-10 rounded-xl bg-purple-50 dark:bg-purple-500/10 text-purple-600 dark:text-purple-400 font-bold text-[13px] border border-purple-100 dark:border-purple-500/20 flex items-center justify-center gap-2 hover:bg-purple-100 dark:hover:bg-purple-500/20 transition-colors"
-              >
-                <Sparkles className="w-4 h-4" /> Improve Profile →
-              </Link>
-            </MotionDiv>
-
-            <MotionDiv
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.5 }}
-              className="panel p-6 bg-white dark:bg-zinc-900 border border-[var(--border)] rounded-[1.5rem] shadow-sm"
-            >
-              <div className="flex items-center justify-between mb-4">
-                <h2 className="text-[16px] font-bold text-[var(--text)]">Preferences</h2>
-                <Link
-                  href="/settings"
-                  className="text-[12px] font-bold text-blue-500 hover:text-blue-600 transition-colors"
-                >
-                  Edit
-                </Link>
-              </div>
-              <div className="space-y-4">
-                {[
-                  {
-                    icon: Briefcase,
-                    title: "Job Types",
-                    value: "Full-time, Internship",
-                  },
-                  {
-                    icon: MapPin,
-                    title: "Preferred Locations",
-                    value:
-                      profile.remotePreference === "remote"
-                        ? "Remote Only"
-                        : profile.remotePreference === "hybrid"
-                        ? "Hybrid, Remote"
-                        : profile.remotePreference === "onsite"
-                        ? "On-site Only"
-                        : "Remote, Bengaluru, Coimbatore",
-                  },
-                  {
-                    icon: FileText,
-                    title: "Salary Expectation",
-                    value: profile.monthlySalary
-                      ? `$${profile.monthlySalary}/mo`
-                      : "Not specified",
-                  },
-                  {
-                    icon: Clock,
-                    title: "Notice Period",
-                    value: profile.availability || "Immediately",
-                  },
-                ].map((item, i) => (
-                  <div key={i} className="flex gap-3 items-start">
-                    <div className="w-8 h-8 rounded-full bg-[var(--surface-2)] border border-[var(--border)] flex items-center justify-center shrink-0 mt-0.5">
-                      <item.icon className="w-4 h-4 text-[var(--muted)]" />
-                    </div>
-                    <div>
-                      <h4 className="text-[13px] font-bold text-[var(--text)]">
-                        {item.title}
-                      </h4>
-                      <p className="text-[12px] font-medium text-[var(--muted-2)] mt-0.5">
-                        {item.value}
-                      </p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </MotionDiv>
-
-            <MotionDiv
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.6 }}
-              className="panel p-6 bg-white dark:bg-zinc-900 border border-[var(--border)] rounded-[1.5rem] shadow-sm"
-            >
-              <div className="flex items-center justify-between mb-4">
-                <h2 className="text-[16px] font-bold text-[var(--text)]">Resume</h2>
-                <Link
-                  href="/settings"
-                  className="text-[12px] font-bold text-blue-500 hover:text-blue-600 transition-colors"
-                >
-                  Update
-                </Link>
-              </div>
-              {profile.resumeUrl ? (
-                <div className="flex items-center gap-3 p-3 rounded-xl border border-[var(--border)] bg-[var(--surface-2)]">
-                  <div className="w-10 h-10 rounded-lg bg-red-50 dark:bg-red-500/10 flex items-center justify-center shrink-0">
-                    <FileText className="w-5 h-5 text-red-500" />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <h4 className="text-[13px] font-bold text-[var(--text)] truncate">
-                      {user.name?.split(" ")[0]}_Resume.pdf
-                    </h4>
-                    <p className="text-[11px] font-medium text-[var(--muted-2)] truncate">
-                      PDF Document
-                    </p>
-                  </div>
-                  <ResumeViewerDialog
-                    resumeUrl={profile.resumeUrl}
-                    triggerLabel=""
-                    triggerIcon={<Download className="w-4 h-4 text-[var(--muted)]" />}
-                    buttonClassName="w-8 h-8 rounded-lg bg-white dark:bg-zinc-800 border border-[var(--border)] flex items-center justify-center hover:bg-zinc-50 dark:hover:bg-zinc-700 shadow-sm shrink-0 p-0"
-                  />
-                </div>
-              ) : (
-                <div className="text-center py-4 border-2 border-dashed border-[var(--border)] rounded-xl bg-[var(--surface-2)]">
-                  <p className="text-[13px] font-medium text-[var(--muted-2)] mb-2">
-                    No resume uploaded
-                  </p>
-                  <Link href="/settings" className="text-[12px] font-bold text-blue-500">
-                    Upload now
-                  </Link>
-                </div>
-              )}
-            </MotionDiv>
+              <Edit2 className="w-4 h-4" /> Edit Profile
+            </button>
           </div>
         </div>
 
-        {/* Connected Accounts */}
-        <MotionDiv
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.7 }}
-          className="panel p-6 bg-white dark:bg-zinc-900 border border-[var(--border)] rounded-[1.5rem] shadow-sm"
-        >
-          <h2 className="text-[16px] font-bold text-[var(--text)] mb-6">Connected Accounts</h2>
-          <div className="space-y-3">
-            <div className="flex items-center justify-between p-4 rounded-xl border border-[var(--border)] bg-[var(--surface-2)]">
-              <div className="flex items-center gap-4">
-                <Github className="w-6 h-6 text-[var(--text)]" />
+        {/* Main Content Grid */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          {/* Left Column (Span 8) */}
+          <div className="lg:col-span-8 space-y-6">
+            {/* About Me */}
+            <div className="bg-white rounded-2xl p-6 md:p-8 border border-gray-100 shadow-sm">
+              <div className="flex justify-between items-center mb-4">
+                <h2 className="text-lg font-bold text-slate-900">About Me</h2>
+                <button 
+                  onClick={() => setEditingField("bio")}
+                  className="text-sm font-bold text-blue-600 hover:underline flex items-center gap-1.5"
+                >
+                  <Edit2 className="w-3.5 h-3.5" /> Edit
+                </button>
+              </div>
+
+              <p className="text-[15px] text-slate-600 leading-relaxed mb-6">
+                {profile?.bio || `Passionate ${profile?.primaryRole || 'Developer'} with a strong foundation in building scalable web applications. Experienced in modern development tools and solving complex problems to create real impact.`}
+              </p>
+
+              <div className="border-t border-gray-100 pt-6 grid grid-cols-1 md:grid-cols-[200px_1fr] gap-y-5 gap-x-4">
+                <div className="text-sm font-semibold text-slate-500 flex items-center gap-2">
+                  <MapPin className="w-4 h-4" /> Location
+                </div>
+                <div 
+                  className="text-sm font-bold text-slate-900 cursor-pointer hover:text-blue-600"
+                  onClick={() => setEditingField("location")}
+                >
+                  {profile?.location || "-"}
+                </div>
+
+                <div className="text-sm font-semibold text-slate-500 flex items-center gap-2">
+                  <Building className="w-4 h-4" /> College
+                </div>
+                <div className="text-sm font-bold text-slate-900">-</div>
+
+                <div className="text-sm font-semibold text-slate-500 flex items-center gap-2">
+                  <GraduationCap className="w-4 h-4" /> Degree
+                </div>
+                <div className="text-sm font-bold text-slate-900">-</div>
+
+                <div className="text-sm font-semibold text-slate-500 flex items-center gap-2">
+                  <Calendar className="w-4 h-4" /> Graduation Year
+                </div>
+                <div className="text-sm font-bold text-slate-900">-</div>
+
+                <div className="text-sm font-semibold text-slate-500 flex items-center gap-2">
+                  <Clock className="w-4 h-4" /> Availability
+                </div>
                 <div>
-                  <h4 className="text-[14px] font-bold text-[var(--text)]">GitHub</h4>
-                  <p className="text-[13px] font-medium text-[var(--muted-2)]">
-                    {profile.githubUsername || "Not connected"}
-                  </p>
+                  <span 
+                    className="px-2.5 py-1 rounded-md bg-emerald-50 text-emerald-700 text-xs font-bold border border-emerald-100 cursor-pointer hover:bg-emerald-100"
+                    onClick={() => setEditingField("availability")}
+                  >
+                    {profile?.availability || "Available for Opportunities"}
+                  </span>
+                </div>
+
+                <div className="text-sm font-semibold text-slate-500 flex items-center gap-2">
+                  <Briefcase className="w-4 h-4" /> Preferred Roles
+                </div>
+                <div 
+                  className="text-sm font-bold text-slate-900 cursor-pointer hover:text-blue-600"
+                  onClick={() => setEditingField("primaryRole")}
+                >
+                  {profile?.primaryRole || "Software Engineer"}
+                </div>
+
+                <div className="text-sm font-semibold text-slate-500 flex items-center gap-2">
+                  <UserIcon className="w-4 h-4" /> Experience Level
+                </div>
+                <div 
+                  className="text-sm font-bold text-slate-900 capitalize cursor-pointer hover:text-blue-600"
+                  onClick={() => setEditingField("experienceLevel")}
+                >
+                  {profile?.experienceLevel || "Fresher"}
                 </div>
               </div>
-              <div className="flex items-center gap-3">
-                {profile.githubUsername ? (
-                  <Badge className="bg-green-50 text-green-600 border-green-100 dark:bg-green-500/10 dark:text-green-400 dark:border-green-500/20 text-[11px] font-bold px-2.5 py-0.5 rounded-md hover:bg-green-50">
-                    Connected
-                  </Badge>
-                ) : null}
+            </div>
+
+            {/* Skills */}
+            <div className="bg-white rounded-2xl p-6 md:p-8 border border-gray-100 shadow-sm flex flex-col h-[auto] sm:h-64">
+              <div className="flex justify-between items-center mb-6">
+                <h2 className="text-lg font-bold text-slate-900">Skills</h2>
+                <button 
+                  className="text-sm font-bold text-blue-600 hover:underline flex items-center gap-1.5"
+                  onClick={() => setEditingField("skills")}
+                >
+                  <Edit2 className="w-3.5 h-3.5" /> Edit
+                </button>
+              </div>
+
+              {skills && skills.length > 0 ? (
+                <div className="flex flex-wrap gap-3 mb-6">
+                  {skills.slice(0, 10).map((skill: string) => (
+                    <SkillTag key={skill} name={skill} level={4} />
+                  ))}
+                </div>
+              ) : (
+                <div className="mb-6 flex items-center justify-center h-full border-2 border-dashed border-gray-100 rounded-xl">
+                  <p className="text-sm font-medium text-slate-500">No skills added yet.</p>
+                </div>
+              )}
+
+              {skills && skills.length > 10 && (
+                <button className="mt-auto text-sm font-bold text-blue-600 flex items-center gap-1.5 w-max">
+                  View all skills <ArrowRight className="w-4 h-4" />
+                </button>
+              )}
+            </div>
+
+            {/* Recent Activity */}
+            <div className="bg-white rounded-2xl p-6 md:p-8 border border-gray-100 shadow-sm">
+              <div className="flex justify-between items-center mb-6">
+                <h2 className="text-lg font-bold text-slate-900">
+                  Recent Activity
+                </h2>
+                <button className="text-sm font-bold text-blue-600 hover:underline">
+                  View all
+                </button>
+              </div>
+
+              <div className="space-y-6">
+                {applications && applications.length > 0 ? (
+                  applications.map((app: any) => (
+                    <div key={app.id} className="flex items-start gap-4">
+                      <div className="w-10 h-10 rounded-full bg-emerald-50 text-emerald-500 border border-emerald-100 flex items-center justify-center shrink-0 mt-0.5">
+                        <Check className="w-5 h-5" />
+                      </div>
+                      <div className="flex-1">
+                        <div className="flex items-center justify-between">
+                          <h4 className="text-sm font-bold text-slate-900">
+                            Application submitted
+                          </h4>
+                          <span className="text-xs font-semibold text-slate-400">
+                            {formatDistanceToNow(new Date(app.createdAt), { addSuffix: true })}
+                          </span>
+                        </div>
+                        <p className="text-sm font-medium text-slate-500 mt-0.5">
+                          {app.job?.title} at {app.job?.company || "Company"}
+                        </p>
+                      </div>
+                    </div>
+                  ))
+                ) : (
+                  <div className="text-center py-6 border border-dashed border-gray-200 rounded-xl bg-gray-50/50">
+                    <p className="text-[13px] font-medium text-slate-500">No recent applications.</p>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Connected Accounts */}
+            <div className="bg-white rounded-2xl p-6 md:p-8 border border-gray-100 shadow-sm">
+              <h2 className="text-lg font-bold text-slate-900 mb-6">
+                Connected Accounts
+              </h2>
+
+              <div className="space-y-3">
+                <div className="flex items-center justify-between p-4 rounded-xl border border-gray-100">
+                  <div className="flex items-center gap-4">
+                    <div className="w-10 h-10 rounded-full bg-slate-900 text-white flex items-center justify-center">
+                      <Github className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <h4 className="text-sm font-bold text-slate-900 flex items-center gap-6">
+                        GitHub
+                        <span className="text-xs font-medium text-slate-500">
+                          {profile?.githubUsername || 'Not connected'}
+                        </span>
+                      </h4>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    {profile?.githubUsername ? (
+                      <span className="px-3 py-1 bg-emerald-50 text-emerald-600 rounded-full text-[11px] font-bold border border-emerald-100">
+                        Connected
+                      </span>
+                    ) : (
+                      <SyncGitHubButton />
+                    )}
+                    <button className="text-slate-400 hover:text-slate-600">
+                      <MoreVertical className="w-5 h-5" />
+                    </button>
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between p-4 rounded-xl border border-gray-100">
+                  <div className="flex items-center gap-4">
+                    <div className="w-10 h-10 rounded-full bg-[#0077b5] text-white flex items-center justify-center">
+                      <Linkedin className="w-5 h-5 fill-current" />
+                    </div>
+                    <div>
+                      <h4 className="text-sm font-bold text-slate-900 flex items-center gap-6">
+                        LinkedIn
+                        <span className="text-xs font-medium text-slate-500">
+                          {profile?.linkedinUrl ? profile.linkedinUrl.split('/').pop() : 'Not connected'}
+                        </span>
+                      </h4>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    {profile?.linkedinUrl ? (
+                      <span className="px-3 py-1 bg-emerald-50 text-emerald-600 rounded-full text-[11px] font-bold border border-emerald-100">
+                        Connected
+                      </span>
+                    ) : (
+                      <button 
+                        className="text-xs font-bold text-blue-600 hover:underline"
+                        onClick={() => setEditingField("linkedinUrl")}
+                      >
+                        Connect
+                      </button>
+                    )}
+                    <button className="text-slate-400 hover:text-slate-600">
+                      <MoreVertical className="w-5 h-5" />
+                    </button>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
-        </MotionDiv>
+
+          {/* Right Column (Span 4) */}
+          <div className="lg:col-span-4 space-y-6">
+            {/* Profile Completion */}
+            <div className="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm flex flex-col items-center">
+              <h2 className="text-base font-bold text-slate-900 self-start mb-6">
+                Profile Completion
+              </h2>
+
+              {/* Circular Progress */}
+              <div className="relative w-40 h-40 mb-8 flex items-center justify-center">
+                <svg
+                  className="w-full h-full transform -rotate-90"
+                  viewBox="0 0 100 100"
+                >
+                  {/* Background Circle */}
+                  <circle
+                    cx="50"
+                    cy="50"
+                    r="42"
+                    stroke="currentColor"
+                    strokeWidth="8"
+                    fill="transparent"
+                    className="text-indigo-50"
+                  />
+                  {/* Progress Circle (dynamic) */}
+                  <circle
+                    cx="50"
+                    cy="50"
+                    r="42"
+                    stroke="currentColor"
+                    strokeWidth="8"
+                    fill="transparent"
+                    strokeDasharray="263.89"
+                    strokeDashoffset={263.89 * (1 - ((completionScore || 0) / 100))}
+                    className="text-indigo-600 transition-all duration-1000 ease-out"
+                    strokeLinecap="round"
+                  />
+                </svg>
+                <div className="absolute flex flex-col items-center justify-center text-center">
+                  <span className="text-4xl font-black text-indigo-950 tracking-tighter">
+                    {completionScore || 0}%
+                  </span>
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                    Completed
+                  </span>
+                </div>
+              </div>
+
+              {/* Checklist */}
+              <div className="w-full space-y-3 mb-8">
+                {[
+                  { label: "Basic Information", done: !!profile?.location },
+                  { label: "About You", done: !!profile?.bio },
+                  { label: "Skills", done: skills && skills.length > 0 },
+                  { label: "Experience", done: !!profile?.yearsExperience },
+                  { label: "Resume", done: !!profile?.resumeUrl }
+                ].map((item, i) => (
+                  <div key={i} className={`flex items-center gap-3 text-sm ${item.done ? 'font-semibold text-slate-700' : 'font-medium text-slate-400'}`}>
+                    {item.done ? (
+                      <CheckCircle2 className="w-5 h-5 text-emerald-500 shrink-0" />
+                    ) : (
+                      <CircleDashed className="w-5 h-5 shrink-0" />
+                    )}
+                    {item.label}
+                  </div>
+                ))}
+              </div>
+
+              <button className="w-full py-2.5 rounded-xl bg-indigo-50 text-indigo-600 font-bold text-sm flex items-center justify-center gap-2 hover:bg-indigo-100 transition-colors">
+                <ArrowRight className="w-4 h-4" /> Improve Profile
+              </button>
+            </div>
+
+            {/* Preferences */}
+            <div className="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm">
+              <div className="flex justify-between items-center mb-6">
+                <h2 className="text-base font-bold text-slate-900">
+                  Preferences
+                </h2>
+                <button 
+                  className="text-sm font-bold text-blue-600 hover:underline"
+                  onClick={() => setEditingField("preferences")}
+                >
+                  Edit
+                </button>
+              </div>
+
+              <div className="space-y-6">
+                <div className="flex gap-4">
+                  <div className="w-8 h-8 rounded-full bg-slate-50 border border-slate-100 flex items-center justify-center shrink-0">
+                    <Briefcase className="w-4 h-4 text-slate-500" />
+                  </div>
+                  <div>
+                    <h4 className="text-sm font-bold text-slate-900">
+                      Job Types
+                    </h4>
+                    <p className="text-xs font-semibold text-slate-500 mt-0.5">
+                      Full-time, Internship
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex gap-4">
+                  <div className="w-8 h-8 rounded-full bg-slate-50 border border-slate-100 flex items-center justify-center shrink-0">
+                    <MapPin className="w-4 h-4 text-slate-500" />
+                  </div>
+                  <div>
+                    <h4 className="text-sm font-bold text-slate-900">
+                      Preferred Locations
+                    </h4>
+                    <p className="text-xs font-semibold text-slate-500 mt-0.5">
+                      {profile?.remotePreference === 'remote' ? 'Remote Only' : profile?.remotePreference === 'hybrid' ? 'Hybrid, Remote' : profile?.remotePreference === 'onsite' ? 'On-site Only' : 'Remote, Bengaluru, Coimbatore'}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex gap-4">
+                  <div className="w-8 h-8 rounded-full bg-slate-50 border border-slate-100 flex items-center justify-center shrink-0">
+                    <DollarSign className="w-4 h-4 text-slate-500" />
+                  </div>
+                  <div>
+                    <h4 className="text-sm font-bold text-slate-900">
+                      Salary Expectation
+                    </h4>
+                    <p className="text-xs font-semibold text-slate-500 mt-0.5">
+                      {profile?.monthlySalary ? `$${profile.monthlySalary}/mo` : 'Not specified'}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex gap-4">
+                  <div className="w-8 h-8 rounded-full bg-slate-50 border border-slate-100 flex items-center justify-center shrink-0">
+                    <Clock className="w-4 h-4 text-slate-500" />
+                  </div>
+                  <div>
+                    <h4 className="text-sm font-bold text-slate-900">
+                      Notice Period
+                    </h4>
+                    <p className="text-xs font-semibold text-slate-500 mt-0.5">
+                      {profile?.availability || 'Immediately'}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Resume */}
+            <div className="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm">
+              <div className="flex justify-between items-center mb-6">
+                <h2 className="text-base font-bold text-slate-900">Resume</h2>
+                <button 
+                  className="text-sm font-bold text-blue-600 hover:underline"
+                  onClick={() => setEditingField("resumeUrl")}
+                >
+                  Update
+                </button>
+              </div>
+
+              {profile?.resumeUrl ? (
+                <div className="flex items-center justify-between p-3 rounded-xl border border-gray-100 bg-slate-50 hover:bg-slate-100/80 transition-colors">
+                  <div className="flex items-center gap-3 overflow-hidden">
+                    <div className="w-10 h-10 rounded-lg bg-white border border-slate-200 flex items-center justify-center shrink-0 text-slate-500">
+                      <FileText className="w-5 h-5" />
+                    </div>
+                    <div className="truncate">
+                      <h4 className="text-sm font-bold text-slate-900 truncate">
+                        {user?.name?.split(' ')[0] || 'User'}_Resume.pdf
+                      </h4>
+                      <p className="text-[11px] font-semibold text-slate-400 mt-0.5">
+                        PDF Document
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-1 shrink-0 ml-2">
+                    <ResumeViewerDialog
+                      resumeUrl={profile.resumeUrl}
+                      triggerLabel=""
+                      triggerIcon={<Download className="w-4 h-4 text-slate-500" />}
+                      buttonClassName="w-8 h-8 rounded-full flex items-center justify-center hover:bg-white hover:shadow-sm p-0 bg-transparent border-none"
+                    />
+                    <button className="w-8 h-8 rounded-full flex items-center justify-center text-slate-500 hover:bg-white hover:shadow-sm">
+                      <MoreVertical className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div className="text-center py-4 border-2 border-dashed border-gray-200 rounded-xl bg-gray-50/50">
+                  <p className="text-[13px] font-medium text-slate-500 mb-2">No resume uploaded</p>
+                  <button 
+                    className="text-[12px] font-bold text-blue-600 hover:underline"
+                    onClick={() => setEditingField("resumeUrl")}
+                  >
+                    Upload now
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
       </div>
 
       {/* Edit Modal */}
       {editingField && (
         <ProfileEditModal
           field={editingField}
-          currentValue={profile[editingField] || ""}
+          currentValue={profile?.[editingField] || ""}
           label={editingField.charAt(0).toUpperCase() + editingField.slice(1)}
           onClose={() => setEditingField(null)}
           onSuccess={() => setRefresh(refresh + 1)}
         />
       )}
     </div>
+  );
+}
+
+// Quick fallback for missing UserIcon since it wasn't imported at top
+function UserIcon(props: any) {
+  return (
+    <svg
+      {...props}
+      xmlns="http://www.w3.org/2000/svg"
+      width="24"
+      height="24"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
+      <circle cx="12" cy="7" r="4" />
+    </svg>
   );
 }

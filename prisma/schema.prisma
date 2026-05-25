@@ -165,6 +165,7 @@ model CandidateProfile {
   twitterUrl       String?
   githubBlog       String?
   availability     String?
+  preferences      Json?             @default("{}")
   hourlyRate       Float?
   monthlySalary    Float?
   remotePreference RemotePreference?
