@@ -229,19 +229,34 @@ export function ProfilePageClient({
                 </div>
 
                 <div className="text-sm font-semibold text-[var(--muted-2)] flex items-center gap-2">
-                  <Building className="w-4 h-4" /> College
+                  <Building className="w-4 h-4" /> Organization / College
                 </div>
-                <div className="text-sm font-bold text-[var(--text)]">-</div>
+                <div 
+                  className="text-sm font-bold text-[var(--text)] cursor-pointer hover:text-blue-600"
+                  onClick={() => setIsEditProfileOpen(true)}
+                >
+                  {profile?.company || "-"}
+                </div>
 
                 <div className="text-sm font-semibold text-[var(--muted-2)] flex items-center gap-2">
                   <GraduationCap className="w-4 h-4" /> Degree
                 </div>
-                <div className="text-sm font-bold text-[var(--text)]">-</div>
+                <div 
+                  className="text-sm font-bold text-[var(--text)] cursor-pointer hover:text-blue-600"
+                  onClick={() => setIsEditProfileOpen(true)}
+                >
+                  {profile?.degree || "-"}
+                </div>
 
                 <div className="text-sm font-semibold text-[var(--muted-2)] flex items-center gap-2">
                   <Calendar className="w-4 h-4" /> Graduation Year
                 </div>
-                <div className="text-sm font-bold text-[var(--text)]">-</div>
+                <div 
+                  className="text-sm font-bold text-[var(--text)] cursor-pointer hover:text-blue-600"
+                  onClick={() => setIsEditProfileOpen(true)}
+                >
+                  {profile?.graduationYear || "-"}
+                </div>
 
                 <div className="text-sm font-semibold text-[var(--muted-2)] flex items-center gap-2">
                   <Clock className="w-4 h-4" /> Availability

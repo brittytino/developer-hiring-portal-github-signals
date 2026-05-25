@@ -30,6 +30,10 @@ export function FullProfileEditModal({ user, profile, onClose }: FullProfileEdit
     linkedinUrl: profile?.linkedinUrl || "",
     twitterUrl: profile?.twitterUrl || "",
     githubUsername: profile?.githubUsername || "",
+    company: profile?.company || "",
+    degree: profile?.degree || "",
+    graduationYear: profile?.graduationYear || "",
+    availability: profile?.availability || "",
   });
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
@@ -55,6 +59,10 @@ export function FullProfileEditModal({ user, profile, onClose }: FullProfileEdit
         linkedinUrl: formData.linkedinUrl,
         twitterUrl: formData.twitterUrl,
         githubUsername: formData.githubUsername,
+        company: formData.company,
+        degree: formData.degree,
+        graduationYear: formData.graduationYear,
+        availability: formData.availability,
       };
 
       const result = await updateProfileMultiple(profileData);
@@ -142,6 +150,15 @@ export function FullProfileEditModal({ user, profile, onClose }: FullProfileEdit
                     <input type="text" name="location" value={formData.location} onChange={handleChange} className="w-full px-4 py-2.5 rounded-xl border border-[var(--border)] bg-[var(--surface-2)] text-[var(--text)] focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition-all" placeholder="San Francisco, CA" />
                   </div>
                   <div>
+                    <label className="block text-sm font-bold text-[var(--text)] text-[var(--muted)] mb-2">Availability</label>
+                    <select name="availability" value={formData.availability} onChange={handleChange} className="w-full px-4 py-2.5 rounded-xl border border-[var(--border)] bg-[var(--surface-2)] text-[var(--text)] focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition-all">
+                      <option value="">Select availability...</option>
+                      <option value="Available for Opportunities">Available for Opportunities</option>
+                      <option value="Open to Offers">Open to Offers</option>
+                      <option value="Not Looking">Not Looking</option>
+                    </select>
+                  </div>
+                  <div>
                     <label className="block text-sm font-bold text-[var(--text)] text-[var(--muted)] mb-2">Bio / About</label>
                     <textarea name="bio" value={formData.bio} onChange={handleChange} rows={4} className="w-full px-4 py-2.5 rounded-xl border border-[var(--border)] bg-[var(--surface-2)] text-[var(--text)] focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition-all resize-none" placeholder="A brief summary about you..."></textarea>
                   </div>
@@ -168,6 +185,20 @@ export function FullProfileEditModal({ user, profile, onClose }: FullProfileEdit
                   <div>
                     <label className="block text-sm font-bold text-[var(--text)] text-[var(--muted)] mb-2">Years of Experience (Numeric)</label>
                     <input type="number" name="yearsExperience" value={formData.yearsExperience} onChange={handleChange} min="0" max="50" className="w-full px-4 py-2.5 rounded-xl border border-[var(--border)] bg-[var(--surface-2)] text-[var(--text)] focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition-all" placeholder="e.g. 5" />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-bold text-[var(--text)] text-[var(--muted)] mb-2">Organization (Company / College / Freelance)</label>
+                    <input type="text" name="company" value={formData.company} onChange={handleChange} className="w-full px-4 py-2.5 rounded-xl border border-[var(--border)] bg-[var(--surface-2)] text-[var(--text)] focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition-all" placeholder="Where do you work/study?" />
+                  </div>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-sm font-bold text-[var(--text)] text-[var(--muted)] mb-2">Degree (if any)</label>
+                      <input type="text" name="degree" value={formData.degree} onChange={handleChange} className="w-full px-4 py-2.5 rounded-xl border border-[var(--border)] bg-[var(--surface-2)] text-[var(--text)] focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition-all" placeholder="B.Tech, MS, etc." />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-bold text-[var(--text)] text-[var(--muted)] mb-2">Graduation Year</label>
+                      <input type="text" name="graduationYear" value={formData.graduationYear} onChange={handleChange} className="w-full px-4 py-2.5 rounded-xl border border-[var(--border)] bg-[var(--surface-2)] text-[var(--text)] focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition-all" placeholder="2024" />
+                    </div>
                   </div>
                 </div>
               )}

@@ -49,8 +49,22 @@ const adminLinks = [
 export function Sidebar({ session, mobileOpen, setMobileOpen }: { session: any, mobileOpen?: boolean, setMobileOpen?: (open: boolean) => void }) {
   const pathname = usePathname();
   const [mounted, setMounted] = useState(false);
+  const [profileScore, setProfileScore] = useState(0);
   
-  useEffect(() => setMounted(true), []);
+  useEffect(() => {
+    setMounted(true);
+    // Fetch profile score
+    if (session?.user?.role === "candidate") {
+      fetch("/api/profile/score")
+        .then(res => res.json())
+        .then(data => {
+          if (data && typeof data.score === 'number') {
+            setProfileScore(data.score);
+          }
+        })
+        .catch(console.error);
+    }
+  }, [session]);
 
   const role = session?.user?.role;
   const isCandidate = role !== "admin" && role !== "hr";
@@ -159,9 +173,9 @@ export function Sidebar({ session, mobileOpen, setMobileOpen }: { session: any, 
             <div className="text-[11px] font-medium text-[var(--muted-2)] mb-3 leading-relaxed">Complete your profile to get better job matches.</div>
             <div className="flex items-center justify-between gap-3 mb-3">
               <div className="h-1.5 flex-1 rounded-full bg-[var(--surface-3)] overflow-hidden">
-                 <div className="h-full bg-indigo-500 rounded-full" style={{ width: '85%' }} />
+                 <div className="h-full bg-indigo-500 rounded-full transition-all duration-1000 ease-out" style={{ width: `${profileScore}%` }} />
               </div>
-              <span className="text-[10px] font-black text-[var(--muted-2)]">85%</span>
+              <span className="text-[10px] font-black text-[var(--muted-2)]">{profileScore}%</span>
             </div>
             <Link href="/profile" className="text-[11px] font-bold text-indigo-500 hover:text-indigo-600 transition-colors flex items-center gap-1">
               Improve Profile <span className="text-[12px]">→</span>

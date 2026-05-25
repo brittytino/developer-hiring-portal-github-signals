@@ -108,17 +108,17 @@ model User {
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 
-  accounts     Account[]
-  sessions     Session[]
-  profile      CandidateProfile?
-  resumeBlob   ResumeBlob?
-  applications Application[]
-  postedJobs   Job[]
-  savedJobs    SavedJob[]
-  hiringAccessRequest         HiringAccessRequest?  @relation("HiringRequestOwner")
+  accounts                     Account[]
+  sessions                     Session[]
+  profile                      CandidateProfile?
+  resumeBlob                   ResumeBlob?
+  applications                 Application[]
+  postedJobs                   Job[]
+  savedJobs                    SavedJob[]
+  hiringAccessRequest          HiringAccessRequest?  @relation("HiringRequestOwner")
   reviewedHiringAccessRequests HiringAccessRequest[] @relation("HiringRequestReviewer")
-  jobAuditLogs JobAuditLog[] @relation("JobAuditActor")
-  notifications Notification[]
+  jobAuditLogs                 JobAuditLog[]         @relation("JobAuditActor")
+  notifications                Notification[]
 
   @@index([role])
 }
@@ -136,47 +136,49 @@ model ResumeBlob {
 }
 
 model CandidateProfile {
-  id               String            @id @default(cuid())
-  userId           String            @unique
-  githubUsername   String?
-  bio              String?           @db.Text
-  company          String?
-  location         String?
-  timezone         String?
-  primaryRole      String?
-  experienceLevel  ExperienceLevel?
-  yearsExperience  Int?
-  isOpenSource     Boolean           @default(false)
-  preferredWork    WorkType[]
-  skills           Json              @default("[]")
-  skillProficiency Json              @default("{}")
-  repoCount        Int?
-  stars            Int?
-  followers        Int?
-  following        Int?
-  topLanguages     String[]
+  id                String            @id @default(cuid())
+  userId            String            @unique
+  githubUsername    String?
+  bio               String?           @db.Text
+  company           String?
+  degree            String?
+  graduationYear    String?
+  location          String?
+  timezone          String?
+  primaryRole       String?
+  experienceLevel   ExperienceLevel?
+  yearsExperience   Int?
+  isOpenSource      Boolean           @default(false)
+  preferredWork     WorkType[]
+  skills            Json              @default("[]")
+  skillProficiency  Json              @default("{}")
+  repoCount         Int?
+  stars             Int?
+  followers         Int?
+  following         Int?
+  topLanguages      String[]
   languageBreakdown Json?
-  contributionData Json?
-  pinnedRepos      Json?
-  resumeUrl        String?
-  portfolioUrl     String?
-  websiteUrl       String?
-  linkedinUrl      String?
-  twitterUrl       String?
-  githubBlog       String?
-  availability     String?
-  preferences      Json?             @default("{}")
-  hourlyRate       Float?
-  monthlySalary    Float?
-  remotePreference RemotePreference?
-  reputationScore  Float?
-  topRepo          String?
-  topRepoUrl       String?
-  topRepoStars     Int?
-  mergedPRs        Int?
-  githubCreatedAt  String?
-  githubToken      String?           @db.Text
-  updatedAt        DateTime          @updatedAt
+  contributionData  Json?
+  pinnedRepos       Json?
+  resumeUrl         String?
+  portfolioUrl      String?
+  websiteUrl        String?
+  linkedinUrl       String?
+  twitterUrl        String?
+  githubBlog        String?
+  availability      String?
+  preferences       Json?             @default("{}")
+  hourlyRate        Float?
+  monthlySalary     Float?
+  remotePreference  RemotePreference?
+  reputationScore   Float?
+  topRepo           String?
+  topRepoUrl        String?
+  topRepoStars      Int?
+  mergedPRs         Int?
+  githubCreatedAt   String?
+  githubToken       String?           @db.Text
+  updatedAt         DateTime          @updatedAt
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
@@ -279,19 +281,19 @@ model Notification {
 }
 
 model HiringAccessRequest {
-  id            String             @id @default(cuid())
-  userId        String             @unique
-  companyName   String
-  workEmail     String
+  id             String             @id @default(cuid())
+  userId         String             @unique
+  companyName    String
+  workEmail      String
   companyWebsite String?
-  linkedinUrl   String?
-  reason        String             @db.Text
-  status        HiringAccessStatus @default(pending)
-  adminNotes    String?            @db.Text
-  reviewedById  String?
-  reviewedAt    DateTime?
-  createdAt     DateTime           @default(now())
-  updatedAt     DateTime           @updatedAt
+  linkedinUrl    String?
+  reason         String             @db.Text
+  status         HiringAccessStatus @default(pending)
+  adminNotes     String?            @db.Text
+  reviewedById   String?
+  reviewedAt     DateTime?
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
 
   user       User  @relation("HiringRequestOwner", fields: [userId], references: [id], onDelete: Cascade)
   reviewedBy User? @relation("HiringRequestReviewer", fields: [reviewedById], references: [id])

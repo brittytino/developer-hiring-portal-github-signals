@@ -54,7 +54,7 @@ export default async function ProfilePage() {
     : [];
 
   return (
-    <div className="w-full font-sans pb-12">
+    <div className="w-full font-sans space-y-8 pb-12">
       <ProfilePageClient
         user={session.user}
         profile={profile}

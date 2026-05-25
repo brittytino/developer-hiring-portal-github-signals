@@ -263,6 +263,10 @@ export default async function DevDashboardPage() {
 
   // Generate reputation percentage roughly between 40-100
   const reputationPercentage = Math.min(100, Math.max(0, (profile?.reputationScore ?? 0) * 10));
+  const currentHour = new Date().getHours();
+  let greetingTime = "evening";
+  if (currentHour < 12) greetingTime = "morning";
+  else if (currentHour < 17) greetingTime = "afternoon";
 
   return (
     <div className="w-full font-sans space-y-6 pb-12">
@@ -272,7 +276,7 @@ export default async function DevDashboardPage() {
         <MotionDiv initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           
           {/* Welcome Banner */}
-          <div className="lg:col-span-2 bg-gradient-to-r from-[#eef2ff] via-[#f5f3ff] to-[#fce7f3] rounded-2xl p-8 flex flex-col justify-center min-h-[200px] relative overflow-hidden border border-indigo-50 shadow-sm">
+          <div className="lg:col-span-2 bg-gradient-to-r from-[#eef2ff] via-[#f5f3ff] to-[#fce7f3] dark:from-indigo-500/10 dark:via-purple-500/5 dark:to-pink-500/10 rounded-2xl p-8 flex flex-col justify-center min-h-[200px] relative overflow-hidden border border-indigo-50 dark:border-[var(--border)] shadow-sm">
             <img 
               src="/HeroCharacter.png" 
               alt="Developer Illustration" 
@@ -280,7 +284,7 @@ export default async function DevDashboardPage() {
             />
             <div className="relative z-10 max-w-md">
               <h1 className="text-3xl font-extrabold text-[var(--text)] tracking-tight mb-2">
-                Good evening, {user.name?.split(" ")[0] ?? "Developer"}! 👋
+                Good {greetingTime}, {user.name?.split(" ")[0] ?? "Developer"}! 👋
               </h1>
               <p className="text-[15px] text-[var(--text-2)] font-medium mb-6">
                 Keep building, keep growing. You're doing great.
