@@ -217,7 +217,7 @@ export function LandingHero({ jobsCount = 0, devsCount = 0, avatars = [] }: Land
             initial={{ opacity: 0, x: -20 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ delay: 0.5, duration: 0.8 }}
-            className="absolute top-[15%] left-0 sm:-left-4 md:-left-12 z-20"
+            className="hidden md:block absolute top-[15%] left-0 sm:-left-4 md:-left-12 z-20"
           >
             <motion.div 
               {...floatVariants1}
@@ -245,7 +245,7 @@ export function LandingHero({ jobsCount = 0, devsCount = 0, avatars = [] }: Land
             initial={{ opacity: 0, x: 20 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ delay: 0.7, duration: 0.8 }}
-            className="absolute top-[10%] right-0 sm:-right-4 md:-right-12 z-20"
+            className="hidden md:block absolute top-[10%] right-0 sm:-right-4 md:-right-12 z-20"
           >
             <motion.div 
               {...floatVariants2}
@@ -294,7 +294,7 @@ export function LandingHero({ jobsCount = 0, devsCount = 0, avatars = [] }: Land
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.9, duration: 0.8 }}
-            className="absolute bottom-[20%] right-0 sm:-right-4 md:-right-8 z-20"
+            className="hidden md:block absolute bottom-[20%] right-0 sm:-right-4 md:-right-8 z-20"
           >
             <motion.div 
               {...floatVariants3}

@@ -63,14 +63,6 @@ export const metadata: Metadata = {
     title: "Crew — Code-First Developer Hiring",
     description:
       "The hiring portal that surfaces GitHub signals before resumes. Developers get hired on code, not keywords.",
-    images: [
-      {
-        url: "/ogImage.png",
-        width: 1200,
-        height: 630,
-        alt: "Crew — Code-First Developer Hiring",
-      },
-    ],
   },
   twitter: {
     card: "summary_large_image",
@@ -79,7 +71,6 @@ export const metadata: Metadata = {
     title: "Crew — Code-First Developer Hiring",
     description:
       "The hiring portal that surfaces GitHub signals before resumes.",
-    images: ["/ogImage.png"],
   },
   icons: {
     icon: "/logo.png",

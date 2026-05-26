@@ -137,17 +137,17 @@ export default function DevelopersPage() {
                 <div className="space-y-3 text-slate-200">
                   <div className="flex items-center justify-between text-[11px] font-bold">
                     <div className="flex items-center gap-2"><span className="w-3 h-3 rounded bg-blue-600" />TypeScript</div>
-                    <span className="text-white">42%</span>
+                    <span className="text-white">82%</span>
                   </div>
                   <div className="w-full h-1 bg-slate-800 rounded-full"><div className="h-full bg-blue-600 w-[42%]" /></div>
                   <div className="flex items-center justify-between text-[11px] font-bold">
                     <div className="flex items-center gap-2"><span className="w-3 h-3 rounded bg-yellow-500" />Python</div>
-                    <span className="text-white">24%</span>
+                    <span className="text-white">44%</span>
                   </div>
                   <div className="w-full h-1 bg-slate-800 rounded-full"><div className="h-full bg-yellow-500 w-[24%]" /></div>
                   <div className="flex items-center justify-between text-[11px] font-bold">
                     <div className="flex items-center gap-2"><span className="w-3 h-3 rounded bg-orange-600" />Rust</div>
-                    <span className="text-white">16%</span>
+                    <span className="text-white">26%</span>
                   </div>
                   <div className="w-full h-1 bg-slate-800 rounded-full"><div className="h-full bg-orange-600 w-[16%]" /></div>
                 </div>
