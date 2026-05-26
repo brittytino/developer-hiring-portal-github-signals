@@ -6,23 +6,42 @@ const redis = new Redis({
   token: process.env.UPSTASH_REDIS_REST_TOKEN!,
 });
 
-export const loginRatelimit = new Ratelimit({
+function withGracefulFallback(limiter: Ratelimit) {
+  const originalLimit = limiter.limit.bind(limiter);
+  limiter.limit = async (id: string, req?: any) => {
+    try {
+      return await originalLimit(id, req);
+    } catch (error) {
+      console.error("Rate limit error (bypassing):", error);
+      return {
+        success: true,
+        limit: 10,
+        remaining: 9,
+        reset: Date.now() + 10000,
+        pending: Promise.resolve(),
+      } as any;
+    }
+  };
+  return limiter;
+}
+
+export const loginRatelimit = withGracefulFallback(new Ratelimit({
   redis,
   limiter: Ratelimit.slidingWindow(5, "15 m"),
   analytics: true,
   prefix: "ratelimit:login",
-});
+}));
 
-export const apiRatelimit = new Ratelimit({
+export const apiRatelimit = withGracefulFallback(new Ratelimit({
   redis,
   limiter: Ratelimit.slidingWindow(30, "1 m"),
   analytics: true,
   prefix: "ratelimit:api",
-});
+}));
 
-export const uploadRatelimit = new Ratelimit({
+export const uploadRatelimit = withGracefulFallback(new Ratelimit({
   redis,
   limiter: Ratelimit.slidingWindow(5, "1 h"),
   analytics: true,
   prefix: "ratelimit:upload",
-});
+}));
