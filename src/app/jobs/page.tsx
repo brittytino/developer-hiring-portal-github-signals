@@ -2,6 +2,8 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import Link from "next/link";
 import { JobCard } from "@/components/job/job-card";
+import { JobsFilterClient } from "@/components/job/jobs-filter-client";
+import { JobsPaginationClient } from "@/components/job/jobs-pagination-client";
 import { Filter, Zap, Briefcase, Sparkles, Search, ShieldCheck, Globe2, CheckCircle2, Github } from "lucide-react";
 import type { Metadata } from "next";
 import { expireJobsIfNeeded } from "@/lib/jobs";
@@ -29,6 +31,7 @@ interface SearchParams {
   type?: string;
   diff?: string;
   remote?: string;
+  page?: string;
 }
 
 const difficulties = ["entry", "mid", "senior", "staff"];
@@ -84,14 +87,22 @@ export default async function JobsPage({
   }
 
   let jobs: any[] = [];
+  let totalJobs = 0;
   let appliedIds = new Map<string, string>();
   let savedJobIds = new Set<string>();
 
+  const ITEMS_PER_PAGE = 10;
+  const page = parseInt(params.page || "1", 10) || 1;
+  const skip = (page - 1) * ITEMS_PER_PAGE;
+
   try {
-    [jobs, appliedIds, savedJobIds] = await Promise.all([
+    [totalJobs, jobs, appliedIds, savedJobIds] = await Promise.all([
+      prisma.job.count({ where }),
       prisma.job.findMany({
         where,
         orderBy: { createdAt: "desc" },
+        skip,
+        take: ITEMS_PER_PAGE,
         include: { _count: { select: { applications: true } } },
       }),
       session?.user
@@ -118,6 +129,8 @@ export default async function JobsPage({
   const allSkills = [
     "Typescript", "Dart", "Flutter", "Rust", "Kotlin", "Go", "Python", "React", "Node.js", "PostgreSQL"
   ];
+  
+  const totalPages = Math.ceil(totalJobs / ITEMS_PER_PAGE);
 
   return (
     <div className="flex flex-col lg:flex-row h-full w-full">
@@ -224,61 +237,12 @@ export default async function JobsPage({
       <div className="flex-1 w-full h-full overflow-y-auto bg-[var(--surface)] p-4 md:p-8 xl:p-12 relative">
         <div className="max-w-3xl mx-auto space-y-8">
           
-          <form method="GET" className="space-y-6 relative z-20">
-            {/* Search & Actions Row */}
-            <div className="flex flex-col sm:flex-row gap-3">
-              <div className="relative flex-1">
-                <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--muted)]" />
-                <input
-                  name="q"
-                  defaultValue={params.q}
-                  type="text"
-                  placeholder="Search jobs, companies, technologies..."
-                  className="w-full h-11 pl-10 pr-4 rounded-xl border border-[var(--border)] bg-[var(--bg)] text-[14px] focus:outline-none focus:ring-2 focus:ring-[var(--blue-glow)] shadow-sm"
-                />
-              </div>
-              <button type="button" className="hidden sm:flex items-center justify-center w-11 h-11 rounded-xl border border-[var(--border)] bg-[var(--bg)] hover:bg-[var(--surface-2)] transition-colors shrink-0">
-                <Filter className="w-4 h-4 text-[var(--text-2)]" />
-              </button>
-              {!session?.user && (
-                <Link href="/login" className="hidden sm:flex items-center justify-center gap-2 h-11 px-6 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-medium text-[13px] transition-colors shrink-0 shadow-sm">
-                  <Github className="w-4 h-4" />
-                  Sign in with GitHub
-                </Link>
-              )}
-            </div>
-
-            {/* Filters Row */}
-            <div className="flex flex-wrap items-center gap-3">
-              <select name="diff" defaultValue={params.diff ?? "all"} className="h-9 px-3 text-[13px] rounded-lg border border-[var(--border)] bg-[var(--bg)] text-[var(--text-2)] outline-none cursor-pointer">
-                <option value="all">All Levels</option>
-                {difficulties.map(d => <option key={d} value={d}>{d.charAt(0).toUpperCase() + d.slice(1)}</option>)}
-              </select>
-              <select name="type" defaultValue={params.type ?? "all"} className="h-9 px-3 text-[13px] rounded-lg border border-[var(--border)] bg-[var(--bg)] text-[var(--text-2)] outline-none cursor-pointer">
-                <option value="all">All Types</option>
-                {workTypes.map(t => <option key={t.value} value={t.value}>{t.label}</option>)}
-              </select>
-              <select className="h-9 px-3 text-[13px] rounded-lg border border-[var(--border)] bg-[var(--bg)] text-[var(--text-2)] outline-none cursor-pointer opacity-70">
-                <option>All Categories</option>
-              </select>
-              <label className="flex items-center gap-2 text-[13px] cursor-pointer ml-auto text-[var(--text-2)] font-medium">
-                <input type="checkbox" name="remote" value="true" defaultChecked={params.remote === "true"} className="w-4 h-4 rounded border-[var(--border)] bg-[var(--bg)] text-[var(--blue)] focus:ring-0 cursor-pointer" />
-                Remote only
-              </label>
-            </div>
-
-            {/* Tags Row */}
-            <div className="flex flex-wrap items-center gap-2">
-              {allSkills.slice(0, 7).map(skill => (
-                <a key={skill} href={`/jobs?skill=${encodeURIComponent(skill)}`} className="px-3 py-1.5 rounded-full border border-[var(--border)] bg-[var(--bg)] text-[12px] font-medium text-[var(--text-2)] hover:border-[var(--blue)] hover:text-[var(--text)] transition-colors">
-                  {skill}
-                </a>
-              ))}
-              <button type="button" className="w-7 h-7 flex items-center justify-center rounded-full border border-[var(--border)] bg-[var(--bg)] hover:bg-[var(--surface-2)] transition-colors text-[var(--muted)]">
-                <span className="text-xs">&gt;</span>
-              </button>
-            </div>
-          </form>
+          <JobsFilterClient 
+            sessionUser={session?.user} 
+            difficulties={difficulties}
+            workTypes={workTypes}
+            allSkills={allSkills}
+          />
 
           {/* Jobs List */}
           <div className="space-y-4">
@@ -300,6 +264,13 @@ export default async function JobsPage({
               ))
             )}
           </div>
+          
+          <JobsPaginationClient 
+            currentPage={page} 
+            totalPages={totalPages} 
+            totalJobs={totalJobs} 
+          />
+
 
         </div>
       </div>

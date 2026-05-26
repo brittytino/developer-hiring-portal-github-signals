@@ -82,8 +82,8 @@ export default function HiringTeamsPage() {
               <div className="hidden sm:flex w-[180px] border-r border-[var(--border)]/50 p-6 flex flex-col gap-8 bg-[var(--surface-2)]/30 dark:bg-transparent shrink-0">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <div className="w-6 h-6 rounded bg-[var(--text)] text-[var(--bg)] flex items-center justify-center text-[10px] font-bold">A</div>
-                    <span className="text-[13px] font-bold text-[var(--text)]">Acme Corp.</span>
+                    <div className="w-6 h-6 rounded bg-[var(--text)] text-[var(--bg)] flex items-center justify-center text-[10px] font-bold">R</div>
+                    <span className="text-[13px] font-bold text-[var(--text)]">Ranko Pvt Ltd.</span>
                   </div>
                   <ChevronDown className="w-4 h-4 text-[var(--muted-2)]" />
                 </div>
@@ -132,10 +132,10 @@ export default function HiringTeamsPage() {
                     </div>
                     <div className="space-y-4">
                       {[
-                        { n: 'Sarah Johnson', r: 'Senior Frontend Engineer', s: 'Interview', c: 'bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-400' },
-                        { n: 'Ahmed Khan', r: 'Backend Engineer', s: 'Screen', c: 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400' },
-                        { n: 'Emily Davis', r: 'Full Stack Engineer', s: 'Assessment', c: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400' },
-                        { n: 'Michael Chen', r: 'DevOps Engineer', s: 'Review', c: 'bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400' },
+                        { n: 'Vergina Sharley MS', r: 'Senior Frontend Engineer', s: 'Interview', c: 'bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-400' },
+                        { n: 'Ranganathan KP', r: 'Backend Engineer', s: 'Screen', c: 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400' },
+                        { n: 'Sruthi J', r: 'Full Stack Engineer', s: 'Assessment', c: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400' },
+                        { n: 'Nithika R', r: 'DevOps Engineer', s: 'Review', c: 'bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400' },
                       ].map((c, i) => (
                         <div key={i} className="flex items-center justify-between">
                           <div className="flex items-center gap-3">

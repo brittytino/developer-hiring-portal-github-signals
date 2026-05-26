@@ -290,7 +290,7 @@ export default async function DevDashboardPage() {
   ];
 
   const jobsToRender = recentJobs.length > 0 ? recentJobs.map(j => ({
-    id: j.id, slug: j.slug, title: j.title, company: j.company, logo: undefined, location: j.location, isRemote: j.isRemote, workType: j.workType, isFeatured: j.difficulty === "staff" || j.difficulty === "senior", difficulty: j.difficulty, skills: j.skills
+    id: j.id, slug: j.slug, title: j.title, company: j.company, logo: j.logoUrl, location: j.location, isRemote: j.isRemote, workType: j.workType, isFeatured: j.difficulty === "staff" || j.difficulty === "senior", difficulty: j.difficulty, skills: j.skills
   })) : [];
 
   let contributionData: number[] = [];

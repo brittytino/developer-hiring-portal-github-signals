@@ -131,7 +131,6 @@ export function Navbar({ session, onMenuClick, isDashboard }: { session: any, on
                 placeholder="Search for jobs, companies..." 
                 className="bg-transparent border-none outline-none text-[13px] text-[var(--text)] w-full placeholder-[var(--muted)] font-medium"
               />
-              <span className="text-[10px] font-bold bg-[var(--surface-3)] px-1.5 py-0.5 rounded border border-[var(--border)] select-none">⌘K</span>
             </div>
 
             {/* Mobile Logo */}

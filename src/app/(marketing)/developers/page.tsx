@@ -95,7 +95,7 @@ export default function DevelopersPage() {
               transition={{ duration: 0.8, ease: "easeOut" }}
             >
               <Image
-                src="/HeroCharacter.png"
+                src="/DevCharacter.png"
                 alt="Developer Graphic"
                 fill
                 className="object-contain drop-shadow-2xl"
