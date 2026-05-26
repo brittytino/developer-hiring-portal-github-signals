@@ -8,6 +8,7 @@ interface JobCardProps {
     slug: string;
     title: string;
     company: string;
+    logoUrl?: string | null;
     location?: string | null;
     salary?: string | null;
     difficulty: string;
@@ -55,8 +56,14 @@ export function JobCard({ job, applied, applicationStatus }: JobCardProps) {
         {/* Left Icon (Company Placeholder) */}
         <div className="shrink-0 hidden sm:block">
           <div className="w-16 h-16 rounded-2xl bg-[#111827] flex items-center justify-center shadow-inner relative overflow-hidden">
-            <div className="absolute inset-0 opacity-20" style={{ backgroundColor: getCompanyColor(job.company) }} />
-            <Zap className="w-8 h-8 text-white relative z-10 fill-white" />
+            {job.logoUrl ? (
+              <img src={job.logoUrl} alt={`${job.company} logo`} className="w-full h-full object-cover relative z-10 bg-white" />
+            ) : (
+              <>
+                <div className="absolute inset-0 opacity-20" style={{ backgroundColor: getCompanyColor(job.company) }} />
+                <Zap className="w-8 h-8 text-white relative z-10 fill-white" />
+              </>
+            )}
           </div>
         </div>
 

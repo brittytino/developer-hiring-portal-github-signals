@@ -182,7 +182,13 @@ export default async function JobDetailPage({
         <div className="relative z-10">
           {/* Header */}
           <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-6 mb-6">
-            <div>
+            <div className="flex gap-4 sm:gap-6">
+              {job.logoUrl && (
+                <div className="shrink-0 mt-1">
+                  <img src={job.logoUrl} alt={`${job.company} logo`} className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl object-cover bg-white shadow-sm border border-[var(--border)]" />
+                </div>
+              )}
+              <div>
               <div className="flex flex-wrap items-center gap-2 mb-2">
                 <span
                   className={cn(
@@ -230,6 +236,7 @@ export default async function JobDetailPage({
                 )}
               </div>
             </div>
+          </div>
 
             {/* Apply button */}
             <div className="flex-shrink-0">

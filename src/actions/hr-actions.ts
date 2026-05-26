@@ -105,11 +105,11 @@ export async function createJob(formData: FormData) {
   // Build salary string from min/max if provided
   const salary =
     salaryMin && salaryMax
-      ? `$${salaryMin.toLocaleString()} - $${salaryMax.toLocaleString()}`
+      ? `₹${salaryMin.toLocaleString()} - ₹${salaryMax.toLocaleString()}`
       : salaryMin
-      ? `From $${salaryMin.toLocaleString()}`
+      ? `From ₹${salaryMin.toLocaleString()}`
       : salaryMax
-      ? `Up to $${salaryMax.toLocaleString()}`
+      ? `Up to ₹${salaryMax.toLocaleString()}`
       : undefined;
 
   const isRemote = remotePreference === "remote" || remotePreference === "hybrid";
@@ -209,11 +209,11 @@ export async function updateJob(formData: FormData) {
 
   const salary =
     salaryMin && salaryMax
-      ? `$${salaryMin.toLocaleString()} - $${salaryMax.toLocaleString()}`
+      ? `₹${salaryMin.toLocaleString()} - ₹${salaryMax.toLocaleString()}`
       : salaryMin
-      ? `From $${salaryMin.toLocaleString()}`
+      ? `From ₹${salaryMin.toLocaleString()}`
       : salaryMax
-      ? `Up to $${salaryMax.toLocaleString()}`
+      ? `Up to ₹${salaryMax.toLocaleString()}`
       : undefined;
 
   const isRemote = remotePreference === "remote" || remotePreference === "hybrid";
