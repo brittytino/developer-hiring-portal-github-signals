@@ -36,7 +36,7 @@ export default async function ProfilePage() {
 
   const stats = {
     total: allApps.length,
-    shortlisted: allApps.filter(
+    interview: allApps.filter(
       (a) => a.status === "interview" || a.status === "offer"
     ).length,
     inReview: allApps.filter((a) => a.status === "reviewing").length,

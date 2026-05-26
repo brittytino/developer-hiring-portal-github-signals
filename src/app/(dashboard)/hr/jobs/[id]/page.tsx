@@ -54,7 +54,7 @@ export default async function JobApplicationsPage({ params }: Props) {
   });
 
   return (
-    <div className="max-w-[1300px] mx-auto w-full pb-12">
+    <div className="w-full max-w-full pb-12">
       <JobApplicationsClient job={job} applications={applications} />
     </div>
   );

@@ -177,7 +177,7 @@ export function JobApplicationsClient({ job, applications }: JobApplicationsClie
 
   return (
     <div className="min-h-screen bg-[var(--bg)] font-sans text-[var(--text)] w-full overflow-x-hidden">
-      <div className="max-w-[1300px] mx-auto space-y-6">
+      <div className="w-full px-4 sm:px-6 lg:px-8 space-y-6">
         
         {/* Breadcrumbs */}
         <div className="flex items-center gap-2 text-[13px] font-semibold text-[var(--muted)]">
@@ -232,19 +232,19 @@ export function JobApplicationsClient({ job, applications }: JobApplicationsClie
               </div>
               <div className="text-center px-3 border-r border-[var(--border)]">
                 <div className="text-2xl font-black text-[var(--text)]">{stats.reviewing}</div>
-                <div className="text-[11px] font-semibold text-blue-500 uppercase tracking-wide mt-1 underline decoration-blue-200 dark:decoration-blue-500/30 underline-offset-4">Shortlisted</div>
+                <div className="text-[11px] font-semibold text-blue-500 uppercase tracking-wide mt-1">Reviewing</div>
               </div>
               <div className="text-center px-3 border-r border-[var(--border)]">
                 <div className="text-2xl font-black text-[var(--text)]">{stats.interview}</div>
-                <div className="text-[11px] font-semibold text-[var(--muted-2)] uppercase tracking-wide mt-1">Interview</div>
+                <div className="text-[11px] font-semibold text-amber-500 uppercase tracking-wide mt-1">Interview</div>
               </div>
               <div className="text-center px-3 border-r border-[var(--border)]">
                 <div className="text-2xl font-black text-[var(--text)]">{stats.offered}</div>
-                <div className="text-[11px] font-semibold text-[var(--muted-2)] uppercase tracking-wide mt-1">Offered</div>
+                <div className="text-[11px] font-semibold text-emerald-500 uppercase tracking-wide mt-1">Offer</div>
               </div>
               <div className="text-center px-3">
                 <div className="text-2xl font-black text-[var(--text)]">{stats.rejected}</div>
-                <div className="text-[11px] font-semibold text-red-400 uppercase tracking-wide mt-1">Rejected</div>
+                <div className="text-[11px] font-semibold text-red-500 uppercase tracking-wide mt-1">Rejected</div>
               </div>
             </div>
           </div>

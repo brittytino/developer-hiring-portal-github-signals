@@ -442,6 +442,12 @@ export async function updateApplicationStatus(formData: FormData) {
     data: { status },
   });
 
+  const { handleApplicationStatusChange } = await import("@/actions/notification-actions");
+  await handleApplicationStatusChange({
+    applicationId,
+    newStatus: status as any
+  });
+
   revalidatePath("/hr/dashboard");
   revalidatePath("/applications");
   if (jobId) revalidatePath(`/hr/candidates`);

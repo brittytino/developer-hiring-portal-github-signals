@@ -267,9 +267,6 @@ export function Navbar({ session, onMenuClick, isDashboard }: { session: any, on
             </div>
           ) : (
             <div className="hidden lg:flex items-center gap-3">
-              <Link href="/login" className="text-sm font-semibold text-[var(--text)] hover:text-[var(--blue)] transition-colors">
-                Sign In
-              </Link>
               <Link href="/login" className="btn btn-primary rounded-full px-4 h-9 font-semibold text-sm">
                 Get Started
               </Link>

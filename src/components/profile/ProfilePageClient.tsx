@@ -148,10 +148,10 @@ export function ProfilePageClient({
                 </div>
                 <div>
                   <div className="text-xl font-black text-[var(--text)] leading-tight">
-                    {stats?.shortlisted ?? 0}
+                    {stats?.interview ?? 0}
                   </div>
                   <div className="text-[11px] font-semibold text-[var(--muted-2)] uppercase tracking-wide">
-                    Shortlisted
+                    Interview
                   </div>
                   <div className="text-[10px] text-[var(--muted)]">Moving Forward</div>
                 </div>
