@@ -124,10 +124,16 @@ export default async function HRJobsPage() {
                     Edit
                   </Link>
                   <Link
+                    href={`/hr/jobs/${job.id}`}
+                    className="text-xs font-bold transition-colors text-blue-600 hover:text-blue-700"
+                  >
+                    Applicants →
+                  </Link>
+                  <Link
                     href={`/jobs/${job.slug}`}
                     className="text-xs transition-colors hover:text-[#2563eb]" style={{ color: 'var(--muted)' }}
                   >
-                    View →
+                    View Job
                   </Link>
                 </div>
               </div>

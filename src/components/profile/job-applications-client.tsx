@@ -1,0 +1,417 @@
+"use client";
+
+import React, { useState, useMemo } from "react";
+import { 
+  ChevronRight, 
+  Search, 
+  Filter, 
+  Download, 
+  Plus, 
+  MoreVertical, 
+  Globe, 
+  Clock, 
+  Calendar, 
+  Users,
+  ChevronDown,
+  ChevronLeft,
+  MoreHorizontal,
+  ExternalLink
+} from "lucide-react";
+import { cn } from "@/lib/utils";
+import Link from "next/link";
+import { ApplicationStatusChanger } from "../application-status-changer";
+
+interface JobApplicationsClientProps {
+  job: any;
+  applications: any[];
+}
+
+export function JobApplicationsClient({ job, applications }: JobApplicationsClientProps) {
+  const [activeTab, setActiveTab] = useState("All Applicants");
+  const [searchQuery, setSearchQuery] = useState("");
+
+  const stats = useMemo(() => {
+    return {
+      all: applications.length,
+      reviewing: applications.filter(a => a.status === "reviewing").length,
+      interview: applications.filter(a => a.status === "interviewing").length,
+      offered: applications.filter(a => a.status === "offered").length,
+      rejected: applications.filter(a => a.status === "rejected").length,
+      withdrawn: applications.filter(a => a.status === "withdrawn").length,
+    };
+  }, [applications]);
+
+  const tabs = useMemo(() => [
+    { name: "All Applicants", count: stats.all, filter: null },
+    { name: "Reviewing", count: stats.reviewing, filter: "reviewing" },
+    { name: "Interview", count: stats.interview, filter: "interviewing" },
+    { name: "Offered", count: stats.offered, filter: "offered" },
+    { name: "Rejected", count: stats.rejected, filter: "rejected" },
+    { name: "Withdrawn", count: stats.withdrawn, filter: "withdrawn" }
+  ], [stats]);
+
+  const filteredApps = useMemo(() => {
+    let apps = applications;
+    
+    // Status Filter
+    const activeTabData = tabs.find(t => t.name === activeTab);
+    if (activeTabData?.filter) {
+      apps = apps.filter(a => a.status === activeTabData.filter);
+    }
+    
+    // Search Filter
+    if (searchQuery.trim()) {
+      const q = searchQuery.toLowerCase();
+      apps = apps.filter(a => 
+        a.user.name?.toLowerCase().includes(q) || 
+        a.user.email?.toLowerCase().includes(q) ||
+        a.user.profile?.skills?.some((s: string) => s.toLowerCase().includes(q))
+      );
+    }
+    
+    return apps;
+  }, [applications, activeTab, searchQuery, tabs]);
+
+  // Helper for status badge styling
+  const getStatusStyle = (status: string) => {
+    switch (status) {
+      case "reviewing": return "bg-amber-50 text-amber-600 border-amber-200 dark:bg-amber-500/10 dark:border-amber-500/20";
+      case "interviewing": return "bg-purple-50 text-purple-600 border-purple-200 dark:bg-purple-500/10 dark:border-purple-500/20";
+      case "applied": return "bg-blue-50 text-blue-600 border-blue-200 dark:bg-blue-500/10 dark:border-blue-500/20";
+      case "offered": return "bg-emerald-50 text-emerald-600 border-emerald-200 dark:bg-emerald-500/10 dark:border-emerald-500/20";
+      case "rejected": return "bg-red-50 text-red-600 border-red-200 dark:bg-red-500/10 dark:border-red-500/20";
+      case "withdrawn": return "bg-[var(--surface-3)] text-[var(--muted)] border-[var(--border)]";
+      default: return "bg-[var(--surface-2)] text-[var(--text-2)] border-[var(--border)]";
+    }
+  };
+
+  const getStatusDotColor = (status: string) => {
+    switch (status) {
+      case "reviewing": return "bg-amber-500";
+      case "interviewing": return "bg-purple-500";
+      case "applied": return "bg-blue-500";
+      case "offered": return "bg-emerald-500";
+      case "rejected": return "bg-red-500";
+      case "withdrawn": return "bg-[var(--muted-2)]";
+      default: return "bg-slate-500";
+    }
+  };
+
+  // Helper for match score circle styling
+  const getScoreColor = (score: number) => {
+    if (score >= 80) return "#10b981"; // emerald-500
+    if (score >= 60) return "#f59e0b"; // amber-500
+    return "#ef4444"; // red-500
+  };
+
+  const formatRelativeDate = (dateString: string) => {
+    const rtf = new Intl.RelativeTimeFormat('en', { numeric: 'auto' });
+    const diffInDays = Math.round((new Date().getTime() - new Date(dateString).getTime()) / (1000 * 3600 * 24));
+    return rtf.format(-diffInDays, 'day');
+  }
+
+  // Circular progress SVG component
+  const MatchScoreCircle = ({ score }: { score: number }) => {
+    const radius = 18;
+    const circumference = 2 * Math.PI * radius;
+    const strokeDashoffset = circumference - (score / 100) * circumference;
+    const color = getScoreColor(score);
+
+    return (
+      <div className="relative w-12 h-12 flex items-center justify-center">
+        <svg className="absolute inset-0 w-full h-full transform -rotate-90">
+          <circle cx="24" cy="24" r={radius} fill="none" stroke="var(--border)" strokeWidth="3" />
+          <circle
+            cx="24"
+            cy="24"
+            r={radius}
+            fill="none"
+            stroke={color}
+            strokeWidth="3"
+            strokeLinecap="round"
+            strokeDasharray={circumference}
+            strokeDashoffset={strokeDashoffset}
+            className="transition-all duration-1000 ease-out"
+          />
+        </svg>
+        <span className="text-[12px] font-bold text-[var(--text)]">{score}%</span>
+      </div>
+    );
+  };
+
+  return (
+    <div className="min-h-screen bg-[var(--bg)] font-sans text-[var(--text)] w-full overflow-x-hidden">
+      <div className="max-w-[1300px] mx-auto space-y-6">
+        
+        {/* Breadcrumbs */}
+        <div className="flex items-center gap-2 text-[13px] font-semibold text-[var(--muted)]">
+          <Link href="/hr/jobs" className="hover:text-[var(--text)] transition-colors">Jobs</Link>
+          <ChevronRight className="w-3.5 h-3.5" />
+          <Link href={`/jobs/${job.slug}`} className="hover:text-[var(--text)] transition-colors line-clamp-1 max-w-[200px] sm:max-w-[400px]">{job.title}</Link>
+          <ChevronRight className="w-3.5 h-3.5" />
+          <span className="text-[var(--text)] shrink-0">Applications</span>
+        </div>
+
+        {/* Header Section */}
+        <div className="bg-[var(--surface)] rounded-2xl border border-[var(--border)] p-6 shadow-sm flex flex-col xl:flex-row xl:items-start justify-between gap-6">
+          
+          {/* Left: Job Info */}
+          <div className="flex items-start gap-5">
+            <div className="w-20 h-20 rounded-2xl bg-[#0B1120] flex items-center justify-center shrink-0 shadow-md border border-slate-800">
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="white" xmlns="http://www.w3.org/2000/svg">
+                <path d="M13 2L3 14H12L11 22L21 10H12L13 2Z" fill="white" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+              </svg>
+            </div>
+            <div>
+              <div className="flex items-center gap-3 mb-2">
+                <h1 className="text-2xl font-bold text-[var(--text)] tracking-tight">{job.title}</h1>
+                <span className="px-2.5 py-1 rounded-md bg-blue-50 text-blue-600 dark:bg-blue-500/10 dark:border-blue-500/20 text-[11px] font-bold border border-blue-100 whitespace-nowrap capitalize">
+                  {job.workType?.replace('_', '-') || 'Full-time'}
+                </span>
+              </div>
+              <p className="text-[14px] font-medium text-[var(--muted-2)] mb-4">{job.company}</p>
+              
+              <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-[13px] font-medium text-[var(--muted)]">
+                <div className="flex items-center gap-1.5"><Globe className="w-4 h-4" /> {job.isRemote ? 'Remote' : (job.location || 'On-site')}</div>
+                <div className="flex items-center gap-1.5"><Clock className="w-4 h-4 capitalize" /> {job.workType?.replace('_', '-') || 'Full-time'}</div>
+                <div className="flex items-center gap-1.5"><Calendar className="w-4 h-4" /> Posted on {new Date(job.createdAt).toLocaleDateString()}</div>
+                <div className="flex items-center gap-1.5"><Users className="w-4 h-4" /> {stats.all} applicants</div>
+              </div>
+            </div>
+          </div>
+
+          {/* Right: Overview Stats */}
+          <div className="bg-[var(--surface)] border border-[var(--border)] rounded-xl p-5 shadow-sm min-w-[380px] shrink-0">
+            <div className="flex justify-between items-center mb-4">
+              <h3 className="text-[14px] font-bold text-[var(--text)]">Overview</h3>
+              <Link href={`/jobs/${job.slug}`} className="text-[12px] font-bold text-blue-600 hover:text-blue-700 flex items-center gap-1">
+                View Job <ExternalLink className="w-3.5 h-3.5" />
+              </Link>
+            </div>
+            
+            <div className="flex items-center justify-between">
+              <div className="text-center px-3 border-r border-[var(--border)]">
+                <div className="text-2xl font-black text-[var(--text)]">{stats.all}</div>
+                <div className="text-[11px] font-semibold text-[var(--muted-2)] uppercase tracking-wide mt-1">Total</div>
+              </div>
+              <div className="text-center px-3 border-r border-[var(--border)]">
+                <div className="text-2xl font-black text-[var(--text)]">{stats.reviewing}</div>
+                <div className="text-[11px] font-semibold text-blue-500 uppercase tracking-wide mt-1 underline decoration-blue-200 dark:decoration-blue-500/30 underline-offset-4">Shortlisted</div>
+              </div>
+              <div className="text-center px-3 border-r border-[var(--border)]">
+                <div className="text-2xl font-black text-[var(--text)]">{stats.interview}</div>
+                <div className="text-[11px] font-semibold text-[var(--muted-2)] uppercase tracking-wide mt-1">Interview</div>
+              </div>
+              <div className="text-center px-3 border-r border-[var(--border)]">
+                <div className="text-2xl font-black text-[var(--text)]">{stats.offered}</div>
+                <div className="text-[11px] font-semibold text-[var(--muted-2)] uppercase tracking-wide mt-1">Offered</div>
+              </div>
+              <div className="text-center px-3">
+                <div className="text-2xl font-black text-[var(--text)]">{stats.rejected}</div>
+                <div className="text-[11px] font-semibold text-red-400 uppercase tracking-wide mt-1">Rejected</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Main Content Area */}
+        <div className="bg-[var(--surface)] rounded-2xl border border-[var(--border)] shadow-sm overflow-hidden flex flex-col">
+          
+          {/* Tabs & Top Actions */}
+          <div className="px-6 border-b border-[var(--border)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex overflow-x-auto no-scrollbar">
+              <div className="flex items-center gap-8 min-w-max">
+                {tabs.map((tab) => (
+                  <button
+                    key={tab.name}
+                    onClick={() => setActiveTab(tab.name)}
+                    className={`py-4 text-[13px] font-bold transition-colors relative flex items-center gap-2 ${
+                      activeTab === tab.name ? "text-blue-600" : "text-[var(--muted)] hover:text-[var(--text)]"
+                    }`}
+                  >
+                    {tab.name}
+                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                      activeTab === tab.name ? "bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-400" : "bg-[var(--surface-2)] text-[var(--muted)] border border-[var(--border)]"
+                    }`}>
+                      {tab.count}
+                    </span>
+                    {activeTab === tab.name && (
+                      <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-blue-600 rounded-t-full" />
+                    )}
+                  </button>
+                ))}
+              </div>
+            </div>
+            
+            <div className="flex items-center gap-3 pb-4 sm:pb-0 shrink-0">
+              <button className="flex items-center gap-2 px-4 py-2 bg-[var(--surface)] border border-[var(--border)] rounded-xl text-[13px] font-bold text-[var(--text-2)] hover:bg-[var(--surface-2)] transition-colors shadow-sm">
+                <Download className="w-4 h-4" /> Export
+              </button>
+            </div>
+          </div>
+
+          {/* Filters & Search Row */}
+          <div className="p-4 px-6 border-b border-[var(--border)] flex flex-col md:flex-row md:items-center justify-between gap-4 bg-[var(--surface-2)]">
+            <div className="flex flex-1 items-center gap-3 w-full max-w-2xl">
+              {/* Search Bar */}
+              <div className="relative flex-1">
+                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                  <Search className="w-4 h-4 text-[var(--muted)]" />
+                </div>
+                <input
+                  type="text"
+                  placeholder="Search by name, email, skills..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="w-full h-10 pl-10 pr-4 rounded-xl border border-[var(--border)] bg-[var(--surface)] text-[13px] text-[var(--text)] focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all font-medium placeholder:text-[var(--muted)] placeholder:font-normal"
+                />
+              </div>
+
+              {/* Filter Button */}
+              <button className="h-10 px-4 rounded-xl border border-[var(--border)] bg-[var(--surface)] text-[13px] font-bold text-[var(--text-2)] hover:bg-[var(--surface-3)] transition-colors shadow-sm flex items-center gap-2 shrink-0">
+                <Filter className="w-4 h-4 text-[var(--muted)]" /> Filters 
+              </button>
+            </div>
+
+            {/* Sort Dropdown */}
+            <button className="h-10 px-4 rounded-xl border border-[var(--border)] bg-[var(--surface)] text-[13px] font-bold text-[var(--text-2)] hover:bg-[var(--surface-3)] transition-colors shadow-sm flex items-center gap-2 shrink-0">
+              Sort: Newest First <ChevronDown className="w-4 h-4 text-[var(--muted)]" />
+            </button>
+          </div>
+
+          {/* Data Table */}
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse min-w-[1000px]">
+              <thead>
+                <tr className="border-b border-[var(--border)] bg-[var(--surface)] text-[12px] font-bold text-[var(--muted-2)] uppercase tracking-wider">
+                  <th className="py-4 px-6 w-12"><input type="checkbox" className="rounded border-[var(--border)] text-blue-600 focus:ring-blue-500 cursor-pointer w-4 h-4 bg-[var(--surface-2)]" /></th>
+                  <th className="py-4 px-4 font-bold">Candidate</th>
+                  <th className="py-4 px-4 font-bold">Match Score</th>
+                  <th className="py-4 px-4 font-bold">Status</th>
+                  <th className="py-4 px-4 font-bold">Experience</th>
+                  <th className="py-4 px-4 font-bold">Skills</th>
+                  <th className="py-4 px-4 font-bold">Applied On</th>
+                  <th className="py-4 px-6 text-right font-bold">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[var(--border)]">
+                {filteredApps.map((app) => {
+                  const profile = app.user.profile || {};
+                  const skills = Array.isArray(profile.skills) ? profile.skills : [];
+                  const score = Math.min(100, Math.max(0, Math.round((profile.reputationScore ?? 0) * 10)));
+                  
+                  return (
+                    <tr key={app.id} className="hover:bg-[var(--surface-2)] transition-colors group">
+                      <td className="py-4 px-6"><input type="checkbox" className="rounded border-[var(--border)] text-blue-600 focus:ring-blue-500 cursor-pointer w-4 h-4 bg-[var(--surface-2)]" /></td>
+                      
+                      {/* Candidate Info */}
+                      <td className="py-4 px-4">
+                        <div className="flex items-center gap-3">
+                          <img 
+                            src={app.user.image ?? `https://ui-avatars.com/api/?name=${encodeURIComponent(app.user.name ?? "U")}&background=2563EB&color=fff`} 
+                            alt={app.user.name} 
+                            className="w-10 h-10 rounded-full object-cover border border-[var(--border)]" 
+                          />
+                          <div>
+                            <Link href={`/hr/candidates/${app.user.slug}`} className="text-[14px] font-bold text-[var(--text)] hover:text-blue-600 transition-colors cursor-pointer">{app.user.name}</Link>
+                            <p className="text-[12px] font-medium text-[var(--muted-2)]">{app.user.email}</p>
+                            <p className="text-[11px] font-medium text-[var(--muted)] mt-0.5">{profile.location || 'Unknown Location'}</p>
+                          </div>
+                        </div>
+                      </td>
+
+                      {/* Match Score */}
+                      <td className="py-4 px-4">
+                        <MatchScoreCircle score={score} />
+                      </td>
+
+                      {/* Status */}
+                      <td className="py-4 px-4">
+                        <div className={cn("inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-bold border capitalize", getStatusStyle(app.status))}>
+                          <div className={cn("w-1.5 h-1.5 rounded-full", getStatusDotColor(app.status))} />
+                          {app.status}
+                        </div>
+                      </td>
+
+                      {/* Experience */}
+                      <td className="py-4 px-4">
+                        <span className="text-[13px] font-bold text-[var(--text-2)]">
+                          {profile.yearsExperience ? `${profile.yearsExperience} Years` : 'Not spec.'}
+                        </span>
+                      </td>
+
+                      {/* Skills */}
+                      <td className="py-4 px-4">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {skills.slice(0, 3).map((skill: string, idx: number) => (
+                            <span key={idx} className="px-2 py-1 bg-[var(--surface-3)] text-[var(--text-2)] border border-[var(--border)] rounded-md text-[11px] font-semibold">
+                              {skill}
+                            </span>
+                          ))}
+                          {skills.length > 3 && (
+                            <span className="px-2 py-1 bg-[var(--surface-2)] text-[var(--muted)] border border-[var(--border)] rounded-md text-[11px] font-bold">
+                              +{skills.length - 3}
+                            </span>
+                          )}
+                          {skills.length === 0 && (
+                            <span className="text-[11px] text-[var(--muted)]">No skills</span>
+                          )}
+                        </div>
+                      </td>
+
+                      {/* Applied On */}
+                      <td className="py-4 px-4">
+                        <div className="text-[13px] font-bold text-[var(--text-2)]">{new Date(app.createdAt).toLocaleDateString()}</div>
+                        <div className="text-[11px] font-medium text-[var(--muted)] mt-0.5">{formatRelativeDate(app.createdAt)}</div>
+                      </td>
+
+                      {/* Actions */}
+                      <td className="py-4 px-6 text-right">
+                        <div className="flex items-center justify-end gap-2">
+                          <Link href={`/hr/candidates/${app.user.slug}`} className="px-3 py-1.5 bg-[var(--surface)] border border-[var(--border)] text-[var(--text-2)] rounded-lg text-[12px] font-bold hover:bg-[var(--surface-2)] shadow-sm transition-colors">
+                            View Profile
+                          </Link>
+                          {/* We can use the status changer here, but it looks a bit different. Let's just render the ApplicationStatusChanger */}
+                          <ApplicationStatusChanger applicationId={app.id} jobId={app.job.id} currentStatus={app.status} />
+                        </div>
+                      </td>
+                    </tr>
+                  )
+                })}
+                {filteredApps.length === 0 && (
+                  <tr>
+                    <td colSpan={8} className="py-12 text-center text-[var(--muted)] font-medium">
+                      No applications found.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+
+          {/* Footer Pagination */}
+          {filteredApps.length > 0 && (
+            <div className="p-4 px-6 border-t border-[var(--border)] flex flex-col sm:flex-row items-center justify-between gap-4 bg-[var(--surface)] rounded-b-2xl">
+              <p className="text-[13px] font-medium text-[var(--muted)]">
+                Showing <span className="font-bold text-[var(--text)]">1</span> to <span className="font-bold text-[var(--text)]">{filteredApps.length}</span> of <span className="font-bold text-[var(--text)]">{stats.all}</span> applicants
+              </p>
+              
+              <div className="flex items-center gap-1">
+                <button className="w-8 h-8 flex items-center justify-center rounded-lg border border-[var(--border)] text-[var(--muted)] hover:bg-[var(--surface-2)] disabled:opacity-50 transition-colors" disabled>
+                  <ChevronLeft className="w-4 h-4" />
+                </button>
+                <button className="w-8 h-8 flex items-center justify-center rounded-lg bg-blue-600 text-white font-bold text-[13px] shadow-sm">
+                  1
+                </button>
+                <button className="w-8 h-8 flex items-center justify-center rounded-lg border border-[var(--border)] text-[var(--muted)] hover:bg-[var(--surface-2)] disabled:opacity-50 transition-colors" disabled>
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+          )}
+          
+        </div>
+      </div>
+    </div>
+  );
+}
