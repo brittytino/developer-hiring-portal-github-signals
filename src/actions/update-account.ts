@@ -30,3 +30,17 @@ export async function updateAccountEmail(formData: FormData) {
 
   revalidatePath("/profile");
 }
+
+export async function deleteAccount() {
+  const session = await auth();
+  if (!session?.user?.id) redirect("/login");
+
+  const { success } = await apiRatelimit.limit(session.user.id);
+  if (!success) throw new Error("Too many requests. Please try again later.");
+
+  await prisma.user.delete({
+    where: { id: session.user.id },
+  });
+  
+  redirect("/");
+}

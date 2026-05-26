@@ -2,6 +2,7 @@ import { prisma } from "@/lib/db";
 import { auth } from "@/lib/auth";
 import { notFound } from "next/navigation";
 import Link from "next/link";
+import ReactMarkdown from "react-markdown";
 import { Badge } from "@/components/ui/badge";
 import {
   MapPin,
@@ -313,9 +314,9 @@ export default async function JobDetailPage({
               About this role
             </h2>
             <div className="prose prose-sm max-w-none theme-prose">
-              <p className="leading-relaxed whitespace-pre-wrap" style={{ color: 'var(--text-2)' }}>
-                {job.description}
-              </p>
+              <div className="leading-relaxed whitespace-pre-wrap text-[var(--text-2)] prose-headings:text-[var(--text)] prose-strong:text-[var(--text)] prose-a:text-blue-500 hover:prose-a:text-blue-600 prose-ul:list-disc prose-ul:ml-4 prose-ol:list-decimal prose-ol:ml-4 mb-8">
+                <ReactMarkdown>{job.description}</ReactMarkdown>
+              </div>
             </div>
           </div>
 

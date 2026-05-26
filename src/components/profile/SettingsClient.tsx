@@ -21,6 +21,8 @@ import {
   Check
 } from "lucide-react";
 import { useTheme } from "next-themes";
+import { updateProfileMultiple, updateProfileField, updateUserField } from "@/actions/profile-actions";
+import { deleteAccount } from "@/actions/update-account";
 import { format } from "date-fns";
 
 // A reusable Toggle that calls an onChange handler
@@ -64,6 +66,7 @@ export function SettingsClient({ session, profile }: { session: any; profile: an
   });
 
   const [isSaving, setIsSaving] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   const tabs = ["General"];
 
@@ -356,9 +359,9 @@ export function SettingsClient({ session, profile }: { session: any; profile: an
                         <p className="text-xs text-[var(--muted-2)] mt-0.5">Export your profile, applications and activity data.</p>
                       </div>
                     </div>
-                    <button className="px-4 py-1.5 rounded-lg border border-[var(--border)] text-sm font-semibold hover:bg-[var(--surface-2)] transition-colors">
+                    <a href="/api/export" download className="px-4 py-1.5 rounded-lg border border-[var(--border)] text-sm font-semibold hover:bg-[var(--surface-2)] transition-colors inline-block text-center">
                       Export
-                    </button>
+                    </a>
                   </div>
 
                   <div className="flex items-center justify-between gap-4">
@@ -371,9 +374,9 @@ export function SettingsClient({ session, profile }: { session: any; profile: an
                         <p className="text-xs text-[var(--muted-2)] mt-0.5">Download all your application history.</p>
                       </div>
                     </div>
-                    <button className="px-4 py-1.5 rounded-lg border border-[var(--border)] text-sm font-semibold hover:bg-[var(--surface-2)] transition-colors">
+                    <a href="/api/export/applications" download className="px-4 py-1.5 rounded-lg border border-[var(--border)] text-sm font-semibold hover:bg-[var(--surface-2)] transition-colors inline-block text-center">
                       Download
-                    </button>
+                    </a>
                   </div>
                 </div>
               </div>
@@ -391,8 +394,22 @@ export function SettingsClient({ session, profile }: { session: any; profile: an
                       <p className="text-xs text-[var(--muted-2)] mt-0.5">Once you delete your account, there is no going back.</p>
                     </div>
                   </div>
-                  <button className="px-4 py-2 rounded-lg border border-red-200 text-red-600 text-sm font-semibold hover:bg-red-50 transition-colors whitespace-nowrap">
-                    Delete Account
+                  <button 
+                    onClick={async () => {
+                      if (confirm("Are you sure you want to permanently delete your account? This action cannot be undone.")) {
+                        setIsDeleting(true);
+                        try {
+                          await deleteAccount();
+                        } catch (error) {
+                          alert("Failed to delete account. Please try again.");
+                          setIsDeleting(false);
+                        }
+                      }
+                    }}
+                    disabled={isDeleting}
+                    className="px-4 py-2 rounded-lg border border-red-200 text-red-600 text-sm font-semibold hover:bg-red-50 transition-colors whitespace-nowrap disabled:opacity-50"
+                  >
+                    {isDeleting ? "Deleting..." : "Delete Account"}
                   </button>
                 </div>
               </div>

@@ -5,20 +5,8 @@
   --transDur: 0.3s;
 }
 
-.theme__fill,
 .theme__icon {
   transition: 0.3s;
-}
-
-.theme__fill {
-  background-color: var(--bg);
-  display: block;
-  mix-blend-mode: difference;
-  position: fixed;
-  inset: 0;
-  height: 100%;
-  transform: translateX(-100%);
-  z-index: -1;
 }
 
 .theme__icon,
@@ -123,10 +111,6 @@
 
 .theme__toggle:checked:before {
   background-color: hsl(198,90%,55%);
-}
-
-.theme__toggle:checked ~ .theme__fill {
-  transform: translateX(0);
 }
 
 .theme__toggle:checked ~ .theme__icon .theme__icon-part:nth-child(1) {

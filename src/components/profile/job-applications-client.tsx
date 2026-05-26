@@ -29,13 +29,14 @@ interface JobApplicationsClientProps {
 export function JobApplicationsClient({ job, applications }: JobApplicationsClientProps) {
   const [activeTab, setActiveTab] = useState("All Applicants");
   const [searchQuery, setSearchQuery] = useState("");
+  const [sortBy, setSortBy] = useState("newest");
 
   const stats = useMemo(() => {
     return {
       all: applications.length,
       reviewing: applications.filter(a => a.status === "reviewing").length,
-      interview: applications.filter(a => a.status === "interviewing").length,
-      offered: applications.filter(a => a.status === "offered").length,
+      interview: applications.filter(a => a.status === "interview").length,
+      offered: applications.filter(a => a.status === "offer").length,
       rejected: applications.filter(a => a.status === "rejected").length,
       withdrawn: applications.filter(a => a.status === "withdrawn").length,
     };
@@ -44,8 +45,8 @@ export function JobApplicationsClient({ job, applications }: JobApplicationsClie
   const tabs = useMemo(() => [
     { name: "All Applicants", count: stats.all, filter: null },
     { name: "Reviewing", count: stats.reviewing, filter: "reviewing" },
-    { name: "Interview", count: stats.interview, filter: "interviewing" },
-    { name: "Offered", count: stats.offered, filter: "offered" },
+    { name: "Interview", count: stats.interview, filter: "interview" },
+    { name: "Offered", count: stats.offered, filter: "offer" },
     { name: "Rejected", count: stats.rejected, filter: "rejected" },
     { name: "Withdrawn", count: stats.withdrawn, filter: "withdrawn" }
   ], [stats]);
@@ -69,8 +70,20 @@ export function JobApplicationsClient({ job, applications }: JobApplicationsClie
       );
     }
     
+    // Sort
+    apps = [...apps].sort((a, b) => {
+      if (sortBy === "newest") {
+        return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+      }
+      const scoreA = Math.min(100, Math.max(0, Math.round((a.user.profile?.reputationScore ?? 0) * 10)));
+      const scoreB = Math.min(100, Math.max(0, Math.round((b.user.profile?.reputationScore ?? 0) * 10)));
+      if (sortBy === "score_desc") return scoreB - scoreA;
+      if (sortBy === "score_asc") return scoreA - scoreB;
+      return 0;
+    });
+    
     return apps;
-  }, [applications, activeTab, searchQuery, tabs]);
+  }, [applications, activeTab, searchQuery, tabs, sortBy]);
 
   // Helper for status badge styling
   const getStatusStyle = (status: string) => {
@@ -88,13 +101,36 @@ export function JobApplicationsClient({ job, applications }: JobApplicationsClie
   const getStatusDotColor = (status: string) => {
     switch (status) {
       case "reviewing": return "bg-amber-500";
-      case "interviewing": return "bg-purple-500";
+      case "interview": return "bg-purple-500";
       case "applied": return "bg-blue-500";
-      case "offered": return "bg-emerald-500";
+      case "offer": return "bg-emerald-500";
       case "rejected": return "bg-red-500";
       case "withdrawn": return "bg-[var(--muted-2)]";
       default: return "bg-slate-500";
     }
+  };
+
+  const handleExportCSV = () => {
+    const headers = ["Candidate Name", "Email", "Status", "Match Score", "Applied On"];
+    const rows = filteredApps.map(app => {
+      const score = Math.min(100, Math.max(0, Math.round((app.user.profile?.reputationScore ?? 0) * 10)));
+      return [
+        app.user.name,
+        app.user.email,
+        app.status,
+        `${score}%`,
+        new Date(app.createdAt).toLocaleDateString()
+      ].map(v => `"${v}"`).join(",");
+    });
+    
+    const csvContent = "data:text/csv;charset=utf-8," + [headers.join(","), ...rows].join("\\n");
+    const encodedUri = encodeURI(csvContent);
+    const link = document.createElement("a");
+    link.setAttribute("href", encodedUri);
+    link.setAttribute("download", `job_applications_${job.slug}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
   };
 
   // Helper for match score circle styling
@@ -244,7 +280,7 @@ export function JobApplicationsClient({ job, applications }: JobApplicationsClie
             </div>
             
             <div className="flex items-center gap-3 pb-4 sm:pb-0 shrink-0">
-              <button className="flex items-center gap-2 px-4 py-2 bg-[var(--surface)] border border-[var(--border)] rounded-xl text-[13px] font-bold text-[var(--text-2)] hover:bg-[var(--surface-2)] transition-colors shadow-sm">
+              <button onClick={handleExportCSV} className="flex items-center gap-2 px-4 py-2 bg-[var(--surface)] border border-[var(--border)] rounded-xl text-[13px] font-bold text-[var(--text-2)] hover:bg-[var(--surface-2)] transition-colors shadow-sm">
                 <Download className="w-4 h-4" /> Export
               </button>
             </div>
@@ -274,9 +310,15 @@ export function JobApplicationsClient({ job, applications }: JobApplicationsClie
             </div>
 
             {/* Sort Dropdown */}
-            <button className="h-10 px-4 rounded-xl border border-[var(--border)] bg-[var(--surface)] text-[13px] font-bold text-[var(--text-2)] hover:bg-[var(--surface-3)] transition-colors shadow-sm flex items-center gap-2 shrink-0">
-              Sort: Newest First <ChevronDown className="w-4 h-4 text-[var(--muted)]" />
-            </button>
+            <select 
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value)}
+              className="h-10 px-4 rounded-xl border border-[var(--border)] bg-[var(--surface)] text-[13px] font-bold text-[var(--text-2)] hover:bg-[var(--surface-3)] transition-colors shadow-sm focus:outline-none focus:ring-1 focus:ring-blue-500 cursor-pointer"
+            >
+              <option value="newest">Sort: Newest First</option>
+              <option value="score_desc">Match Score (High to Low)</option>
+              <option value="score_asc">Match Score (Low to High)</option>
+            </select>
           </div>
 
           {/* Data Table */}

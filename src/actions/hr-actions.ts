@@ -447,3 +447,66 @@ export async function updateApplicationStatus(formData: FormData) {
   if (jobId) revalidatePath(`/hr/candidates`);
 }
 
+
+export async function syncAllCandidatesWithGithub() {
+  const session = await auth();
+  if (!session?.user?.id || session.user.role !== "admin") {
+    return { success: false, error: "Unauthorized. Only admins can trigger a global sync." };
+  }
+
+  try {
+    const candidates = await prisma.candidateProfile.findMany({
+      where: { githubUsername: { not: null } },
+      select: { userId: true, githubUsername: true, mergedPRs: true }
+    });
+
+    const { getGitHubStats, calcReputationScore } = await import("@/lib/github");
+
+    let successCount = 0;
+    for (const c of candidates) {
+      if (!c.githubUsername) continue;
+      try {
+        const ghStats = await getGitHubStats(c.githubUsername);
+        const reputationScore = calcReputationScore({
+          stars: ghStats.stars,
+          repoCount: ghStats.repoCount,
+          followers: ghStats.followers,
+          mergedPRs: c.mergedPRs ?? 0,
+        });
+
+        await prisma.candidateProfile.update({
+          where: { userId: c.userId },
+          data: {
+            repoCount: ghStats.repoCount,
+            stars: ghStats.stars,
+            followers: ghStats.followers,
+            following: ghStats.following,
+            topLanguages: ghStats.topLanguages,
+            languageBreakdown: ghStats.languageBreakdown as object,
+            topRepo: ghStats.topRepo,
+            topRepoUrl: ghStats.topRepoUrl,
+            topRepoStars: ghStats.topRepoStars,
+            pinnedRepos: ghStats.pinnedRepos as object[],
+            reputationScore,
+            bio: ghStats.bio ?? undefined,
+            company: ghStats.company ?? undefined,
+            githubBlog: ghStats.blog ?? undefined,
+            twitterUrl: ghStats.twitterUsername
+              ? `https://twitter.com/${ghStats.twitterUsername}`
+              : undefined,
+            githubCreatedAt: ghStats.createdAt ?? undefined,
+          },
+        });
+        successCount++;
+      } catch (err) {
+        console.error(`Failed to sync github for user ${c.userId}`, err);
+      }
+    }
+
+    revalidatePath("/hr/candidates");
+    return { success: true, count: successCount };
+  } catch (err) {
+    console.error("[syncAllCandidatesWithGithub] failed:", err);
+    return { success: false, error: "Failed to sync candidates." };
+  }
+}

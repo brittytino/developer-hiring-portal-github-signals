@@ -37,7 +37,6 @@ export const ThemeSwitch = () => {
             checked={isDark}
             onChange={toggleTheme}
           />
-          <span className="theme__fill" />
           <span className="theme__icon">
             <span className="theme__icon-part" />
             <span className="theme__icon-part" />
