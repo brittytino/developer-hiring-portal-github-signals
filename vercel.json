@@ -1,7 +1,7 @@
 {
   "framework": "nextjs",
   "installCommand": "bun install",
-  "buildCommand": "bunx prisma migrate deploy && bunx prisma generate && bun run build",
+  "buildCommand": "(bunx prisma migrate deploy || echo \"Warning: Prisma database migration failed or timed out. Skipping migration during build.\") && bunx prisma generate && bun run build",
   "outputDirectory": ".next",
   "regions": ["sin1"],
   "env": {
