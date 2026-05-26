@@ -261,7 +261,7 @@ export function JobForm({ mode, job, viewerRole }: { mode: JobFormMode; job?: Jo
     ? { min: "Min Rate ($/hr)", max: "Max Rate ($/hr)" }
     : isOpenSource(workType)
     ? null
-    : { min: "Min Salary ($)", max: "Max Salary ($)" };
+    : { min: "Min Salary (₹)", max: "Max Salary (₹)" };
 
   const descriptionPlaceholder = isOpenSource(workType)
     ? "Describe the project, contribution guidelines, what kind of help you need, and the tech stack involved..."
