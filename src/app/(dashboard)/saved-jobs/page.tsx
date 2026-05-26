@@ -3,7 +3,8 @@ import { prisma } from "@/lib/db";
 import { redirect } from "next/navigation";
 import { MotionDiv } from "@/components/dashboard/motion-wrapper";
 import { CompanyLogo } from "@/components/dashboard/CompanyLogo";
-import { Bookmark, MapPin, DollarSign, Clock, Building2, Briefcase, ExternalLink, Trash2 } from "lucide-react";
+import { Bookmark, MapPin, DollarSign, Clock, Building2, Briefcase, ExternalLink } from "lucide-react";
+import { UnsaveButton } from "@/components/job/unsave-button";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = { title: "Saved Jobs | Crew" };
@@ -90,9 +91,7 @@ export default async function SavedJobsPage() {
                 </a>
               </div>
 
-              <button className="absolute top-4 right-4 p-2 text-[var(--muted-2)] hover:text-red-500 hover:bg-red-500/10 rounded-lg transition-colors opacity-0 group-hover:opacity-100 disabled:opacity-0" title="Unsave Job" aria-label="Unsave">
-                <Trash2 className="w-4 h-4" />
-              </button>
+              <UnsaveButton jobId={job.id} />
             </MotionDiv>
           );
         })}

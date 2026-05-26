@@ -85,9 +85,10 @@ export default async function JobsPage({
 
   let jobs: any[] = [];
   let appliedIds = new Map<string, string>();
+  let savedJobIds = new Set<string>();
 
   try {
-    [jobs, appliedIds] = await Promise.all([
+    [jobs, appliedIds, savedJobIds] = await Promise.all([
       prisma.job.findMany({
         where,
         orderBy: { createdAt: "desc" },
@@ -101,6 +102,14 @@ export default async function JobsPage({
             })
             .then((apps) => new Map(apps.map((a) => [a.jobId, a.status])))
         : Promise.resolve(new Map<string, string>()),
+      session?.user
+        ? prisma.savedJob
+            .findMany({
+              where: { userId: session.user.id },
+              select: { jobId: true },
+            })
+            .then((saves) => new Set(saves.map((s) => s.jobId)))
+        : Promise.resolve(new Set<string>()),
     ]);
   } catch (error) {
     console.error("Failed to fetch jobs data:", error);
@@ -286,6 +295,7 @@ export default async function JobsPage({
                   job={job}
                   applied={appliedIds.has(job.id)}
                   applicationStatus={appliedIds.get(job.id)}
+                  isSaved={savedJobIds.has(job.id)}
                 />
               ))
             )}

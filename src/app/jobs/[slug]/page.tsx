@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { cn, difficultyColor } from "@/lib/utils";
 import { ApplyButton } from "@/components/apply-button";
+import { BookmarkButton } from "@/components/job/bookmark-button";
 import type { Metadata } from "next";
 import { calculateProfileCompletion } from "@/lib/profile";
 import { expireJobsIfNeeded } from "@/lib/jobs";
@@ -103,6 +104,12 @@ export default async function JobDetailPage({
         where: { userId_jobId: { userId: session.user.id, jobId: job.id } },
       })
     : null;
+
+  const isSaved = session?.user
+    ? !!(await prisma.savedJob.findUnique({
+        where: { userId_jobId: { userId: session.user.id, jobId: job.id } },
+      }))
+    : false;
 
   const isOwner = session?.user?.id === job.postedById;
   const isHiringAccount =
@@ -238,8 +245,11 @@ export default async function JobDetailPage({
             </div>
           </div>
 
-            {/* Apply button */}
-            <div className="flex-shrink-0">
+            {/* Apply button & Bookmark */}
+            <div className="flex-shrink-0 flex items-center gap-3">
+              <div className="h-11">
+                <BookmarkButton jobId={job.id} initialSaved={isSaved} />
+              </div>
               {!isPubliclyLive ? (
                 <div className="flex items-center gap-2 px-6 py-3 rounded-xl border font-medium" style={{ borderColor: 'var(--border)', color: 'var(--muted-2)', background: 'var(--surface-2)' }}>
                   Not live

@@ -1,5 +1,6 @@
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { fetchGitHubActivity } from "@/lib/github";
 import { redirect } from "next/navigation";
 import { MotionDiv, MotionCard } from "@/components/dashboard/motion-wrapper";
 import Link from "next/link";
@@ -60,15 +61,37 @@ function Sparkline({ data, color }: { data: number[], color: string }) {
 }
 
 // Activity Chart Area matching the premium UI
-function ActivityChart({ data = [] }: { data?: number[] }) {
-  const chartData = data && data.length > 0 ? data : [5, 12, 8, 15, 10, 18, 12, 25, 18, 22, 10, 14, 18];
-  const max = Math.max(...chartData, 1);
-  const points = chartData.map((d, i) => `${(i / Math.max(chartData.length - 1, 1)) * 100},${100 - (d / max) * 100}`).join(" ");
+function ActivityChart({ data = [] }: { data?: { date: string, count: number }[] }) {
+  if (!data || data.length === 0) {
+    return (
+      <div className="relative w-full h-[180px] mt-4 flex items-center justify-center text-[var(--muted)] text-[13px] font-medium border border-dashed rounded-xl">
+        No activity data available
+      </div>
+    );
+  }
+
+  const counts = data.map(d => d.count);
+  const max = Math.max(...counts, 4); // minimum ceiling of 4 for better visual scale
+
+  // Y-axis labels based on max
+  const yLabels = [max, Math.round(max * 0.75), Math.round(max * 0.5), Math.round(max * 0.25), 0];
+
+  const points = counts.map((d, i) => `${(i / Math.max(counts.length - 1, 1)) * 100},${100 - (d / max) * 100}`).join(" ");
+  
+  // Pick a few equidistant dates for X-axis
+  const xLabels = [];
+  const numLabels = 6;
+  for (let i = 0; i < numLabels; i++) {
+    const idx = Math.floor(i * (data.length - 1) / (numLabels - 1));
+    const d = new Date(data[idx]?.date || "");
+    xLabels.push(d.toLocaleDateString("en-US", { month: "short", day: "numeric" }));
+  }
+
   return (
     <div className="relative w-full h-[180px] mt-4">
       <div className="absolute inset-0 flex flex-col justify-between pointer-events-none pb-6">
-        {[20, 15, 10, 5, 0].map(v => (
-          <div key={v} className="flex items-center gap-4 w-full">
+        {yLabels.map((v, idx) => (
+          <div key={idx} className="flex items-center gap-4 w-full">
             <span className="text-[11px] text-[var(--muted)] w-4 text-right font-medium">{v}</span>
             <div className="h-px bg-[var(--border)] w-full" />
           </div>
@@ -84,13 +107,15 @@ function ActivityChart({ data = [] }: { data?: number[] }) {
           </defs>
           <polygon points={`0,100 ${points} 100,100`} fill="url(#chartGradient)" />
           <polyline points={points} fill="none" stroke="#3b82f6" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
-          {chartData.map((d, i) => (
-             <circle key={i} cx={(i / Math.max(chartData.length - 1, 1)) * 100} cy={100 - (d / max) * 100} r="2.5" fill="white" stroke="#3b82f6" strokeWidth="2" />
+          {counts.map((d, i) => (
+             <circle key={i} cx={(i / Math.max(counts.length - 1, 1)) * 100} cy={100 - (d / max) * 100} r="2.5" fill="white" stroke="#3b82f6" strokeWidth="2" />
           ))}
         </svg>
       </div>
       <div className="absolute bottom-0 left-10 right-0 flex justify-between text-[11px] font-medium text-[var(--muted)]">
-        <span>May 18</span><span>May 23</span><span>May 28</span><span>Jun 02</span><span>Jun 07</span><span>Jun 12</span><span>Jun 17</span><span>Jun 22</span>
+        {xLabels.map((label, idx) => (
+          <span key={idx}>{label}</span>
+        ))}
       </div>
     </div>
   )
@@ -281,14 +306,13 @@ export default async function DevDashboardPage() {
     console.error("Failed to parse contributionData", e);
   }
 
-  let activityChartData: number[] = [];
+  let activityChartData: { date: string, count: number }[] = [];
   try {
-    if (profile?.languageBreakdown) {
-      const parsed = typeof profile.languageBreakdown === 'string' ? JSON.parse(profile.languageBreakdown) : profile.languageBreakdown;
-      if (Array.isArray(parsed)) activityChartData = parsed as number[];
+    if (profile?.githubUsername) {
+      activityChartData = await fetchGitHubActivity(profile.githubUsername);
     }
   } catch (e) {
-    console.error("Failed to parse activity data", e);
+    console.error("Failed to fetch github activity data", e);
   }
 
   // Generate reputation percentage roughly between 40-100

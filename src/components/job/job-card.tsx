@@ -1,6 +1,7 @@
 import { cn, statusColor } from "@/lib/utils";
 import { Clock, Users, Zap, Bookmark, BarChart2, ArrowRight } from "lucide-react";
 import Link from "next/link";
+import { BookmarkButton } from "./bookmark-button";
 
 interface JobCardProps {
   job: {
@@ -20,6 +21,7 @@ interface JobCardProps {
   };
   applied?: boolean;
   applicationStatus?: string;
+  isSaved?: boolean;
 }
 
 
@@ -44,7 +46,7 @@ function getCompanyColor(company: string) {
   return "#" + "00000".substring(0, 6 - c.length) + c;
 }
 
-export function JobCard({ job, applied, applicationStatus }: JobCardProps) {
+export function JobCard({ job, applied, applicationStatus, isSaved = false }: JobCardProps) {
   const skills = Array.isArray(job.skills) ? job.skills : [];
 
   return (
@@ -145,9 +147,7 @@ export function JobCard({ job, applied, applicationStatus }: JobCardProps) {
             </div>
             
             {/* Bookmark button */}
-            <button className="p-2 rounded-lg border border-slate-200 text-slate-400 hover:text-slate-600 hover:bg-slate-50 transition-colors z-20 relative">
-              <Bookmark className="w-4 h-4" />
-            </button>
+            <BookmarkButton jobId={job.id} initialSaved={isSaved} />
           </div>
 
           {/* View Details Link */}

@@ -203,3 +203,49 @@ export function calcReputationScore(params: {
   return Math.round(stars * 4 + repoCount * 2 + followers * 3 + mergedPRs * 5);
 }
 
+export async function fetchGitHubActivity(username: string): Promise<{ date: string; count: number }[]> {
+  if (!env.GITHUB_TOKEN) return [];
+  try {
+    const query = `{
+      user(login: "${username}") {
+        contributionsCollection {
+          contributionCalendar {
+            weeks {
+              contributionDays {
+                date
+                contributionCount
+              }
+            }
+          }
+        }
+      }
+    }`;
+    const res = await fetch("https://api.github.com/graphql", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${env.GITHUB_TOKEN}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ query }),
+      next: { revalidate: 3600 },
+    });
+    if (!res.ok) return [];
+    
+    const json = await res.json() as any;
+    const weeks = json.data?.user?.contributionsCollection?.contributionCalendar?.weeks;
+    if (!weeks) return [];
+
+    const days: { date: string; count: number }[] = [];
+    for (const week of weeks) {
+      for (const day of week.contributionDays) {
+        days.push({ date: day.date, count: day.contributionCount });
+      }
+    }
+    
+    // Return last 30 days
+    return days.slice(-30);
+  } catch {
+    return [];
+  }
+}
+

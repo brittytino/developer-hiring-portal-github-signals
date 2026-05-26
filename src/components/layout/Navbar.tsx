@@ -23,6 +23,7 @@ import {
   ChevronDown,
 } from "lucide-react";
 import { NotificationModal } from "@/components/navbar/NotificationModal";
+import { ThemeSwitch } from "@/components/navbar/ThemeSwitch";
 
 const devLinks = [
   { href: "/dev", label: "Dashboard", icon: LayoutDashboard },
@@ -144,12 +145,9 @@ export function Navbar({ session, onMenuClick, isDashboard }: { session: any, on
           <div className="flex items-center gap-4">
             {/* Theme Toggle */}
             {mounted && (
-              <button
-                onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-                className="p-2 rounded-xl transition-colors hover:bg-[var(--surface-2)] text-[var(--muted-2)] hover:text-[var(--text)]"
-              >
-                {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-              </button>
+              <div className="flex items-center">
+                <ThemeSwitch />
+              </div>
             )}
 
             {/* Notifications */}
@@ -235,13 +233,9 @@ export function Navbar({ session, onMenuClick, isDashboard }: { session: any, on
         {/* Right Actions */}
         <div className="flex items-center gap-3">
           {mounted && (
-            <button
-              onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-              className="hidden lg:flex p-2 rounded-md transition-colors hover:bg-[var(--surface-2)]"
-              style={{ color: "var(--muted-2)" }}
-            >
-              {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-            </button>
+            <div className="hidden lg:flex items-center">
+              <ThemeSwitch />
+            </div>
           )}
 
           {session?.user ? (
@@ -322,13 +316,9 @@ export function Navbar({ session, onMenuClick, isDashboard }: { session: any, on
                   </div>
                 </div>
                 {mounted && (
-                  <button
-                    onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-                    className="p-2 rounded-md bg-[var(--surface-2)]"
-                    style={{ color: "var(--text)" }}
-                  >
-                    {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-                  </button>
+                  <div className="flex items-center">
+                    <ThemeSwitch />
+                  </div>
                 )}
               </div>
               <div className="flex flex-col gap-1 border-t border-[var(--border)] pt-4">
