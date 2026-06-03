@@ -16,7 +16,7 @@ const ITEMS_PER_PAGE = 12;
 
 export function HrCandidatesListClient({ initialCandidates, isAdmin }: HrCandidatesListClientProps) {
   const router = useRouter();
-  const [candidates] = useState(initialCandidates);
+  const candidates = initialCandidates;
   const [searchQuery, setSearchQuery] = useState("");
   const [langFilter, setLangFilter] = useState("");
   const [expFilter, setExpFilter] = useState("");

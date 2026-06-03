@@ -462,7 +462,12 @@ export async function syncAllCandidatesWithGithub() {
 
   try {
     const candidates = await prisma.candidateProfile.findMany({
-      where: { githubUsername: { not: null } },
+      where: { 
+        AND: [
+          { githubUsername: { not: null } },
+          { githubUsername: { not: "" } }
+        ]
+      },
       select: { userId: true, githubUsername: true, mergedPRs: true }
     });
 
