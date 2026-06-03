@@ -469,10 +469,11 @@ export async function syncAllCandidatesWithGithub() {
     const { getGitHubStats, calcReputationScore } = await import("@/lib/github");
 
     let successCount = 0;
+    let failedCount = 0;
     for (const c of candidates) {
       if (!c.githubUsername) continue;
       try {
-        const ghStats = await getGitHubStats(c.githubUsername);
+        const ghStats = await getGitHubStats(c.githubUsername, true);
         const reputationScore = calcReputationScore({
           stars: ghStats.stars,
           repoCount: ghStats.repoCount,
@@ -506,11 +507,12 @@ export async function syncAllCandidatesWithGithub() {
         successCount++;
       } catch (err) {
         console.error(`Failed to sync github for user ${c.userId}`, err);
+        failedCount++;
       }
     }
 
     revalidatePath("/hr/candidates");
-    return { success: true, count: successCount };
+    return { success: true, count: successCount, failed: failedCount };
   } catch (err) {
     console.error("[syncAllCandidatesWithGithub] failed:", err);
     return { success: false, error: "Failed to sync candidates." };

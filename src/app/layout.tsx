@@ -88,6 +88,7 @@ export const metadata: Metadata = {
 
 import { auth } from "@/lib/auth";
 import { AppLayout } from "@/components/layout/AppLayout";
+import { Toaster } from "sonner";
 
 export default async function RootLayout({
   children,
@@ -104,6 +105,7 @@ export default async function RootLayout({
             {children}
           </AppLayout>
         </Providers>
+        <Toaster position="top-center" richColors />
         <Analytics />
       </body>
     </html>

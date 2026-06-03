@@ -79,10 +79,10 @@ export interface GitHubStats {
   repos: GitHubRepo[];
 }
 
-export async function fetchGitHubUser(username: string): Promise<GitHubUser> {
+export async function fetchGitHubUser(username: string, force = false): Promise<GitHubUser> {
   const res = await fetch(`${GITHUB_API}/users/${encodeURIComponent(username)}`, {
     headers: authHeaders(),
-    next: { revalidate: 1800 },
+    ...(force ? { cache: "no-store" } : { next: { revalidate: 1800 } }),
   });
   if (!res.ok) {
     if (res.status === 404) throw new Error(`GitHub user "${username}" not found`);
@@ -92,19 +92,25 @@ export async function fetchGitHubUser(username: string): Promise<GitHubUser> {
   return res.json() as Promise<GitHubUser>;
 }
 
-export async function fetchGitHubRepos(username: string): Promise<GitHubRepo[]> {
+export async function fetchGitHubRepos(username: string, force = false): Promise<GitHubRepo[]> {
   const pages = await Promise.all(
     [1, 2].map((page) =>
       fetch(
         `${GITHUB_API}/users/${encodeURIComponent(username)}/repos?sort=stars&per_page=100&page=${page}`,
-        { headers: authHeaders(), next: { revalidate: 1800 } }
-      ).then((r) => (r.ok ? (r.json() as Promise<GitHubRepo[]>) : Promise.resolve([])))
+        { headers: authHeaders(), ...(force ? { cache: "no-store" } : { next: { revalidate: 1800 } }) }
+      ).then(async (r) => {
+        if (!r.ok) {
+          if (r.status === 403) throw new Error("GitHub API rate limit exceeded");
+          return [];
+        }
+        return r.json() as Promise<GitHubRepo[]>;
+      })
     )
   );
   return pages.flat();
 }
 
-export async function fetchPinnedRepos(username: string): Promise<PinnedRepo[]> {
+export async function fetchPinnedRepos(username: string, force = false): Promise<PinnedRepo[]> {
   if (!env.GITHUB_TOKEN) return [];
   try {
     const query = `{
@@ -130,7 +136,7 @@ export async function fetchPinnedRepos(username: string): Promise<PinnedRepo[]> 
         "Content-Type": "application/json",
       },
       body: JSON.stringify({ query }),
-      next: { revalidate: 3600 },
+      ...(force ? { cache: "no-store" } : { next: { revalidate: 3600 } }),
     });
     if (!res.ok) return [];
     const json = await res.json() as { data?: { user?: { pinnedItems?: { nodes?: PinnedRepo[] } } } };
@@ -140,11 +146,11 @@ export async function fetchPinnedRepos(username: string): Promise<PinnedRepo[]> 
   }
 }
 
-export async function getGitHubStats(username: string): Promise<GitHubStats> {
+export async function getGitHubStats(username: string, force = false): Promise<GitHubStats> {
   const [user, allRepos, pinnedRepos] = await Promise.all([
-    fetchGitHubUser(username),
-    fetchGitHubRepos(username),
-    fetchPinnedRepos(username),
+    fetchGitHubUser(username, force),
+    fetchGitHubRepos(username, force),
+    fetchPinnedRepos(username, force),
   ]);
 
   const ownRepos = allRepos.filter((r) => !r.fork);

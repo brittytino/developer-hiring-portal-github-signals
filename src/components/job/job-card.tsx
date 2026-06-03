@@ -1,6 +1,7 @@
 import { cn, statusColor } from "@/lib/utils";
 import { Clock, Users, Zap, Bookmark, BarChart2, ArrowRight } from "lucide-react";
 import Link from "next/link";
+import Image from "next/image";
 import { BookmarkButton } from "./bookmark-button";
 
 interface JobCardProps {
@@ -59,7 +60,7 @@ export function JobCard({ job, applied, applicationStatus, isSaved = false }: Jo
         <div className="shrink-0 hidden sm:block">
           <div className="w-16 h-16 rounded-2xl bg-[#111827] flex items-center justify-center shadow-inner relative overflow-hidden">
             {job.logoUrl ? (
-              <img src={job.logoUrl} alt={`${job.company} logo`} className="w-full h-full object-cover relative z-10 bg-white" />
+              <Image src={job.logoUrl} alt={`${job.company} logo`} width={64} height={64} className="w-full h-full object-cover relative z-10 bg-white" unoptimized={false} />
             ) : (
               <>
                 <div className="absolute inset-0 opacity-20" style={{ backgroundColor: getCompanyColor(job.company) }} />

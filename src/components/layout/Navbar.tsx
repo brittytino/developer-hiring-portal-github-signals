@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useState, useEffect } from "react";
 import { signOut } from "next-auth/react";
@@ -135,7 +136,7 @@ export function Navbar({ session, onMenuClick, isDashboard }: { session: any, on
 
             {/* Mobile Logo */}
             <Link href="/" className="lg:hidden flex items-center gap-2 text-base font-black tracking-tighter" style={{ color: "var(--text)" }}>
-              <img src="/logo.png" alt="Crew Logo" className="w-6 h-6 object-contain" />
+              <Image src="/logo.png" alt="Crew Logo" width={24} height={24} className="w-6 h-6 object-contain" />
               crew
             </Link>
           </div>
@@ -160,7 +161,7 @@ export function Navbar({ session, onMenuClick, isDashboard }: { session: any, on
                   className="flex items-center gap-2.5 hover:opacity-80 transition-opacity text-left cursor-pointer"
                 >
                   {session.user.image ? (
-                    <img src={session.user.image} alt="avatar" className="h-8 w-8 rounded-full object-cover border border-[var(--border)]" />
+                    <Image src={session.user.image} alt="avatar" width={32} height={32} className="h-8 w-8 rounded-full object-cover border border-[var(--border)]" unoptimized={false} />
                   ) : (
                     <div className="h-8 w-8 rounded-full bg-[var(--blue)] flex items-center justify-center text-white font-bold text-xs border border-[var(--border)]">
                       {session.user.name?.[0]?.toUpperCase()}
@@ -191,7 +192,7 @@ export function Navbar({ session, onMenuClick, isDashboard }: { session: any, on
         <div className="flex items-center gap-6">
           {/* Logo */}
           <Link href="/" className={cn("flex items-center gap-2 text-xl font-black tracking-tighter", isDashboard && "lg:hidden")} style={{ color: "var(--text)" }}>
-            <img src="/logo.png" alt="Crew Logo" className="w-7 h-7 object-contain" />
+            <Image src="/logo.png" alt="Crew Logo" width={28} height={28} className="w-7 h-7 object-contain" />
             crew
           </Link>
 
@@ -247,8 +248,7 @@ export function Navbar({ session, onMenuClick, isDashboard }: { session: any, on
               </span>
               <Link href="/profile" className="flex items-center gap-2 hover:opacity-80 transition-opacity">
                 {session.user.image ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={session.user.image} alt="avatar" className="h-8 w-8 rounded-full ring-1 ring-[var(--border-2)]" />
+                  <Image src={session.user.image} alt="avatar" width={32} height={32} className="h-8 w-8 rounded-full ring-1 ring-[var(--border-2)]" unoptimized={false} />
                 ) : (
                   <div className="h-8 w-8 rounded-full bg-[var(--blue)] flex items-center justify-center text-white font-bold text-xs">
                     {session.user.name?.[0]?.toUpperCase()}
@@ -297,8 +297,7 @@ export function Navbar({ session, onMenuClick, isDashboard }: { session: any, on
               <div className="flex items-center justify-between mb-2">
                 <div className="flex items-center gap-3">
                   {session.user.image ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={session.user.image} alt="avatar" className="h-10 w-10 rounded-full ring-1 ring-[var(--border-2)]" />
+                    <Image src={session.user.image} alt="avatar" width={40} height={40} className="h-10 w-10 rounded-full ring-1 ring-[var(--border-2)]" unoptimized={false} />
                   ) : (
                     <div className="h-10 w-10 rounded-full bg-[var(--blue)] flex items-center justify-center text-white font-bold text-sm">
                       {session.user.name?.[0]?.toUpperCase()}

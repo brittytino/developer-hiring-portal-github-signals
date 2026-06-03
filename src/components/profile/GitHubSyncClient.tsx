@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
 import { 
   Github, 
   RefreshCw, 
@@ -21,6 +22,7 @@ import {
 import { formatDistanceToNow } from "date-fns";
 
 export function GitHubSyncClient({ profile, pinnedRepos }: { profile: any; pinnedRepos: any[] }) {
+  const router = useRouter();
   const [isSyncing, setIsSyncing] = useState(false);
   const [showTokenModal, setShowTokenModal] = useState(false);
   const [tokenInput, setTokenInput] = useState("");
@@ -44,7 +46,7 @@ export function GitHubSyncClient({ profile, pinnedRepos }: { profile: any; pinne
       }
       
       // Refresh the page to get the latest DB state
-      window.location.reload();
+      router.refresh();
     } catch (err: any) {
       console.error(err);
       setErrorMessage(err.message);

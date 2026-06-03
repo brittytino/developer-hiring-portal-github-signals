@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 import {
@@ -82,7 +83,7 @@ export function Sidebar({ session, mobileOpen, setMobileOpen }: { session: any, 
       {/* Logo Header */}
       <div className="h-16 flex items-center px-6 border-b border-[var(--border)]">
         <Link href="/" className="flex items-center gap-2 text-xl font-black tracking-tighter" style={{ color: "var(--text)" }}>
-          <img src="/logo.png" alt="Crew Logo" className="w-7 h-7 object-contain" />
+          <Image src="/logo.png" alt="Crew Logo" width={28} height={28} className="w-7 h-7 object-contain" />
           crew
         </Link>
       </div>
@@ -196,7 +197,7 @@ export function Sidebar({ session, mobileOpen, setMobileOpen }: { session: any, 
         
         <div className="flex items-center gap-3">
           {session?.user?.image ? (
-            <img src={session.user.image} alt="Avatar" className="w-9 h-9 rounded-full object-cover border border-[var(--border)]" />
+            <Image src={session.user.image} alt="Avatar" width={36} height={36} className="w-9 h-9 rounded-full object-cover border border-[var(--border)]" unoptimized={false} />
           ) : (
             <div className="w-9 h-9 rounded-full bg-[var(--surface-2)] border border-[var(--border)] flex items-center justify-center text-[12px] font-bold text-[var(--text)]">
               {session?.user?.name?.[0] || "U"}

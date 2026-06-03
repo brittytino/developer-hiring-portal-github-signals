@@ -2,6 +2,7 @@ import { cn, formatNumber, experienceLevelLabel } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Star, GitBranch, Users, MapPin, Zap } from "lucide-react";
 import Link from "next/link";
+import Image from "next/image";
 
 interface CandidateCardProps {
   candidate: {
@@ -42,7 +43,7 @@ export function CandidateCard({ candidate, href }: CandidateCardProps) {
           <div className="flex items-center gap-3">
              <div className="w-12 h-12 rounded-xl bg-blue-50 border border-[var(--border)] flex items-center justify-center text-[var(--text)] font-bold text-lg overflow-hidden flex-shrink-0">
                {candidate.image ? (
-                 <img src={candidate.image} alt={candidate.name ?? "avatar"} className="w-full h-full object-cover" />
+                 <Image src={candidate.image} alt={candidate.name ?? "avatar"} width={48} height={48} className="w-full h-full object-cover" unoptimized={false} />
                ) : (
                  <span>{candidate.name?.[0]?.toUpperCase()}</span>
                )}

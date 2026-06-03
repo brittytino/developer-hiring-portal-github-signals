@@ -5,6 +5,7 @@ import { Search, Filter, Users, RefreshCw, ChevronLeft, ChevronRight } from "luc
 import { CandidateCard } from "@/components/profile/candidate-card";
 import { syncAllCandidatesWithGithub } from "@/actions/hr-actions";
 import { toast } from "sonner";
+import { useRouter } from "next/navigation";
 
 interface HrCandidatesListClientProps {
   initialCandidates: any[];
@@ -14,6 +15,7 @@ interface HrCandidatesListClientProps {
 const ITEMS_PER_PAGE = 12;
 
 export function HrCandidatesListClient({ initialCandidates, isAdmin }: HrCandidatesListClientProps) {
+  const router = useRouter();
   const [candidates] = useState(initialCandidates);
   const [searchQuery, setSearchQuery] = useState("");
   const [langFilter, setLangFilter] = useState("");
@@ -77,8 +79,12 @@ export function HrCandidatesListClient({ initialCandidates, isAdmin }: HrCandida
       if (res?.error) {
         toast.error(res.error);
       } else {
-        toast.success(`Successfully synced ${res?.count} candidates.`);
-        setTimeout(() => window.location.reload(), 1000);
+        if (res?.failed && res.failed > 0) {
+          toast.warning(`Synced ${res?.count} candidates. Failed: ${res?.failed}.`);
+        } else {
+          toast.success(`Successfully synced ${res?.count} candidates.`);
+        }
+        setTimeout(() => router.refresh(), 1000);
       }
     } catch (err) {
       toast.error("Failed to sync candidates.");
