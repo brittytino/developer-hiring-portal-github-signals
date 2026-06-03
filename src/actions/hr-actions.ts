@@ -461,34 +461,55 @@ export async function syncAllCandidatesWithGithub() {
   }
 
   try {
-    const candidates = await prisma.candidateProfile.findMany({
-      where: { 
-        AND: [
-          { githubUsername: { not: null } },
-          { githubUsername: { not: "" } }
-        ]
-      },
-      select: { userId: true, githubUsername: true, mergedPRs: true }
+    const users = await prisma.user.findMany({
+      where: { role: "candidate" },
+      include: {
+        profile: true,
+        accounts: {
+          where: { provider: "github" }
+        }
+      }
     });
 
     const { getGitHubStats, calcReputationScore } = await import("@/lib/github");
 
     let successCount = 0;
     let failedCount = 0;
-    for (const c of candidates) {
-      if (!c.githubUsername) continue;
+    for (const u of users) {
+      let githubUsername = u.profile?.githubUsername;
+
+      // Self-heal: Backfill githubUsername if it is missing but we have a linked GitHub account
+      if (!githubUsername && u.accounts.length > 0) {
+        const accountId = u.accounts[0].providerAccountId;
+        try {
+          const res = await fetch(`https://api.github.com/user/${accountId}`);
+          if (res.ok) {
+            const data = await res.json();
+            if (data.login) {
+              githubUsername = data.login;
+            }
+          }
+        } catch (err) {
+          console.error(`Failed to backfill github username for user ${u.id}`, err);
+        }
+      }
+
+      if (!githubUsername) continue;
+
       try {
-        const ghStats = await getGitHubStats(c.githubUsername, true);
+        const ghStats = await getGitHubStats(githubUsername, true);
         const reputationScore = calcReputationScore({
           stars: ghStats.stars,
           repoCount: ghStats.repoCount,
           followers: ghStats.followers,
-          mergedPRs: c.mergedPRs ?? 0,
+          mergedPRs: u.profile?.mergedPRs ?? 0,
         });
 
-        await prisma.candidateProfile.update({
-          where: { userId: c.userId },
-          data: {
+        await prisma.candidateProfile.upsert({
+          where: { userId: u.id },
+          create: {
+            userId: u.id,
+            githubUsername,
             repoCount: ghStats.repoCount,
             stars: ghStats.stars,
             followers: ghStats.followers,
@@ -503,15 +524,32 @@ export async function syncAllCandidatesWithGithub() {
             bio: ghStats.bio ?? undefined,
             company: ghStats.company ?? undefined,
             githubBlog: ghStats.blog ?? undefined,
-            twitterUrl: ghStats.twitterUsername
-              ? `https://twitter.com/${ghStats.twitterUsername}`
-              : undefined,
+            twitterUrl: ghStats.twitterUsername ? `https://twitter.com/${ghStats.twitterUsername}` : undefined,
             githubCreatedAt: ghStats.createdAt ?? undefined,
           },
+          update: {
+            githubUsername,
+            repoCount: ghStats.repoCount,
+            stars: ghStats.stars,
+            followers: ghStats.followers,
+            following: ghStats.following,
+            topLanguages: ghStats.topLanguages,
+            languageBreakdown: ghStats.languageBreakdown as object,
+            topRepo: ghStats.topRepo,
+            topRepoUrl: ghStats.topRepoUrl,
+            topRepoStars: ghStats.topRepoStars,
+            pinnedRepos: ghStats.pinnedRepos as object[],
+            reputationScore,
+            bio: ghStats.bio ?? undefined,
+            company: ghStats.company ?? undefined,
+            githubBlog: ghStats.blog ?? undefined,
+            twitterUrl: ghStats.twitterUsername ? `https://twitter.com/${ghStats.twitterUsername}` : undefined,
+            githubCreatedAt: ghStats.createdAt ?? undefined,
+          }
         });
         successCount++;
       } catch (err) {
-        console.error(`Failed to sync github for user ${c.userId}`, err);
+        console.error(`Failed to sync github for user ${u.id}`, err);
         failedCount++;
       }
     }
