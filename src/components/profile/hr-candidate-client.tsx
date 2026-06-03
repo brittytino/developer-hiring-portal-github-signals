@@ -256,14 +256,22 @@ export function HRCandidateClient({ profile, applications, githubActivity }: { p
               <div className="w-16 h-16 bg-blue-50 dark:bg-blue-500/10 text-blue-600 rounded-2xl flex items-center justify-center mb-4">
                 <Briefcase className="w-8 h-8" />
               </div>
-              <h2 className="text-[16px] font-bold text-[var(--text)] mb-2">Detailed Work History</h2>
-              <p className="text-[14px] text-[var(--muted-2)] max-w-sm mb-6">
-                Detailed work experience and education history are available in the candidate's uploaded resume.
-              </p>
               {profile.resumeUrl ? (
-                <ResumeViewerDialog resumeUrl={profile.resumeUrl} triggerLabel="View Full Resume" />
+                <>
+                  <h2 className="text-[16px] font-bold text-[var(--text)] mb-2">Detailed Work History</h2>
+                  <p className="text-[14px] text-[var(--muted-2)] max-w-sm mb-6">
+                    Detailed work experience and education history are available in the candidate's uploaded resume.
+                  </p>
+                  <ResumeViewerDialog resumeUrl={profile.resumeUrl} triggerLabel="View Full Resume" />
+                </>
               ) : (
-                <button disabled className="btn btn-primary opacity-50 cursor-not-allowed">No resume uploaded</button>
+                <>
+                  <h2 className="text-[16px] font-bold text-[var(--text)] mb-2">Resume Not Uploaded</h2>
+                  <p className="text-[14px] text-[var(--muted-2)] max-w-sm mb-6">
+                    This candidate has not uploaded their resume yet. Their detailed work experience is currently unavailable.
+                  </p>
+                  <button disabled className="px-4 py-2 bg-[var(--surface-3)] text-[var(--muted)] rounded-xl text-sm font-bold cursor-not-allowed border border-[var(--border)]">Pending Upload</button>
+                </>
               )}
             </div>
 

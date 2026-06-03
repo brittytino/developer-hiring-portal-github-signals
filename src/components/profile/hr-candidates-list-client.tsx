@@ -4,6 +4,7 @@ import React, { useState, useMemo } from "react";
 import { Search, Filter, Users, RefreshCw, ChevronLeft, ChevronRight } from "lucide-react";
 import { CandidateCard } from "@/components/profile/candidate-card";
 import { syncAllCandidatesWithGithub } from "@/actions/hr-actions";
+import { toast } from "sonner";
 
 interface HrCandidatesListClientProps {
   initialCandidates: any[];
@@ -74,13 +75,13 @@ export function HrCandidatesListClient({ initialCandidates, isAdmin }: HrCandida
     try {
       const res = await syncAllCandidatesWithGithub();
       if (res?.error) {
-        alert(res.error);
+        toast.error(res.error);
       } else {
-        alert(`Successfully synced ${res?.count} candidates.`);
-        window.location.reload();
+        toast.success(`Successfully synced ${res?.count} candidates.`);
+        setTimeout(() => window.location.reload(), 1000);
       }
     } catch (err) {
-      alert("Failed to sync candidates.");
+      toast.error("Failed to sync candidates.");
     } finally {
       setIsSyncing(false);
     }

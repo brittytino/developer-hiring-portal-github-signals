@@ -200,7 +200,8 @@ export function calcReputationScore(params: {
   mergedPRs: number;
 }): number {
   const { stars, repoCount, followers, mergedPRs } = params;
-  return Math.round(stars * 4 + repoCount * 2 + followers * 3 + mergedPRs * 5);
+  const baseScore = stars * 10 + followers * 5 + repoCount * 2 + mergedPRs * 10;
+  return Math.min(100, Math.round(100 * (1 - Math.exp(-baseScore / 1000))));
 }
 
 export async function fetchGitHubActivity(username: string): Promise<{ date: string; count: number }[]> {

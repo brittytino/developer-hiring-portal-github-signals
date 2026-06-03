@@ -93,11 +93,11 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           }
         }
 
-        // Fix githubUsername for returning users whose stored username doesn't match their actual GitHub login
+        // Fix githubUsername for returning users whose stored username is missing or out of sync
         if (githubLogin && user.id) {
           try {
             await prisma.candidateProfile.updateMany({
-              where: { userId: user.id, NOT: { githubUsername: githubLogin } },
+              where: { userId: user.id },
               data: { githubUsername: githubLogin },
             });
             await syncGitHubProfile(user.id, githubLogin);

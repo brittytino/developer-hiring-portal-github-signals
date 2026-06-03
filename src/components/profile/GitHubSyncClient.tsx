@@ -139,6 +139,30 @@ export function GitHubSyncClient({ profile, pinnedRepos }: { profile: any; pinne
           </div>
         )}
 
+        {/* Private Token Banner */}
+        {!includePrivate && hasGitHub && (
+          <div className="shrink-0 bg-indigo-50 border border-indigo-200 rounded-2xl p-5 shadow-sm relative overflow-hidden flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div className="absolute top-0 right-0 p-10 bg-indigo-500/10 rounded-bl-full rotate-45 transform scale-150 -z-10"></div>
+            <div className="flex gap-4 items-center z-10">
+              <div className="w-12 h-12 bg-indigo-600 rounded-xl flex items-center justify-center text-white shadow-md shrink-0">
+                <Lock className="w-6 h-6" />
+              </div>
+              <div>
+                <h3 className="text-[15px] font-bold text-indigo-900">Unlock Private Contributions</h3>
+                <p className="text-[13px] text-indigo-700 font-medium mt-1">
+                  Add your GitHub Personal Access Token to include private repositories and commits in your reputation score.
+                </p>
+              </div>
+            </div>
+            <button
+              onClick={() => setShowTokenModal(true)}
+              className="z-10 px-5 py-2.5 bg-indigo-600 text-white rounded-xl text-sm font-bold shadow-sm hover:bg-indigo-700 transition-colors shrink-0"
+            >
+              Add Token
+            </button>
+          </div>
+        )}
+
         {/* GitHub Connected Status Card */}
         <div className="shrink-0 bg-[var(--surface)] rounded-2xl p-6 border border-[var(--border)] shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div className="flex items-center gap-5">

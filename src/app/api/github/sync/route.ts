@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { calcReputationScore } from "@/lib/github";
 
 export async function POST(req: NextRequest) {
   const session = await auth();
@@ -111,10 +112,11 @@ export async function POST(req: NextRequest) {
           commits: totalCommits,
           prs: mergedPRs,
         },
-        reputationScore: calculateReputationScore({
+        reputationScore: calcReputationScore({
           stars: starCount,
           repoCount: parsedRepos.length,
           followers: userData.followers,
+          mergedPRs: mergedPRs,
         }),
         updatedAt: new Date(),
       },
@@ -134,16 +136,4 @@ export async function POST(req: NextRequest) {
     console.error("GitHub sync error:", error);
     return NextResponse.json({ error: error.message || "Sync failed" }, { status: 500 });
   }
-}
-
-function calculateReputationScore({
-  stars,
-  repoCount,
-  followers,
-}: {
-  stars: number;
-  repoCount: number;
-  followers: number;
-}): number {
-  return Math.min(100, (stars * 0.4 + repoCount * 0.3 + followers * 0.3) / 100);
 }
