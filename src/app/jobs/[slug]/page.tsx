@@ -17,7 +17,7 @@ import {
 import { cn, difficultyColor } from "@/lib/utils";
 import { ApplyButton } from "@/components/apply-button";
 import { BookmarkButton } from "@/components/job/bookmark-button";
-import type { Metadata } from "next";
+import type { Metadata, ResolvingMetadata } from "next";
 import { calculateProfileCompletion } from "@/lib/profile";
 import { expireJobsIfNeeded } from "@/lib/jobs";
 
@@ -35,11 +35,14 @@ function checkIsExpired(expiresAt: Date | null): boolean {
   return expiresAt.getTime() <= Date.now();
 }
 
-export async function generateMetadata({
-  params,
-}: {
-  params: Promise<{ slug: string }>;
-}): Promise<Metadata> {
+export async function generateMetadata(
+  {
+    params,
+  }: {
+    params: Promise<{ slug: string }>;
+  },
+  parent: ResolvingMetadata
+): Promise<Metadata> {
   const { slug } = await params;
   const job = await prisma.job.findUnique({ where: { slug } });
   if (!job) return { title: "Job Not Found" };
@@ -47,6 +50,9 @@ export async function generateMetadata({
   const title = `${job.title} at ${job.company}`;
   const description = `${job.difficulty} ${job.workType.replace("_", "-")} role at ${job.company}${job.location ? ` in ${job.location}` : ""}. ${job.skills.slice(0, 4).join(", ")} and more.`;
   const url = `https://crew.tinobritty.me/jobs/${slug}`;
+
+  const previousImages = (await parent).openGraph?.images || [];
+  const images = job.logoUrl ? [job.logoUrl, ...previousImages] : previousImages;
 
   return {
     title,
@@ -56,11 +62,13 @@ export async function generateMetadata({
       description,
       url,
       type: "article",
+      images,
     },
     twitter: {
-      card: "summary",
+      card: "summary_large_image",
       title: `${title} | Crew`,
       description,
+      images,
     },
     alternates: { canonical: url },
   };

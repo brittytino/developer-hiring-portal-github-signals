@@ -117,11 +117,12 @@ export function Navbar({ session, onMenuClick, isDashboard }: { session: any, on
           {/* Left search bar on desktop, menu button on mobile */}
           <div className="flex items-center gap-4 flex-1">
             <button
-              className="lg:hidden p-2 rounded-md hover:bg-[var(--surface-2)]"
+              className="lg:hidden p-3 -ml-2 rounded-md hover:bg-[var(--surface-2)] relative z-50 cursor-pointer active:scale-95 transition-transform"
               style={{ color: "var(--muted-2)" }}
               onClick={onMenuClick}
+              aria-label="Toggle Menu"
             >
-              <Menu className="h-5 w-5" />
+              <Menu className="h-6 w-6" />
             </button>
 
             {/* Desktop Mock Search Bar */}
@@ -186,7 +187,7 @@ export function Navbar({ session, onMenuClick, isDashboard }: { session: any, on
       {logoutOpen && <LogoutDialog onClose={() => setLogoutOpen(false)} />}
 
       <header className={cn(
-        "z-40 h-16 bg-[var(--bg)] border-b border-[var(--border)] flex items-center justify-between px-4 lg:px-8 shrink-0",
+        "z-[60] h-16 bg-[var(--bg)] border-b border-[var(--border)] flex items-center justify-between px-4 lg:px-8 shrink-0",
         "fixed top-0 left-0 right-0 w-full"
       )}>
         <div className="flex items-center gap-6">
@@ -274,8 +275,9 @@ export function Navbar({ session, onMenuClick, isDashboard }: { session: any, on
 
           {/* Mobile Toggle */}
           <button
-            className="lg:hidden p-2 rounded-md hover:bg-[var(--surface-2)]"
+            className="lg:hidden p-3 -mr-2 rounded-md hover:bg-[var(--surface-2)] relative z-50 cursor-pointer active:scale-95 transition-transform"
             style={{ color: "var(--muted-2)" }}
+            aria-label="Toggle Menu"
             onClick={() => {
               if (onMenuClick) {
                 onMenuClick();
@@ -284,14 +286,14 @@ export function Navbar({ session, onMenuClick, isDashboard }: { session: any, on
               }
             }}
           >
-            {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            {mobileOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
           </button>
         </div>
       </header>
 
       {/* Mobile Menu (Only used when NOT in Dashboard mode) */}
       {mobileOpen && !isDashboard && (
-        <div className="fixed inset-0 top-16 z-40 bg-[var(--bg)] p-4 flex flex-col gap-4 border-t border-[var(--border)] overflow-y-auto lg:hidden">
+        <div className="fixed inset-0 top-16 z-[50] bg-[var(--bg)] p-4 flex flex-col gap-4 border-t border-[var(--border)] overflow-y-auto lg:hidden">
           {session?.user ? (
             <>
               <div className="flex items-center justify-between mb-2">

@@ -18,15 +18,18 @@ import {
   CheckCircle
 } from "lucide-react";
 import { cn, formatNumber, experienceLevelLabel } from "@/lib/utils";
-import type { Metadata } from "next";
+import type { Metadata, ResolvingMetadata } from "next";
 
 export const revalidate = 300;
 
-export async function generateMetadata({
-  params,
-}: {
-  params: Promise<{ slug: string }>;
-}): Promise<Metadata> {
+export async function generateMetadata(
+  {
+    params,
+  }: {
+    params: Promise<{ slug: string }>;
+  },
+  parent: ResolvingMetadata
+): Promise<Metadata> {
   const { slug } = await params;
   const user = await prisma.user.findUnique({
     where: { slug },
@@ -41,6 +44,9 @@ export async function generateMetadata({
   const description = `${user.name} is a ${role} on Crew with ${stars.toLocaleString()} GitHub stars${langs ? `. Top languages: ${langs}` : ""}.`;
   const url = `https://crew.tinobritty.me/dev/${slug}`;
 
+  const previousImages = (await parent).openGraph?.images || [];
+  const images = user.image ? [{ url: user.image, width: 400, height: 400, alt: user.name ?? "Developer" }, ...previousImages] : previousImages;
+
   return {
     title,
     description,
@@ -48,14 +54,14 @@ export async function generateMetadata({
       title: `${title} | Crew`,
       description,
       url,
-      images: user.image ? [{ url: user.image, width: 400, height: 400, alt: user.name ?? "Developer" }] : undefined,
+      images,
       type: "profile",
     },
     twitter: {
       card: "summary",
       title: `${title} | Crew`,
       description,
-      images: user.image ? [user.image] : undefined,
+      images: user.image ? [user.image, ...previousImages] : previousImages,
     },
     alternates: { canonical: url },
   };

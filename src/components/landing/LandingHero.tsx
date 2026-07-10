@@ -192,14 +192,15 @@ export function LandingHero({ jobsCount = 0, devsCount = 0, avatars = [] }: Land
         </motion.div>
 
         {/* Right Column (Character & Badges) */}
-        <div className="w-full lg:w-[50%] relative h-[40vh] lg:h-[70vh] flex items-center justify-center mt-6 lg:mt-0">
+        <div className="w-full lg:w-[50%] relative min-h-[350px] lg:min-h-[600px] lg:h-[70vh] flex items-center justify-center mt-6 lg:mt-0">
           
           <div className="absolute inset-0 bg-gradient-to-tr from-[var(--blue-glow)] to-[var(--accent)] opacity-30 blur-[80px] rounded-full pointer-events-none" />
 
           <motion.div
             className="relative z-10 w-full h-[350px] md:h-[450px] lg:h-[550px] xl:h-[600px] flex items-center justify-center drop-shadow-2xl"
-            initial={{ scale: 0.9, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
+            initial={{ scale: 0.9, opacity: 0.01 }}
+            whileInView={{ scale: 1, opacity: 1 }}
+            viewport={{ once: true, margin: "-50px" }}
             transition={{ duration: 0.8, ease: "easeOut" }}
           >
             <Image
