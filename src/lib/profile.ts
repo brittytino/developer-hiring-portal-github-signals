@@ -30,13 +30,14 @@ export function calculateProfileCompletion(profile: ProfileScoreInput | null) {
       missing: [
         "name",
         "email",
-        "githubUsername",
         "primaryRole",
         "experienceLevel",
         "location",
-        "skills",
         "bio",
-        "resumeOrPortfolio",
+        "skills",
+        "resumeUrl",
+        "socialLinks",
+        "githubUsername",
       ],
     };
   }
@@ -54,9 +55,6 @@ export function calculateProfileCompletion(profile: ProfileScoreInput | null) {
   if (profile.email) score += 10;
   else missing.push("email");
 
-  if (profile.githubUsername) score += 10;
-  else missing.push("githubUsername");
-
   if (profile.primaryRole) score += 10;
   else missing.push("primaryRole");
 
@@ -72,11 +70,14 @@ export function calculateProfileCompletion(profile: ProfileScoreInput | null) {
   if (skills.length >= 3) score += 10;
   else missing.push("skills");
 
-  if (profile.resumeUrl || profile.portfolioUrl || profile.websiteUrl || profile.linkedinUrl) score += 10;
-  else missing.push("resumeOrPortfolio");
+  if (profile.resumeUrl) score += 10;
+  else missing.push("resumeUrl");
 
-  if (profile.repoCount != null || profile.stars != null) score += 10;
-  else missing.push("githubStats");
+  if (profile.portfolioUrl || profile.websiteUrl || profile.linkedinUrl) score += 10;
+  else missing.push("socialLinks");
+
+  if (profile.githubUsername) score += 10;
+  else missing.push("githubUsername");
 
   return { score, missing };
 }
