@@ -73,6 +73,14 @@ async function syncGitHubProfile(userId: string, githubLogin: string) {
   });
 }
 
+if (!process.env.AUTH_SECRET && !process.env.NEXTAUTH_SECRET) {
+  console.error(
+    "❌ [NextAuth Configuration Error]: Neither AUTH_SECRET nor NEXTAUTH_SECRET is available in process.env! " +
+    "In Vercel, variables with the 'Needs Attention' badge are withheld from serverless functions. " +
+    "Resolve the 'Needs Attention' badge in Vercel Settings > Environment Variables, then Redeploy."
+  );
+}
+
 export const { handlers, auth, signIn, signOut } = NextAuth({
   adapter: PrismaAdapter(prisma),
   secret: process.env.AUTH_SECRET || process.env.NEXTAUTH_SECRET,
