@@ -18,6 +18,7 @@ interface JobCardProps {
     isRemote: boolean;
     skills: string[];
     createdAt: Date;
+    isFeatured?: boolean;
     _count?: { applications: number };
   };
   applied?: boolean;
@@ -73,11 +74,13 @@ export function JobCard({ job, applied, applicationStatus, isSaved = false }: Jo
         {/* Center Content */}
         <div className="flex-1 min-w-0 flex flex-col justify-between">
           <div>
-            <div className="mb-2">
-              <span className="inline-block px-2.5 py-1 text-[10px] font-bold tracking-wider uppercase text-blue-600 bg-blue-600/10 rounded-md">
-                Featured
-              </span>
-            </div>
+            {job.isFeatured && (
+              <div className="mb-2">
+                <span className="inline-block px-2.5 py-1 text-[10px] font-bold tracking-wider uppercase text-blue-600 bg-blue-600/10 rounded-md">
+                  Featured
+                </span>
+              </div>
+            )}
             <h3 className="text-lg font-bold text-slate-900 leading-tight group-hover:text-blue-600 transition-colors">
               {job.title}
             </h3>

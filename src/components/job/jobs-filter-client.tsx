@@ -19,16 +19,6 @@ export function JobsFilterClient({ sessionUser, difficulties, workTypes, allSkil
 
   const [q, setQ] = useState(searchParams.get("q") || "");
 
-  // Debounce the search input
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      if (q !== (searchParams.get("q") || "")) {
-        updateFilters({ q });
-      }
-    }, 400);
-    return () => clearTimeout(timer);
-  }, [q]);
-
   const updateFilters = (updates: Record<string, string | null>) => {
     const params = new URLSearchParams(searchParams.toString());
     params.set("page", "1"); // Reset pagination on filter change
@@ -45,6 +35,16 @@ export function JobsFilterClient({ sessionUser, difficulties, workTypes, allSkil
       router.push(`/jobs?${params.toString()}`);
     });
   };
+
+  // Debounce the search input
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      if (q !== (searchParams.get("q") || "")) {
+        updateFilters({ q });
+      }
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [q]);
 
   return (
     <form onSubmit={(e) => e.preventDefault()} className="space-y-6 relative z-20">

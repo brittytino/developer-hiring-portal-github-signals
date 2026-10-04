@@ -13,8 +13,14 @@ export const env = createEnv({
     UPSTASH_REDIS_REST_URL: z.string().url(),
     UPSTASH_REDIS_REST_TOKEN: z.string().min(1),
     GITHUB_TOKEN: z.string().optional(),
+    STRIPE_SECRET_KEY: z.string().optional(),
+    STRIPE_WEBHOOK_SECRET: z.string().optional(),
+    AUTH_URL: z.string().url().optional(),
+    ADMIN_GITHUB_USERNAMES: z.string().optional(),
   },
-  client: {},
+  client: {
+    NEXT_PUBLIC_APP_URL: z.string().url().optional().default("https://crew.tinobritty.me"),
+  },
   runtimeEnv: {
     DATABASE_URL: process.env.DATABASE_URL,
     AUTH_SECRET: process.env.AUTH_SECRET,
@@ -26,5 +32,10 @@ export const env = createEnv({
     UPSTASH_REDIS_REST_URL: process.env.UPSTASH_REDIS_REST_URL,
     UPSTASH_REDIS_REST_TOKEN: process.env.UPSTASH_REDIS_REST_TOKEN,
     GITHUB_TOKEN: process.env.GITHUB_TOKEN,
+    STRIPE_SECRET_KEY: process.env.STRIPE_SECRET_KEY,
+    STRIPE_WEBHOOK_SECRET: process.env.STRIPE_WEBHOOK_SECRET,
+    AUTH_URL: process.env.AUTH_URL,
+    ADMIN_GITHUB_USERNAMES: process.env.ADMIN_GITHUB_USERNAMES,
+    NEXT_PUBLIC_APP_URL: process.env.NEXT_PUBLIC_APP_URL,
   },
 });

@@ -100,7 +100,7 @@ export default async function JobsPage({
       prisma.job.count({ where }),
       prisma.job.findMany({
         where,
-        orderBy: { createdAt: "desc" },
+        orderBy: [{ isFeatured: "desc" }, { createdAt: "desc" }],
         skip,
         take: ITEMS_PER_PAGE,
         include: { _count: { select: { applications: true } } },

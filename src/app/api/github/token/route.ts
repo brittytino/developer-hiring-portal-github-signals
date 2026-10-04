@@ -17,9 +17,10 @@ export async function POST(req: NextRequest) {
     }
 
     // Store the GitHub token in CandidateProfile
-    const profile = await prisma.candidateProfile.update({
+    await prisma.candidateProfile.upsert({
       where: { userId: session.user.id },
-      data: { githubToken: token },
+      create: { userId: session.user.id, githubToken: token.trim() },
+      update: { githubToken: token.trim() },
     });
 
     return NextResponse.json({ success: true, message: "GitHub token stored securely" });
@@ -36,12 +37,18 @@ export async function GET(req: NextRequest) {
   }
 
   try {
-    const profile = await prisma.candidateProfile.findUnique({
-      where: { userId: session.user.id },
-      select: { githubToken: true },
-    });
+    const [profile, account] = await Promise.all([
+      prisma.candidateProfile.findUnique({
+        where: { userId: session.user.id },
+        select: { githubToken: true },
+      }),
+      prisma.account.findFirst({
+        where: { userId: session.user.id, provider: "github" },
+        select: { access_token: true },
+      }),
+    ]);
 
-    const hasToken = !!profile?.githubToken;
+    const hasToken = !!(profile?.githubToken || account?.access_token || process.env.GITHUB_TOKEN);
     return NextResponse.json({ hasToken });
   } catch (error: any) {
     console.error("GitHub token check error:", error);

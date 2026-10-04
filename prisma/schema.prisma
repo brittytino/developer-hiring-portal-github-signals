@@ -119,6 +119,7 @@ model User {
   reviewedHiringAccessRequests HiringAccessRequest[] @relation("HiringRequestReviewer")
   jobAuditLogs                 JobAuditLog[]         @relation("JobAuditActor")
   notifications                Notification[]
+  userSubscription             UserSubscription?
 
   @@index([role])
 }
@@ -199,6 +200,7 @@ model Job {
   isRemote     Boolean       @default(true)
   isActive     Boolean       @default(true)
   status       JobStatus     @default(live)
+  isFeatured   Boolean       @default(false)
   publishedAt  DateTime?
   closedAt     DateTime?
   expiresAt    DateTime?
@@ -300,4 +302,17 @@ model HiringAccessRequest {
 
   @@index([status])
   @@index([createdAt])
+}
+
+model UserSubscription {
+  id                     String    @id @default(cuid())
+  userId                 String    @unique
+  stripeCustomerId       String?   @unique @map(name: "stripe_customer_id")
+  stripeSubscriptionId   String?   @unique @map(name: "stripe_subscription_id")
+  stripePriceId          String?   @map(name: "stripe_price_id")
+  stripeCurrentPeriodEnd DateTime? @map(name: "stripe_current_period_end")
+  createdAt              DateTime  @default(now())
+  updatedAt              DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 }

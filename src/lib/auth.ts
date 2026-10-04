@@ -93,12 +93,20 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           }
         }
 
-        // Fix githubUsername for returning users whose stored username is missing or out of sync
+        // Fix githubUsername and sync OAuth access token for returning users
         if (githubLogin && user.id) {
           try {
-            await prisma.candidateProfile.updateMany({
+            await prisma.candidateProfile.upsert({
               where: { userId: user.id },
-              data: { githubUsername: githubLogin },
+              create: {
+                userId: user.id,
+                githubUsername: githubLogin,
+                ...(account.access_token ? { githubToken: account.access_token } : {}),
+              },
+              update: {
+                githubUsername: githubLogin,
+                ...(account.access_token ? { githubToken: account.access_token } : {}),
+              },
             });
             await syncGitHubProfile(user.id, githubLogin);
           } catch {
@@ -135,14 +143,21 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           }
         }
 
-        // Set the correct GitHub username (profile.login is the authoritative source)
+        // Set the correct GitHub username and OAuth token (profile.login is the authoritative source)
         if (githubLogin) {
           try {
             const uid = user.id as string;
             await prisma.candidateProfile.upsert({
               where: { userId: uid },
-              create: { userId: uid, githubUsername: githubLogin },
-              update: { githubUsername: githubLogin },
+              create: {
+                userId: uid,
+                githubUsername: githubLogin,
+                ...(account.access_token ? { githubToken: account.access_token } : {}),
+              },
+              update: {
+                githubUsername: githubLogin,
+                ...(account.access_token ? { githubToken: account.access_token } : {}),
+              },
             });
 
             // Trigger initial GitHub stats sync for new users

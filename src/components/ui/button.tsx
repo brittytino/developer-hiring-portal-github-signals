@@ -7,6 +7,7 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
+        default: "btn-primary",
         primary: "btn-primary",
         secondary: "bg-[var(--surface-3)] text-[var(--text)] hover:bg-[var(--surface-2)]",
         ghost: "btn-ghost",

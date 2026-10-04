@@ -117,6 +117,10 @@ export default async function HRDashboardPage() {
                 <TrendingUp className="h-3.5 w-3.5" />
                 My Postings
               </Link>
+              <Link href="/pricing" className="btn btn-ghost">
+                <Briefcase className="h-3.5 w-3.5" />
+                Manage Subscription
+              </Link>
             </div>
           </div>
         </div>
