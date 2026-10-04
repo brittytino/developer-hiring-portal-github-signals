@@ -29,6 +29,9 @@ export default async function LoginPage({
     unauthorized: "You don't have permission to access that page.",
     OAuthSignin: "Could not sign in with GitHub. Please try again.",
     OAuthCallback: "OAuth callback error. Please try again.",
+    Configuration: "GitHub authorization configuration error. Please try again.",
+    AccessDenied: "Access was denied. Please grant the requested permissions on GitHub.",
+    Verification: "Verification token expired or invalid. Please sign in again.",
     Default: "Something went wrong. Please try again.",
   };
 

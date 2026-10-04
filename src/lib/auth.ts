@@ -6,6 +6,19 @@ import type { UserRole } from "@prisma/client";
 import slugify from "slugify";
 import ShortUniqueId from "short-uuid";
 
+// Ensure canonical AUTH_URL is set so NextAuth constructs HTTPS callback URLs in production
+if (!process.env.AUTH_URL && !process.env.NEXTAUTH_URL) {
+  process.env.AUTH_URL =
+    process.env.NEXT_PUBLIC_APP_URL || "https://crew.tinobritty.me";
+} else if (
+  process.env.AUTH_URL?.startsWith("http://crew.tinobritty.me") ||
+  (process.env.NODE_ENV === "production" &&
+    process.env.AUTH_URL?.startsWith("http://") &&
+    !process.env.AUTH_URL.includes("localhost"))
+) {
+  process.env.AUTH_URL = process.env.AUTH_URL.replace(/^http:/, "https:");
+}
+
 function getAdminList() {
   return (process.env.ADMIN_GITHUB_USERNAMES ?? "")
     .split(",")
@@ -62,10 +75,24 @@ async function syncGitHubProfile(userId: string, githubLogin: string) {
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   adapter: PrismaAdapter(prisma),
+  secret: process.env.AUTH_SECRET || process.env.NEXTAUTH_SECRET,
+  trustHost: true,
+  basePath: "/api/auth",
+  useSecureCookies:
+    process.env.NODE_ENV === "production" &&
+    !process.env.AUTH_URL?.includes("localhost"),
   providers: [
     GitHub({
-      clientId: process.env.AUTH_GITHUB_ID!,
-      clientSecret: process.env.AUTH_GITHUB_SECRET!,
+      clientId:
+        process.env.AUTH_GITHUB_ID ||
+        process.env.GITHUB_ID ||
+        process.env.GITHUB_CLIENT_ID ||
+        "",
+      clientSecret:
+        process.env.AUTH_GITHUB_SECRET ||
+        process.env.GITHUB_SECRET ||
+        process.env.GITHUB_CLIENT_SECRET ||
+        "",
       authorization: {
         params: {
           scope: "read:user user:email",
@@ -185,8 +212,10 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           }),
           // Do NOT set githubUsername here — it'll be set correctly in linkAccount
           // using profile.login (the authoritative GitHub login field)
-          prisma.candidateProfile.create({
-            data: { userId: user.id },
+          prisma.candidateProfile.upsert({
+            where: { userId: user.id },
+            create: { userId: user.id },
+            update: {},
           }),
         ]);
       } catch (err) {
@@ -198,5 +227,4 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     signIn: "/login",
     error: "/login",
   },
-  trustHost: true,
 });
