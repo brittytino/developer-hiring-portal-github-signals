@@ -93,6 +93,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         process.env.GITHUB_SECRET ||
         process.env.GITHUB_CLIENT_SECRET ||
         "",
+      allowDangerousEmailAccountLinking: true,
       authorization: {
         params: {
           scope: "read:user user:email",
