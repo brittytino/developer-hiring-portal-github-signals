@@ -25,7 +25,15 @@ function reqWithHttps(req: NextRequest): NextRequest {
 }
 
 export async function GET(req: NextRequest) {
-  return handlers.GET(reqWithHttps(req));
+  const targetReq = reqWithHttps(req);
+  const res = await handlers.GET(targetReq);
+  const location = res.headers.get("location");
+  if (location && location.includes("error=Configuration")) {
+    console.error("🚨 [Auth Callback Error]: Handlers redirected to Configuration error!");
+    console.error("Incoming URL:", req.url);
+    console.error("Cookies on request:", req.cookies.getAll().map((c) => c.name));
+  }
+  return res;
 }
 
 export async function POST(req: NextRequest) {
