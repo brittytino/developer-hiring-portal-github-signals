@@ -81,6 +81,26 @@ if (!process.env.AUTH_SECRET && !process.env.NEXTAUTH_SECRET) {
   );
 }
 
+if (
+  !process.env.AUTH_GITHUB_ID &&
+  !process.env.GITHUB_ID &&
+  !process.env.GITHUB_CLIENT_ID
+) {
+  console.error(
+    "❌ [NextAuth Configuration Error]: GitHub Client ID is missing in process.env! Check Vercel Environment Variables."
+  );
+}
+
+if (
+  !process.env.AUTH_GITHUB_SECRET &&
+  !process.env.GITHUB_SECRET &&
+  !process.env.GITHUB_CLIENT_SECRET
+) {
+  console.error(
+    "❌ [NextAuth Configuration Error]: GitHub Client Secret is missing in process.env! Check Vercel Environment Variables."
+  );
+}
+
 export const { handlers, auth, signIn, signOut } = NextAuth({
   adapter: PrismaAdapter(prisma),
   secret: process.env.AUTH_SECRET || process.env.NEXTAUTH_SECRET,
