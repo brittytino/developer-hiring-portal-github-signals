@@ -14,9 +14,15 @@ export default async function GitHubSyncPage() {
     redirect("/hr/dashboard");
   }
 
-  const profile = await prisma.candidateProfile.findUnique({
-    where: { userId: session.user.id },
-  });
+  // githubToken is omitted from profile queries by default; only check whether one exists.
+  const [profile, tokenRow] = await Promise.all([
+    prisma.candidateProfile.findUnique({ where: { userId: session.user.id } }),
+    prisma.candidateProfile.findUnique({
+      where: { userId: session.user.id },
+      select: { githubToken: true },
+    }),
+  ]);
+  const hasPersonalToken = !!tokenRow?.githubToken;
 
   // Try to parse pinnedRepos if available
   let pinnedRepos: any[] = [];
@@ -34,7 +40,7 @@ export default async function GitHubSyncPage() {
 
   return (
     <div className="w-full font-sans pb-12">
-      <GitHubSyncClient profile={profile || {}} pinnedRepos={pinnedRepos} />
+      <GitHubSyncClient profile={profile || {}} pinnedRepos={pinnedRepos} hasPersonalToken={hasPersonalToken} />
     </div>
   );
 }

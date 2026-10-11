@@ -150,7 +150,9 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       console.error(cause?.err ?? error);
     },
   },
-  adapter: PrismaAdapter(prisma),
+  // Cast: the global `omit` on candidateProfile changes the client type; the adapter only
+  // touches users/accounts/sessions, so this is safe.
+  adapter: PrismaAdapter(prisma as unknown as Parameters<typeof PrismaAdapter>[0]),
   secret: process.env.AUTH_SECRET || process.env.NEXTAUTH_SECRET,
   trustHost: true,
   basePath: "/api/auth",
@@ -213,16 +215,21 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
             if (!existing) return true;
             await prisma.candidateProfile.upsert({
               where: { userId: user.id },
-              create: {
-                userId: user.id,
-                githubUsername: githubLogin,
-                ...(account.access_token ? { githubToken: account.access_token } : {}),
-              },
-              update: {
-                githubUsername: githubLogin,
-                ...(account.access_token ? { githubToken: account.access_token } : {}),
-              },
+              create: { userId: user.id, githubUsername: githubLogin },
+              update: { githubUsername: githubLogin },
             });
+            // Keep the stored sign-in (OAuth) token fresh on the Account row. The profile's
+            // githubToken field is reserved for a personal token the candidate adds themselves.
+            if (account.access_token) {
+              await prisma.account.updateMany({
+                where: { provider: "github", providerAccountId: account.providerAccountId },
+                data: {
+                  access_token: account.access_token,
+                  scope: account.scope ?? undefined,
+                  token_type: account.token_type ?? undefined,
+                },
+              });
+            }
             await syncGitHubProfile(user.id, githubLogin);
           } catch {
             // non-critical — don't block sign-in
@@ -266,21 +273,15 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           }
         }
 
-        // Set the correct GitHub username and OAuth token (profile.login is the authoritative source)
+        // Set the correct GitHub username (profile.login is the authoritative source).
+        // The OAuth token itself is stored on the Account row by the adapter.
         if (githubLogin) {
           try {
             const uid = user.id as string;
             await prisma.candidateProfile.upsert({
               where: { userId: uid },
-              create: {
-                userId: uid,
-                githubUsername: githubLogin,
-                ...(account.access_token ? { githubToken: account.access_token } : {}),
-              },
-              update: {
-                githubUsername: githubLogin,
-                ...(account.access_token ? { githubToken: account.access_token } : {}),
-              },
+              create: { userId: uid, githubUsername: githubLogin },
+              update: { githubUsername: githubLogin },
             });
 
             // Trigger initial GitHub stats sync for new users

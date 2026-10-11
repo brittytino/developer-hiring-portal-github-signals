@@ -1,0 +1,69 @@
+name: Daily GitHub sync
+
+# Refreshes every candidate's GitHub stats once a day.
+# Requires repository secret CRON_SECRET (same value as the CRON_SECRET env var on Vercel).
+# Optional repository variable APP_URL (defaults to https://crew.tinobritty.me).
+
+on:
+  schedule:
+    - cron: "30 20 * * *" # 20:30 UTC = 02:00 IST
+  workflow_dispatch: {}
+
+concurrency:
+  group: github-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Sync candidates in batches
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          APP_URL: ${{ vars.APP_URL || 'https://crew.tinobritty.me' }}
+        run: |
+          set -euo pipefail
+          if [ -z "${CRON_SECRET}" ]; then
+            echo "::error::CRON_SECRET repository secret is not set"
+            exit 1
+          fi
+
+          cursor=""
+          batch=0
+          synced=0; skipped=0; failed=0
+
+          while :; do
+            batch=$((batch + 1))
+            url="${APP_URL}/api/cron/github-sync?limit=5"
+            [ -n "$cursor" ] && url="${url}&cursor=${cursor}"
+
+            # Retry each batch up to 3 times on network/5xx errors.
+            body=""
+            for attempt in 1 2 3; do
+              status=$(curl -sS -o response.json -w "%{http_code}" --max-time 90 \
+                -H "Authorization: Bearer ${CRON_SECRET}" "$url" || echo "000")
+              if [ "$status" = "200" ]; then body=$(cat response.json); break; fi
+              echo "Batch ${batch} attempt ${attempt} failed with HTTP ${status}: $(cat response.json 2>/dev/null || true)"
+              [ "$status" = "401" ] && { echo "::error::Unauthorized — CRON_SECRET does not match Vercel"; exit 1; }
+              sleep 15
+            done
+            [ -z "$body" ] && { echo "::error::Batch ${batch} failed after 3 attempts"; exit 1; }
+
+            s=$(echo "$body" | jq '.synced'); k=$(echo "$body" | jq '.skipped'); f=$(echo "$body" | jq '.failed')
+            synced=$((synced + s)); skipped=$((skipped + k)); failed=$((failed + f))
+            echo "Batch ${batch}: synced=${s} skipped=${k} failed=${f}"
+            echo "$body" | jq -r '.results[] | select(.status != "synced") | "  - \(.status): \(.username // "unknown") — \(.error // "")"'
+
+            cursor=$(echo "$body" | jq -r '.nextCursor // empty')
+            [ -z "$cursor" ] && break
+            sleep 5 # stay well within GitHub API rate limits
+          done
+
+          {
+            echo "### GitHub sync finished"
+            echo "| Synced | Skipped | Failed | Batches |"
+            echo "|---|---|---|---|"
+            echo "| ${synced} | ${skipped} | ${failed} | ${batch} |"
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "Done: synced=${synced} skipped=${skipped} failed=${failed}"

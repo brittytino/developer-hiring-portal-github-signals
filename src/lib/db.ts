@@ -5,6 +5,9 @@ function createPrismaClient() {
   const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL! });
   return new PrismaClient({
     adapter,
+    // Never load stored GitHub tokens unless a query explicitly selects them, so they
+    // can't leak into pages or API responses that pass whole profiles around.
+    omit: { candidateProfile: { githubToken: true } },
     log:
       process.env.NODE_ENV === "development"
         ? ["query", "error", "warn"]
@@ -13,7 +16,7 @@ function createPrismaClient() {
 }
 
 const globalForPrisma = globalThis as unknown as {
-  prisma: PrismaClient | undefined;
+  prisma: ReturnType<typeof createPrismaClient> | undefined;
 };
 
 export const prisma = globalForPrisma.prisma ?? createPrismaClient();

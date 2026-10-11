@@ -22,7 +22,16 @@ import {
 import { formatDistanceToNow } from "date-fns";
 import { formatDate } from "@/lib/utils";
 
-export function GitHubSyncClient({ profile, pinnedRepos }: { profile: any; pinnedRepos: any[] }) {
+export function GitHubSyncClient({
+  profile,
+  pinnedRepos,
+  hasPersonalToken = false,
+}: {
+  profile: any;
+  pinnedRepos: any[];
+  /** Whether the candidate has saved a personal token (the token itself never reaches the browser). */
+  hasPersonalToken?: boolean;
+}) {
   const router = useRouter();
   const [isSyncing, setIsSyncing] = useState(false);
   const [showTokenModal, setShowTokenModal] = useState(false);
@@ -31,7 +40,7 @@ export function GitHubSyncClient({ profile, pinnedRepos }: { profile: any; pinne
   const [errorMessage, setErrorMessage] = useState("");
   
   const [autoSync, setAutoSync] = useState(false);
-  const [includePrivate, setIncludePrivate] = useState(!!profile?.githubToken);
+  const [includePrivate, setIncludePrivate] = useState(hasPersonalToken);
   const [includeContributions, setIncludeContributions] = useState(true);
 
   // Sync Data
@@ -90,10 +99,18 @@ export function GitHubSyncClient({ profile, pinnedRepos }: { profile: any; pinne
     }
   };
 
-  const togglePrivateRepos = () => {
+  const togglePrivateRepos = async () => {
     if (includePrivate) {
-      // Just toggle UI, maybe we shouldn't actually delete the token unless they explicitly ask
+      // Switching off removes the saved token, then re-syncs with public data only.
       setIncludePrivate(false);
+      try {
+        const res = await fetch("/api/github/token", { method: "DELETE" });
+        if (!res.ok) throw new Error("Could not remove the token");
+        await handleSync();
+      } catch (err: any) {
+        setIncludePrivate(true);
+        setErrorMessage(err.message);
+      }
     } else {
       // Open modal to get token
       setShowTokenModal(true);
@@ -443,7 +460,7 @@ export function GitHubSyncClient({ profile, pinnedRepos }: { profile: any; pinne
 
       {/* GitHub Token Modal */}
       {showTokenModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[var(--text)] text-[var(--bg)]/40 backdrop-blur-sm animate-in fade-in duration-200">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm fade-in">
           <div className="bg-[var(--surface)] rounded-2xl shadow-xl w-full max-w-md overflow-hidden" onClick={e => e.stopPropagation()}>
             <div className="p-6 border-b border-[var(--border)] flex justify-between items-center bg-[var(--surface-2)]/50">
               <h2 className="text-lg font-bold text-[var(--text)] flex items-center gap-2">
@@ -459,11 +476,33 @@ export function GitHubSyncClient({ profile, pinnedRepos }: { profile: any; pinne
             </div>
             
             <form onSubmit={handleSaveToken} className="p-6">
-              <p className="text-sm text-[var(--text-2)] mb-6 leading-relaxed">
-                To sync your private repositories, we need a GitHub Personal Access Token (classic) with the <code className="bg-[var(--border)] px-1.5 py-0.5 rounded text-xs font-mono text-pink-600">repo</code> scope.
-                <br /><br />
-                Your token is encrypted in our database and will <strong>only</strong> be used to fetch repository metadata. We never store or access your source code.
-              </p>
+              <div className="text-sm text-[var(--text-2)] mb-6 leading-relaxed space-y-3">
+                <p>
+                  Add a <strong>read-only</strong> fine-grained token so your private repositories
+                  count toward your stats. Your daily sync will use it automatically.
+                </p>
+                <ol className="list-decimal pl-5 space-y-1 text-[13px]">
+                  <li>
+                    Open{" "}
+                    <a
+                      href="https://github.com/settings/personal-access-tokens/new"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-semibold text-indigo-500 hover:underline"
+                    >
+                      GitHub → New fine-grained token
+                    </a>
+                  </li>
+                  <li>Repository access: <strong>All repositories</strong></li>
+                  <li>Permissions: <strong>Metadata — Read-only</strong> (the default; nothing else needed)</li>
+                  <li>Generate the token and paste it below</li>
+                </ol>
+                <p className="text-[12px] text-[var(--muted)]">
+                  It&apos;s only used to read repository metadata (names, languages, stars) — never
+                  your code — and private repo names are never shown on your profile. You can remove
+                  it anytime by switching off “Include Private Repositories”.
+                </p>
+              </div>
               
               <div className="space-y-2 mb-6">
                 <label className="block text-sm font-bold text-[var(--text)]">
@@ -473,10 +512,14 @@ export function GitHubSyncClient({ profile, pinnedRepos }: { profile: any; pinne
                   type="password"
                   value={tokenInput}
                   onChange={e => setTokenInput(e.target.value)}
-                  placeholder="ghp_xxxxxxxxxxxxxxxxxxxx"
-                  className="w-full px-4 py-2.5 rounded-xl border border-[var(--border)] focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 text-sm font-medium transition-all"
+                  placeholder="github_pat_…"
+                  autoComplete="off"
+                  className="field font-mono"
                   required
                 />
+                {tokenStatus === "error" && errorMessage && (
+                  <p className="text-[12px] font-medium text-[var(--danger)]">{errorMessage}</p>
+                )}
               </div>
               
               <div className="flex gap-3">
@@ -490,7 +533,7 @@ export function GitHubSyncClient({ profile, pinnedRepos }: { profile: any; pinne
                 <button
                   type="submit"
                   disabled={tokenStatus === "saving" || !tokenInput.trim()}
-                  className="flex-1 px-4 py-2.5 rounded-xl bg-indigo-600 text-[var(--bg)] font-bold text-sm hover:bg-indigo-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                  className="flex-1 px-4 py-2.5 rounded-xl bg-indigo-600 text-white font-bold text-sm hover:bg-indigo-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
                 >
                   {tokenStatus === "saving" ? (
                     <><RefreshCw className="w-4 h-4 animate-spin" /> Saving...</>

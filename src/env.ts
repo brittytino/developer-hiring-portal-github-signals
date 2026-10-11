@@ -15,6 +15,7 @@ export const env = createEnv({
     GITHUB_TOKEN: z.string().optional(),
     RESEND_API_KEY: z.string().optional(),
     EMAIL_FROM: z.string().optional(),
+    CRON_SECRET: z.string().min(16).optional(),
     AUTH_URL: z.string().url().optional(),
     ADMIN_GITHUB_USERNAMES: z.string().optional(),
   },
@@ -40,6 +41,7 @@ export const env = createEnv({
     GITHUB_TOKEN: process.env.GITHUB_TOKEN,
     RESEND_API_KEY: process.env.RESEND_API_KEY,
     EMAIL_FROM: process.env.EMAIL_FROM,
+    CRON_SECRET: process.env.CRON_SECRET,
     AUTH_URL:
       process.env.AUTH_URL ||
       process.env.NEXTAUTH_URL ||

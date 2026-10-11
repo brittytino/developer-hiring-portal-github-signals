@@ -1,12 +1,9 @@
 "use client";
 
 import React, { useState, useMemo } from "react";
-import { Search, Filter, Users, RefreshCw, ChevronLeft, ChevronRight } from "lucide-react";
+import { Search, Filter, Users, ChevronLeft, ChevronRight } from "lucide-react";
 import { CandidateCard } from "@/components/profile/candidate-card";
-import { syncAllCandidatesWithGithub } from "@/actions/hr-actions";
-import { toast } from "sonner";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 
 interface HrCandidatesListClientProps {
   initialCandidates: any[];
@@ -16,7 +13,6 @@ interface HrCandidatesListClientProps {
 const ITEMS_PER_PAGE = 12;
 
 export function HrCandidatesListClient({ initialCandidates, isAdmin }: HrCandidatesListClientProps) {
-  const router = useRouter();
   const candidates = initialCandidates;
   const [searchQuery, setSearchQuery] = useState("");
   const [langFilter, setLangFilter] = useState("");
@@ -24,7 +20,6 @@ export function HrCandidatesListClient({ initialCandidates, isAdmin }: HrCandida
   const [starsFilter, setStarsFilter] = useState("");
   
   const [currentPage, setCurrentPage] = useState(1);
-  const [isSyncing, setIsSyncing] = useState(false);
 
   const languages = [
     "TypeScript", "JavaScript", "Python", "Go", "Rust",
@@ -73,26 +68,6 @@ export function HrCandidatesListClient({ initialCandidates, isAdmin }: HrCandida
     return filteredCandidates.slice(start, start + ITEMS_PER_PAGE);
   }, [filteredCandidates, currentPage]);
 
-  const handleSyncAll = async () => {
-    setIsSyncing(true);
-    try {
-      const res = await syncAllCandidatesWithGithub();
-      if (res?.error) {
-        toast.error(res.error);
-      } else {
-        if (res?.failed && res.failed > 0) {
-          toast.warning(`Synced ${res?.count} candidates. Failed: ${res?.failed}.`);
-        } else {
-          toast.success(`Successfully synced ${res?.count} candidates.`);
-        }
-        setTimeout(() => router.refresh(), 1000);
-      }
-    } catch (err) {
-      toast.error("Failed to sync candidates.");
-    } finally {
-      setIsSyncing(false);
-    }
-  };
 
   const hasFilters = searchQuery || langFilter || expFilter || starsFilter;
 
@@ -115,16 +90,6 @@ export function HrCandidatesListClient({ initialCandidates, isAdmin }: HrCandida
             {isAdmin ? "" : " who applied to your jobs"} — ranked by GitHub reputation
           </p>
         </div>
-        {isAdmin && (
-          <button 
-            onClick={handleSyncAll} 
-            disabled={isSyncing}
-            className="flex items-center gap-2 px-4 py-2.5 bg-blue-500 hover:bg-blue-600 text-white rounded-xl text-[13px] font-bold shadow-sm transition-all disabled:opacity-50"
-          >
-            <RefreshCw className={`w-4 h-4 ${isSyncing ? "animate-spin" : ""}`} />
-            {isSyncing ? "Syncing..." : "Sync GitHub Details"}
-          </button>
-        )}
       </div>
 
       {/* Filters Container */}
