@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 };
 
 interface LoginPageProps {
-  searchParams: Promise<{ error?: string; next?: string }>;
+  searchParams: Promise<{ error?: string; reason?: string; next?: string }>;
 }
 
 export default async function LoginPage({
@@ -29,7 +29,7 @@ export default async function LoginPage({
     unauthorized: "You don't have permission to access that page.",
     OAuthSignin: "Could not sign in with GitHub. Please try again.",
     OAuthCallback: "OAuth callback error. Please try again.",
-    Configuration: "GitHub authorization configuration error. Please try again.",
+    Configuration: "GitHub sign-in failed on the server. Please try again.",
     AccessDenied: "Access was denied. Please grant the requested permissions on GitHub.",
     Verification: "Verification token expired or invalid. Please sign in again.",
     Default: "Something went wrong. Please try again.",
@@ -246,6 +246,11 @@ export default async function LoginPage({
             {errorMessage && (
               <div className="mb-6 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-[13px] text-red-600 dark:text-red-400 text-center leading-relaxed">
                 {errorMessage}
+                {params.reason && (
+                  <span className="mt-1 block break-words font-mono text-[11px] opacity-80">
+                    {params.reason}
+                  </span>
+                )}
               </div>
             )}
 

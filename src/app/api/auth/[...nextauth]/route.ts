@@ -1,4 +1,4 @@
-import { handlers } from "@/lib/auth";
+import { consumeAuthErrorReason, handlers } from "@/lib/auth";
 import { NextRequest } from "next/server";
 
 function reqWithHttps(req: NextRequest): NextRequest {
@@ -24,18 +24,26 @@ function reqWithHttps(req: NextRequest): NextRequest {
   return req;
 }
 
-export async function GET(req: NextRequest) {
-  const targetReq = reqWithHttps(req);
-  const res = await handlers.GET(targetReq);
+// Attach the underlying cause to `?error=Configuration` redirects so the login page
+// can show what actually failed (e.g. "bad_verification_code", "InvalidCheck").
+function withErrorReason(res: Response, reason: string | null): Response {
   const location = res.headers.get("location");
-  if (location && location.includes("error=Configuration")) {
-    console.error("🚨 [Auth Callback Error]: Handlers redirected to Configuration error!");
-    console.error("Incoming URL:", req.url);
-    console.error("Cookies on request:", req.cookies.getAll().map((c) => c.name));
-  }
-  return res;
+  if (!reason || !location?.includes("error=Configuration")) return res;
+  const url = new URL(location);
+  url.searchParams.set("reason", reason);
+  const headers = new Headers(res.headers);
+  headers.set("location", url.toString());
+  return new Response(res.body, { status: res.status, headers });
+}
+
+export async function GET(req: NextRequest) {
+  consumeAuthErrorReason();
+  const res = await handlers.GET(reqWithHttps(req));
+  return withErrorReason(res, consumeAuthErrorReason());
 }
 
 export async function POST(req: NextRequest) {
-  return handlers.POST(reqWithHttps(req));
+  consumeAuthErrorReason();
+  const res = await handlers.POST(reqWithHttps(req));
+  return withErrorReason(res, consumeAuthErrorReason());
 }

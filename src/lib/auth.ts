@@ -4,7 +4,7 @@ import { PrismaAdapter } from "@auth/prisma-adapter";
 import { prisma } from "@/lib/db";
 import type { UserRole } from "@prisma/client";
 import slugify from "slugify";
-import ShortUniqueId from "short-uuid";
+import { generate as generateShortId } from "short-uuid";
 
 // Ensure canonical AUTH_URL is set so NextAuth constructs HTTPS callback URLs in production
 if (!process.env.AUTH_URL && !process.env.NEXTAUTH_URL) {
@@ -17,6 +17,38 @@ if (!process.env.AUTH_URL && !process.env.NEXTAUTH_URL) {
     !process.env.AUTH_URL.includes("localhost"))
 ) {
   process.env.AUTH_URL = process.env.AUTH_URL.replace(/^http:/, "https:");
+}
+
+// Auth.js collapses every non-client-safe failure (GitHub token errors, PKCE/state
+// check failures, adapter errors) into `error=Configuration`. Capture the real
+// cause so the route handler can surface it instead of a generic message.
+let lastAuthErrorReason: string | null = null;
+
+export function consumeAuthErrorReason() {
+  const reason = lastAuthErrorReason;
+  lastAuthErrorReason = null;
+  return reason;
+}
+
+type ErrorLike = Error & {
+  type?: string;
+  error?: string;
+  error_description?: string;
+  cause?: unknown;
+};
+
+function describeAuthError(error: ErrorLike): string {
+  const cause = (error.cause ?? {}) as { err?: ErrorLike; body?: { error?: string } };
+  const inner = cause.err ?? error;
+  const innerCause = (inner.cause ?? {}) as { error?: string; body?: { error?: string } };
+  const providerError =
+    inner.error ?? cause.body?.error ?? innerCause.error ?? innerCause.body?.error;
+  const parts = [
+    error.type ?? error.name,
+    inner !== error ? inner.name : null,
+    providerError ?? inner.message,
+  ].filter(Boolean);
+  return parts.join(": ").replace(/\s+/g, " ").slice(0, 240);
 }
 
 function getAdminList() {
@@ -102,7 +134,16 @@ if (
 }
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
-  debug: true,
+  // Debug output includes access tokens and PKCE values — opt in explicitly only.
+  debug: process.env.AUTH_DEBUG === "true",
+  logger: {
+    error(error) {
+      lastAuthErrorReason = describeAuthError(error as ErrorLike);
+      console.error(`[auth][error] ${lastAuthErrorReason}`);
+      const cause = (error as ErrorLike).cause as { err?: Error } | undefined;
+      console.error(cause?.err ?? error);
+    },
+  },
   adapter: PrismaAdapter(prisma),
   secret: process.env.AUTH_SECRET || process.env.NEXTAUTH_SECRET,
   trustHost: true,
@@ -150,9 +191,16 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           }
         }
 
-        // Fix githubUsername and sync OAuth access token for returning users
+        // Fix githubUsername and sync OAuth access token for returning users.
+        // For first-time sign-ins `user.id` is a temporary id that doesn't exist in the
+        // DB yet — the linkAccount event handles those users instead.
         if (githubLogin && user.id) {
           try {
+            const existing = await prisma.user.findUnique({
+              where: { id: user.id },
+              select: { id: true },
+            });
+            if (!existing) return true;
             await prisma.candidateProfile.upsert({
               where: { userId: user.id },
               create: {
@@ -174,12 +222,20 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       return true;
     },
     async session({ session, user }) {
-      if (session.user) {
-        session.user.id = user.id;
-        session.user.role = (user as unknown as { role: UserRole }).role;
-        session.user.slug = (user as unknown as { slug: string | null }).slug ?? null;
-      }
-      return session;
+      // Build the payload explicitly: with database sessions the incoming `session`
+      // also carries the raw DB row (incl. sessionToken), which must not reach the client.
+      const dbUser = user as unknown as { role: UserRole; slug: string | null };
+      return {
+        expires: session.expires,
+        user: {
+          id: user.id,
+          name: user.name ?? null,
+          email: user.email,
+          image: user.image ?? null,
+          role: dbUser.role,
+          slug: dbUser.slug ?? null,
+        },
+      };
     },
   },
   events: {
@@ -233,7 +289,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       if (!user.id) return;
       try {
         const raw = user.name ? slugify(user.name, { lower: true, strict: true }) : "dev";
-        const translator = ShortUniqueId.generate();
+        const translator = generateShortId();
         const slug = `${raw}-${translator.slice(0, 8)}`;
         await Promise.all([
           prisma.user.update({

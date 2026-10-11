@@ -1,20 +1,20 @@
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
 import slugify from "slugify";
-import ShortUniqueId from "short-uuid";
+import { generate as generateShortId } from "short-uuid";
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
 export function generateSlug(name: string): string {
-  const translator = ShortUniqueId.generate();
+  const translator = generateShortId();
   const base = slugify(name, { lower: true, strict: true });
   return `${base}-${translator.slice(0, 8)}`;
 }
 
 export function generateJobSlug(title: string): string {
-  const translator = ShortUniqueId.generate();
+  const translator = generateShortId();
   const base = slugify(title, { lower: true, strict: true });
   return `${base}-${translator.slice(0, 6)}`;
 }
