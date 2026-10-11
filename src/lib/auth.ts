@@ -40,13 +40,19 @@ type ErrorLike = Error & {
 function describeAuthError(error: ErrorLike): string {
   const cause = (error.cause ?? {}) as { err?: ErrorLike; body?: { error?: string } };
   const inner = cause.err ?? error;
-  const innerCause = (inner.cause ?? {}) as { error?: string; body?: { error?: string } };
+  const innerCause = (inner.cause ?? {}) as {
+    error?: string;
+    body?: { error?: string };
+    parameters?: URLSearchParams;
+  };
   const providerError =
     inner.error ?? cause.body?.error ?? innerCause.error ?? innerCause.body?.error;
+  const receivedIss = innerCause.parameters?.get?.("iss");
   const parts = [
     error.type ?? error.name,
     inner !== error ? inner.name : null,
     providerError ?? inner.message,
+    receivedIss ? `received iss=${receivedIss}` : null,
   ].filter(Boolean);
   return parts.join(": ").replace(/\s+/g, " ").slice(0, 240);
 }
@@ -163,6 +169,10 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         process.env.GITHUB_SECRET ||
         process.env.GITHUB_CLIENT_SECRET ||
         "",
+      // GitHub now returns an RFC 9207 `iss` parameter on the OAuth callback. Without an
+      // explicit issuer Auth.js compares it against "https://authjs.dev" and rejects
+      // every sign-in with error=Configuration.
+      issuer: "https://github.com/login/oauth",
       allowDangerousEmailAccountLinking: true,
       authorization: {
         params: {
