@@ -104,14 +104,14 @@ export function NotificationModal() {
         whileHover={{ scale: 1.05 }}
         whileTap={{ scale: 0.95 }}
         onClick={() => setIsOpen(!isOpen)}
-        className="relative p-2 rounded-lg hover:bg-[var(--surface-2)] transition-colors"
+        className="relative flex h-9 w-9 items-center justify-center rounded-lg border border-transparent hover:border-[var(--border)] hover:bg-[var(--surface-2)] transition-colors cursor-pointer"
       >
-        <Bell className="w-5 h-5 text-[var(--text-2)]" />
+        <Bell className="w-[18px] h-[18px] text-[var(--text-2)]" />
         {unreadCount > 0 && (
           <motion.div
             initial={{ scale: 0 }}
             animate={{ scale: 1 }}
-            className="absolute top-1 right-1 w-4 h-4 bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center"
+            className="absolute -top-0.5 -right-0.5 min-w-4 h-4 px-1 bg-[var(--danger)] text-white text-[10px] font-semibold rounded-full flex items-center justify-center ring-2 ring-[var(--surface)] tabular-nums"
           >
             {unreadCount > 9 ? "9+" : unreadCount}
           </motion.div>
@@ -128,7 +128,7 @@ export function NotificationModal() {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => setIsOpen(false)}
-              className="fixed inset-0 bg-black/20 dark:bg-black/40 z-40"
+              className="fixed inset-0 bg-black/10 dark:bg-black/40 backdrop-blur-[2px] z-40"
             />
 
             {/* Modal Panel */}
@@ -136,12 +136,12 @@ export function NotificationModal() {
               initial={{ opacity: 0, y: -10, scale: 0.95 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: -10, scale: 0.95 }}
-              className="fixed top-16 right-4 w-96 max-h-[600px] bg-white dark:bg-zinc-900 rounded-2xl shadow-2xl border border-[var(--border)] z-50 overflow-hidden flex flex-col"
+              className="fixed top-[4.5rem] right-4 w-[calc(100vw-2rem)] sm:w-96 max-h-[600px] bg-[var(--surface)] rounded-2xl shadow-[var(--shadow-lg)] border border-[var(--border)] z-50 overflow-hidden flex flex-col"
             >
               {/* Header */}
-              <div className="p-5 border-b border-[var(--border)] bg-[var(--surface-2)] flex items-center justify-between sticky top-0">
+              <div className="px-5 py-4 border-b border-[var(--border)] bg-[var(--surface)] flex items-center justify-between sticky top-0">
                 <div>
-                  <h2 className="text-[16px] font-bold text-[var(--text)]">Notifications</h2>
+                  <h2 className="text-[15px] font-semibold text-[var(--text)]">Notifications</h2>
                   {unreadCount > 0 && (
                     <p className="text-[11px] font-medium text-[var(--muted-2)]">
                       {unreadCount} unread

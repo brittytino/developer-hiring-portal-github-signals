@@ -52,7 +52,7 @@ export function JobCard({ job, applied, applicationStatus, isSaved = false }: Jo
   const skills = Array.isArray(job.skills) ? job.skills : [];
 
   return (
-    <div className="bg-white rounded-2xl p-6 border border-slate-100 shadow-sm hover:shadow-md transition-shadow group relative">
+    <div className="bg-[var(--surface)] rounded-2xl p-6 border border-[var(--border)] shadow-[var(--shadow-sm)] hover:shadow-[var(--shadow-lg)] hover:border-[var(--border-2)] transition-all duration-200 group relative">
       <Link href={`/jobs/${job.slug}`} className="absolute inset-0 z-0" aria-label={`View ${job.title}`} />
       
       <div className="flex flex-col sm:flex-row gap-6 relative z-10">
@@ -81,20 +81,20 @@ export function JobCard({ job, applied, applicationStatus, isSaved = false }: Jo
                 </span>
               </div>
             )}
-            <h3 className="text-lg font-bold text-slate-900 leading-tight group-hover:text-blue-600 transition-colors">
+            <h3 className="text-lg font-bold text-[var(--text)] leading-tight group-hover:text-[var(--blue)] transition-colors">
               {job.title}
             </h3>
             <div className="flex items-center gap-2 mt-1.5">
-              <p className="text-sm font-semibold text-slate-600">
+              <p className="text-sm font-semibold text-[var(--text-2)]">
                 {job.company}
               </p>
               {job.salary && (
-                <span className="text-sm text-slate-500">• {job.salary}</span>
+                <span className="text-sm text-[var(--muted)]">• {job.salary}</span>
               )}
             </div>
 
             {/* Metadata row */}
-            <div className="flex items-center gap-4 mt-3 text-xs text-slate-500 font-medium">
+            <div className="flex items-center gap-4 mt-3 text-xs text-[var(--muted)] font-medium">
               {job.isRemote ? (
                 <span className="flex items-center gap-1.5 text-emerald-600">
                   <span className="w-2 h-2 rounded-full bg-emerald-500" />
@@ -102,7 +102,7 @@ export function JobCard({ job, applied, applicationStatus, isSaved = false }: Jo
                 </span>
               ) : job.location ? (
                 <span className="flex items-center gap-1.5">
-                  <span className="w-2 h-2 rounded-full bg-slate-300" />
+                  <span className="w-2 h-2 rounded-full bg-[var(--muted-2)]" />
                   {job.location}
                 </span>
               ) : null}
@@ -124,17 +124,17 @@ export function JobCard({ job, applied, applicationStatus, isSaved = false }: Jo
           {/* Skills Row */}
           <div className="flex flex-wrap items-center gap-2 mt-5">
             {skills.slice(0, 5).map((skill) => (
-              <span key={skill} className="px-3 py-1 rounded-full bg-slate-50 border border-slate-200 text-xs font-medium text-slate-600">
+              <span key={skill} className="px-3 py-1 rounded-full bg-[var(--surface-2)] border border-[var(--border)] text-xs font-medium text-[var(--text-2)]">
                 {skill}
               </span>
             ))}
             {skills.length > 5 && (
-              <span className="px-3 py-1 rounded-full bg-slate-50 border border-slate-200 text-xs font-medium text-slate-500">
+              <span className="px-3 py-1 rounded-full bg-[var(--surface-2)] border border-[var(--border)] text-xs font-medium text-[var(--muted)]">
                 +{skills.length - 5} more
               </span>
             )}
             {skills.length === 0 && (
-              <span className="px-3 py-1 rounded-full bg-slate-50 border border-slate-200 text-xs font-medium text-slate-500">
+              <span className="px-3 py-1 rounded-full bg-[var(--surface-2)] border border-[var(--border)] text-xs font-medium text-[var(--muted)]">
                 Skills on request
               </span>
             )}
@@ -145,7 +145,7 @@ export function JobCard({ job, applied, applicationStatus, isSaved = false }: Jo
         <div className="flex flex-col items-end justify-between shrink-0 mt-4 sm:mt-0">
           <div className="flex items-center gap-3">
             {/* Difficulty Badge */}
-            <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 text-blue-600 text-xs font-bold capitalize">
+            <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 text-blue-600 dark:bg-blue-500/10 dark:text-blue-300 text-xs font-bold capitalize">
               <BarChart2 className="w-3.5 h-3.5" />
               {job.difficulty}
             </div>
@@ -157,7 +157,7 @@ export function JobCard({ job, applied, applicationStatus, isSaved = false }: Jo
           {/* View Details Link */}
           <Link 
             href={`/jobs/${job.slug}`}
-            className="flex items-center gap-2 text-sm font-semibold text-slate-700 hover:text-blue-600 transition-colors z-20 relative mt-auto pt-6"
+            className="flex items-center gap-2 text-sm font-semibold text-[var(--text-2)] hover:text-blue-600 transition-colors z-20 relative mt-auto pt-6"
           >
             View details
             <ArrowRight className="w-4 h-4" />

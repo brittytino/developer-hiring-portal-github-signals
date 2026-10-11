@@ -60,7 +60,7 @@ export function LandingHero({ jobsCount = 0, devsCount = 0, avatars = [] }: Land
   };
 
   return (
-    <div className="relative h-full w-full flex flex-col bg-[var(--bg)] text-[var(--text)] transition-colors duration-300 py-6 md:py-10">
+    <div className="relative h-full w-full flex flex-col overflow-x-clip bg-[var(--bg)] text-[var(--text)] transition-colors duration-300 py-6 md:py-10">
       
       {/* Background Gradients */}
       <div className="absolute inset-0 pointer-events-none z-0 overflow-hidden">
@@ -246,7 +246,7 @@ export function LandingHero({ jobsCount = 0, devsCount = 0, avatars = [] }: Land
             initial={{ opacity: 0, x: 20 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ delay: 0.7, duration: 0.8 }}
-            className="hidden md:block absolute top-[10%] right-0 sm:-right-4 md:-right-12 z-20"
+            className="hidden md:block absolute top-[10%] right-0 sm:-right-4 md:right-0 xl:-right-2 z-20"
           >
             <motion.div 
               {...floatVariants2}
@@ -295,7 +295,7 @@ export function LandingHero({ jobsCount = 0, devsCount = 0, avatars = [] }: Land
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.9, duration: 0.8 }}
-            className="hidden md:block absolute bottom-[20%] right-0 sm:-right-4 md:-right-8 z-20"
+            className="hidden md:block absolute bottom-[20%] right-0 sm:-right-4 md:right-0 xl:-right-2 z-20"
           >
             <motion.div 
               {...floatVariants3}

@@ -39,7 +39,7 @@ export function BookmarkButton({ jobId, initialSaved }: { jobId: string, initial
         "p-2 rounded-lg border transition-colors z-20 relative",
         saved 
           ? "border-blue-500 bg-blue-50 text-blue-500" 
-          : "border-slate-200 text-slate-400 hover:text-slate-600 hover:bg-slate-50"
+          : "border-[var(--border)] text-[var(--muted)] hover:text-[var(--text-2)] hover:bg-[var(--surface-2)]"
       )}
     >
       <Bookmark className={cn("w-4 h-4", saved && "fill-blue-500")} />

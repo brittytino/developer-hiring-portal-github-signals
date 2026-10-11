@@ -63,9 +63,9 @@ export function ProfilePageClient({
     <div className="w-full h-full flex flex-col">
       <div className="w-full flex flex-col h-full space-y-6">
         {/* Top Header Card */}
-        <div className="shrink-0 bg-[var(--surface)] rounded-2xl p-6 md:p-8 border border-[var(--border)] shadow-sm flex flex-col xl:flex-row xl:items-center justify-between gap-8 relative overflow-hidden">
+        <div className="shrink-0 bg-[var(--surface)] rounded-2xl p-6 md:p-8 border border-[var(--border)] shadow-sm flex flex-col 2xl:flex-row 2xl:items-center justify-between gap-8 relative overflow-hidden">
           {/* Subtle Background gradient */}
-          <div className="absolute top-0 right-0 w-96 h-96 bg-indigo-50/50 rounded-full blur-3xl -z-10 translate-x-1/3 -translate-y-1/3" />
+          <div className="absolute top-0 right-0 w-96 h-96 bg-indigo-50/50 dark:bg-indigo-500/10 rounded-full blur-3xl -z-10 translate-x-1/3 -translate-y-1/3" />
 
           {/* Left Info */}
           <div className="flex flex-col sm:flex-row items-start sm:items-center gap-6 z-10">
@@ -75,10 +75,10 @@ export function ProfilePageClient({
                 <img
                   src={user.image}
                   alt={user.name ?? ""}
-                  className="w-24 h-24 rounded-full object-cover shadow-md border-4 border-white"
+                  className="w-24 h-24 rounded-full object-cover shadow-md border-4 border-[var(--surface)] ring-1 ring-[var(--border)]"
                 />
               ) : (
-                <div className="w-24 h-24 rounded-full bg-[#ff8a00] flex items-center justify-center text-4xl font-black text-[var(--bg)] shadow-md border-4 border-white">
+                <div className="w-24 h-24 rounded-full bg-[#ff8a00] flex items-center justify-center text-4xl font-black text-[var(--bg)] shadow-md border-4 border-[var(--surface)] ring-1 ring-[var(--border)]">
                   {user?.name?.[0]?.toUpperCase() ?? "U"}
                 </div>
               )}
@@ -92,7 +92,7 @@ export function ProfilePageClient({
                 <h1 className="text-2xl font-bold text-[var(--text)]">
                   {user?.name || "Anonymous User"}
                 </h1>
-                <span className="px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-600 text-xs font-bold border border-blue-100 capitalize">
+                <span className="px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-600 dark:bg-blue-500/10 dark:text-blue-300 text-xs font-bold border border-blue-100 dark:border-blue-500/20 capitalize">
                   {profile?.experienceLevel || "Junior"}
                 </span>
               </div>
@@ -124,11 +124,11 @@ export function ProfilePageClient({
           </div>
 
           {/* Right Stats Area & Edit Button */}
-          <div className="flex flex-col sm:flex-row xl:flex-row items-start sm:items-center xl:items-center gap-4 z-10 w-full xl:w-auto">
-            <div className="flex bg-indigo-50/40 rounded-2xl border border-indigo-50/50 p-4 gap-6 shrink-0 overflow-x-auto w-full sm:w-auto pb-2 sm:pb-0">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 z-10 w-full 2xl:w-auto">
+            <div className="flex bg-[var(--surface-2)] rounded-2xl border border-[var(--border)] p-4 gap-6 shrink-0 overflow-x-auto w-full sm:w-auto pb-2 sm:pb-0">
               {/* Stat 1 */}
-              <div className="flex items-center gap-3 pr-6 border-r border-indigo-100/50">
-                <div className="w-10 h-10 rounded-full bg-purple-100 text-purple-600 flex items-center justify-center">
+              <div className="flex items-center gap-3 pr-6 border-r border-[var(--border)]">
+                <div className="w-10 h-10 rounded-full bg-purple-100 text-purple-600 dark:bg-purple-500/15 dark:text-purple-300 flex items-center justify-center">
                   <Briefcase className="w-5 h-5" />
                 </div>
                 <div>
@@ -142,8 +142,8 @@ export function ProfilePageClient({
                 </div>
               </div>
               {/* Stat 2 */}
-              <div className="flex items-center gap-3 pr-6 border-r border-indigo-100/50">
-                <div className="w-10 h-10 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center">
+              <div className="flex items-center gap-3 pr-6 border-r border-[var(--border)]">
+                <div className="w-10 h-10 rounded-full bg-emerald-100 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300 flex items-center justify-center">
                   <CheckCircle2 className="w-5 h-5" />
                 </div>
                 <div>
@@ -157,8 +157,8 @@ export function ProfilePageClient({
                 </div>
               </div>
               {/* Stat 3 */}
-              <div className="flex items-center gap-3 pr-6 border-r border-indigo-100/50">
-                <div className="w-10 h-10 rounded-full bg-orange-100 text-orange-600 flex items-center justify-center">
+              <div className="flex items-center gap-3 pr-6 border-r border-[var(--border)]">
+                <div className="w-10 h-10 rounded-full bg-orange-100 text-orange-600 dark:bg-orange-500/15 dark:text-orange-300 flex items-center justify-center">
                   <Clock className="w-5 h-5" />
                 </div>
                 <div>
@@ -173,7 +173,7 @@ export function ProfilePageClient({
               </div>
               {/* Stat 4 */}
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full bg-red-100 text-red-600 flex items-center justify-center">
+                <div className="w-10 h-10 rounded-full bg-red-100 text-red-600 dark:bg-red-500/15 dark:text-red-300 flex items-center justify-center">
                   <XCircle className="w-5 h-5" />
                 </div>
                 <div>
@@ -190,7 +190,7 @@ export function ProfilePageClient({
 
             <button 
               onClick={() => setIsEditProfileOpen(true)}
-              className="flex items-center gap-2 px-5 py-2.5 bg-indigo-600 text-white rounded-xl text-sm font-bold hover:bg-indigo-700 transition-colors shadow-sm shrink-0 whitespace-nowrap"
+              className="flex items-center gap-2 px-5 py-2.5 btn-primary rounded-xl text-sm font-semibold transition-all shrink-0 whitespace-nowrap"
             >
               <Edit2 className="w-4 h-4" /> Edit Profile
             </button>
@@ -388,7 +388,7 @@ export function ProfilePageClient({
                     stroke="currentColor"
                     strokeWidth="8"
                     fill="transparent"
-                    className="text-indigo-50"
+                    className="text-indigo-50 dark:text-[var(--surface-3)]"
                   />
                   <circle
                     cx="50"
@@ -399,12 +399,12 @@ export function ProfilePageClient({
                     fill="transparent"
                     strokeDasharray="263.89"
                     strokeDashoffset={263.89 * (1 - ((completionScore || 0) / 100))}
-                    className="text-indigo-600 transition-all duration-1000 ease-out"
+                    className="text-indigo-600 dark:text-indigo-400 transition-all duration-1000 ease-out"
                     strokeLinecap="round"
                   />
                 </svg>
                 <div className="absolute flex flex-col items-center justify-center text-center">
-                  <span className="text-4xl font-black text-indigo-950 tracking-tighter">
+                  <span className="text-4xl font-black text-indigo-950 dark:text-[var(--text)] tracking-tighter">
                     {completionScore || 0}%
                   </span>
                   <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--muted)]">

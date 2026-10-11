@@ -9,7 +9,7 @@ const badgeVariants = cva(
         default: "bg-[var(--blue-dim)] text-[var(--blue)] border-[var(--blue)]/30",
         secondary: "bg-[var(--surface-2)] text-[var(--text-2)] border-[var(--border)]",
         success: "bg-[var(--success)]/10 text-[var(--success)] border-[var(--success)]/20",
-        warning: "bg-[#EAB308]/10 text-[#EAB308] border-[#EAB308]/20",
+        warning: "bg-[var(--yellow)]/10 text-[var(--yellow)] border-[var(--yellow)]/20",
         danger: "bg-[var(--danger)]/10 text-[var(--danger)] border-[var(--danger)]/20",
         purple: "bg-[var(--accent)]/10 text-[var(--accent)] border-[var(--accent)]/20",
       },

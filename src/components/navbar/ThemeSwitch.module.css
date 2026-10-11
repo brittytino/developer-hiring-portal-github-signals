@@ -1,70 +1,91 @@
-.switch {
-  font-size: 13px;
+.track {
   position: relative;
-  display: inline-block;
-  width: 3.5em;
-  height: 2em;
-}
-
-@media (min-width: 768px) {
-  .switch {
-    font-size: 14px;
-  }
-}
-
-/* Hide default HTML checkbox */
-.switch input {
-  opacity: 0;
-  width: 0;
-  height: 0;
-}
-
-/* The slider */
-.slider {
-  --background: #28096b;
-  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  width: 60px;
+  height: 32px;
+  padding: 3px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.06);
   cursor: pointer;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background-color: var(--background);
-  transition: .5s;
-  border-radius: 30px;
-  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.2);
+  transition: background-color 0.3s ease, border-color 0.3s ease, box-shadow 0.2s ease;
+  -webkit-tap-highlight-color: transparent;
 }
 
-.slider:before {
+.track:hover {
+  border-color: var(--border-2);
+}
+
+.track:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--ring);
+}
+
+.track[data-dark="true"] {
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+.trackIcon {
   position: absolute;
-  content: "";
-  height: 1.4em;
-  width: 1.4em;
-  border-radius: 50%;
-  left: 10%;
-  bottom: 15%;
-  box-shadow: inset 8px -4px 0px 0px #fff000;
-  background: var(--background);
-  transition: .5s;
+  top: 50%;
+  width: 13px;
+  height: 13px;
+  margin-top: -6.5px;
+  color: var(--muted-2);
+  pointer-events: none;
+  transition: opacity 0.25s ease;
 }
 
-.switch input:checked + .slider {
-  background-color: #522ba7;
+.trackIconLeft {
+  left: 9px;
 }
 
-.switch input:checked + .slider:before {
-  transform: translateX(100%);
-  box-shadow: inset 15px -4px 0px 15px #fff000;
+.trackIconRight {
+  right: 9px;
+}
+
+/* Hide the track icon the thumb is covering */
+.track[data-dark="false"] .trackIconLeft,
+.track[data-dark="true"] .trackIconRight {
+  opacity: 0;
+}
+
+.thumb {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #d97706;
+  box-shadow:
+    0 1px 2px rgba(15, 23, 42, 0.12),
+    0 2px 6px -1px rgba(15, 23, 42, 0.14),
+    inset 0 -1px 0 rgba(15, 23, 42, 0.04);
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+.track[data-dark="true"] .thumb {
+  background: linear-gradient(180deg, #2a3142 0%, #1c2230 100%);
+  color: #c7d2fe;
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.5),
+    0 2px 8px -1px rgba(0, 0, 0, 0.5),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.thumbIcon {
+  display: flex;
 }
 
 .placeholder {
-  width: 3.5em;
-  height: 2em;
-  font-size: 13px;
-  opacity: 0;
-}
-
-@media (min-width: 768px) {
-  .placeholder {
-    font-size: 14px;
-  }
+  width: 60px;
+  height: 32px;
+  flex-shrink: 0;
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { 
   Github, 
   Calendar, 
@@ -43,7 +43,11 @@ const IconWrapper = ({ children, isRed = false }: { children: React.ReactNode, i
 );
 
 export function SettingsClient({ session, profile }: { session: any; profile: any }) {
-  const { theme, setTheme } = useTheme();
+  const { theme: rawTheme, setTheme } = useTheme();
+  // Theme is unknown during SSR; only reflect it after mount to avoid a hydration mismatch.
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  const theme = mounted ? rawTheme : undefined;
   const [activeTab, setActiveTab] = useState("General");
 
   // Parse existing preferences from DB
