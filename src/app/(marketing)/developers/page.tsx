@@ -40,9 +40,7 @@ export default function DevelopersPage() {
             transition={{ duration: 0.65, ease: "easeOut" }}
           >
             {/* Eyebrow */}
-            <div className="inline-flex items-center px-3.5 py-1 rounded-full bg-blue-500/10 text-blue-600 dark:text-blue-400 text-[11px] font-bold tracking-widest uppercase mb-4 sm:mb-5 border border-blue-500/20">
-              BUILT FOR DEVELOPERS
-            </div>
+
 
             {/* Headline */}
             <h1

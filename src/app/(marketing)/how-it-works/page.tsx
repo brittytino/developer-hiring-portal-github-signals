@@ -73,13 +73,7 @@ export default function HowItWorksPage() {
       <div className="flex-1 flex flex-col justify-center items-center relative z-10 w-full py-4 lg:py-0">
         {/* Header Area */}
         <section className="text-center max-w-3xl mx-auto space-y-3 mb-8 sm:mb-10">
-          <motion.div
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="inline-flex items-center px-3.5 py-1 rounded-full bg-blue-500/10 text-blue-600 dark:text-blue-400 text-[11px] font-bold tracking-widest uppercase border border-blue-500/20"
-          >
-            HOW IT WORKS
-          </motion.div>
+
 
           <motion.h1
             initial={{ opacity: 0, y: 10 }}

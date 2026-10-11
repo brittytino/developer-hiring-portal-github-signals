@@ -24,9 +24,7 @@ export default function HiringTeamsPage() {
             transition={{ duration: 0.65, ease: "easeOut" }}
           >
             {/* Eyebrow */}
-            <div className="inline-flex items-center px-3.5 py-1 rounded-full bg-orange-500/10 text-orange-700 dark:text-orange-400 text-[11px] font-bold tracking-widest uppercase mb-4 sm:mb-5 border border-orange-500/20">
-              BUILT FOR HIRING TEAMS
-            </div>
+
 
             {/* Headline */}
             <h1

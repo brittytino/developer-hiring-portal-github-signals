@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Globe, ArrowRight, Instagram, Twitter } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 
 interface LandingHeroProps {
   jobsCount?: number;
@@ -13,7 +13,7 @@ interface LandingHeroProps {
 
 export function LandingHero({ jobsCount = 0, devsCount = 0, avatars = [] }: LandingHeroProps) {
   const router = useRouter();
-  const [email, setEmail] = useState("");
+  const [githubUsername, setGithubUsername] = useState("");
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const fadingOutRef = useRef<boolean>(false);
@@ -141,10 +141,10 @@ export function LandingHero({ jobsCount = 0, devsCount = 0, avatars = [] }: Land
     };
   }, []);
 
-  const handleEmailSubmit = (e: React.FormEvent) => {
+  const handleGithubSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!email.trim()) return;
-    router.push(`/login?email=${encodeURIComponent(email.trim())}`);
+    if (!githubUsername.trim()) return;
+    router.push(`/login?username=${encodeURIComponent(githubUsername.trim())}`);
   };
 
   return (
@@ -166,9 +166,7 @@ export function LandingHero({ jobsCount = 0, devsCount = 0, avatars = [] }: Land
       {/* Hero Content Area */}
       <div className="relative z-10 flex-1 flex flex-col items-center justify-center px-6 pt-24 pb-8 text-center -translate-y-[8%] md:-translate-y-[12%]">
         {/* Eyebrow Pill */}
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-[11px] font-bold tracking-widest uppercase text-white/70 mb-5 border border-white/10 bg-white/[0.03] backdrop-blur-sm">
-          CODE-FIRST HIRING
-        </div>
+
 
         {/* Heading in Instrument Serif */}
         <h1
@@ -180,17 +178,17 @@ export function LandingHero({ jobsCount = 0, devsCount = 0, avatars = [] }: Land
 
         {/* Hero Form & Actions Container */}
         <div className="max-w-xl w-full space-y-4">
-          {/* Email Input Bar */}
+          {/* GitHub Username Input Bar */}
           <form
-            onSubmit={handleEmailSubmit}
+            onSubmit={handleGithubSubmit}
             className="liquid-glass rounded-full pl-6 pr-2 py-2 flex items-center gap-3 w-full"
           >
             <input
-              type="email"
+              type="text"
               required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="Enter your email"
+              value={githubUsername}
+              onChange={(e) => setGithubUsername(e.target.value)}
+              placeholder="Enter your github username"
               className="w-full bg-transparent text-white placeholder:text-white/40 text-base outline-none border-none ring-0 focus:ring-0 focus:outline-none"
             />
             <button
@@ -250,36 +248,7 @@ export function LandingHero({ jobsCount = 0, devsCount = 0, avatars = [] }: Land
         </div>
       </div>
 
-      {/* Social Icons Footer */}
-      <footer className="relative z-10 flex justify-center gap-4 pb-12">
-        <a
-          href="https://instagram.com"
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label="Instagram"
-          className="liquid-glass rounded-full p-4 text-white/80 hover:text-white hover:bg-white/5 transition-all flex items-center justify-center"
-        >
-          <Instagram className="w-5 h-5" />
-        </a>
-        <a
-          href="https://twitter.com"
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label="Twitter"
-          className="liquid-glass rounded-full p-4 text-white/80 hover:text-white hover:bg-white/5 transition-all flex items-center justify-center"
-        >
-          <Twitter className="w-5 h-5" />
-        </a>
-        <a
-          href="https://crew.tinobritty.me"
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label="Globe"
-          className="liquid-glass rounded-full p-4 text-white/80 hover:text-white hover:bg-white/5 transition-all flex items-center justify-center"
-        >
-          <Globe className="w-5 h-5" />
-        </a>
-      </footer>
+      
     </div>
   );
 }

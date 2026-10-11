@@ -142,10 +142,7 @@ export default async function JobsPage({
         <div className="absolute bottom-[-10%] right-[-10%] w-[60%] h-[60%] bg-[var(--accent)] rounded-full blur-[140px] opacity-20 pointer-events-none" />
 
         <div className="relative z-10">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-blue-200 bg-blue-50 text-blue-600 text-[10px] font-bold tracking-[0.1em] uppercase mb-6 dark:bg-blue-500/10 dark:border-blue-500/30 dark:text-blue-400">
-            <Sparkles className="h-3.5 w-3.5" />
-            Code-first roles
-          </div>
+         
           <h1
             className="text-4xl sm:text-5xl xl:text-6xl font-normal tracking-tight leading-[1.05] text-[var(--text)] mb-5 font-serif"
             style={{ fontFamily: "'Instrument Serif', serif" }}
