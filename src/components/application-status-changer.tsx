@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 import type { ApplicationStatus } from "@prisma/client";
 import { updateApplicationStatus } from "@/actions/hr-actions";
 import {
@@ -57,6 +59,7 @@ export function ApplicationStatusChanger({
   const [pendingStatus, setPendingStatus] = useState<ApplicationStatus | null>(null);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
+  const router = useRouter();
 
   const handleStatusChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
     const newStatus = e.target.value as ApplicationStatus;
@@ -87,8 +90,12 @@ export function ApplicationStatusChanger({
         await updateApplicationStatus(formData);
         setStatus(pendingStatus);
         setIsDialogOpen(false);
+        toast.success(`Status updated to ${labelStatus(pendingStatus)}. The candidate has been notified.`);
+        // Refresh server data so badges, counts and tabs reflect the new status
+        router.refresh();
       } catch (error) {
         console.error("Failed to update status", error);
+        toast.error(error instanceof Error ? error.message : "Could not update the status. Please try again.");
       }
     });
   };
@@ -101,12 +108,13 @@ export function ApplicationStatusChanger({
   const canProceed = !!nextStatusMap[status];
 
   return (
-    <>
+    <div className="flex w-full min-w-[9.5rem] flex-col gap-2 text-left">
       <select
         value={status}
         onChange={handleStatusChange}
         disabled={isPending}
-        className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+        aria-label="Application status"
+        className="field h-9 min-w-[8.5rem] text-[13px] font-medium disabled:cursor-not-allowed disabled:opacity-60"
       >
         {STATUS_OPTIONS.map((s) => (
           <option key={s} value={s}>
@@ -115,10 +123,12 @@ export function ApplicationStatusChanger({
         ))}
       </select>
 
-      <div className="mt-2 flex items-center gap-2">
+      <div className="flex items-center gap-2">
         <Button
           type="button"
           variant="outline"
+          size="sm"
+          className="flex-1"
           disabled={!canProceed || isPending}
           onClick={() => {
             const next = nextStatusMap[status];
@@ -132,6 +142,8 @@ export function ApplicationStatusChanger({
         <Button
           type="button"
           variant="danger"
+          size="sm"
+          className="flex-1"
           disabled={status === "rejected" || isPending}
           onClick={() => {
             setPendingStatus("rejected");
@@ -167,6 +179,6 @@ export function ApplicationStatusChanger({
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </>
+    </div>
   );
 }

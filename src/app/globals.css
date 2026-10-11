@@ -201,6 +201,17 @@
     font-size: inherit;
   }
 
+  /* Native dropdown lists: keep options readable in both themes */
+  select option,
+  select optgroup {
+    background-color: var(--surface);
+    color: var(--text);
+  }
+
+  select option:disabled {
+    color: var(--muted-2);
+  }
+
   code, pre, kbd {
     font-family: var(--font-geist-mono), 'Fira Code', monospace;
     font-size: 0.875em;

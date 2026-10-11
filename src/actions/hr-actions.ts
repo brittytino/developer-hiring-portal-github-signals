@@ -9,6 +9,10 @@ import { z } from "zod";
 import type { JobDifficulty, WorkType, ApplicationStatus, JobStatus } from "@prisma/client";
 import { apiRatelimit } from "@/lib/rate-limit";
 import { getJobAccess } from "@/lib/job-access";
+import { notifyApplicationStatusChange } from "@/lib/application-updates";
+import { after } from "next/server";
+
+const APPLICATION_STATUSES: ApplicationStatus[] = ["applied", "reviewing", "interview", "offer", "rejected"];
 
 const jobSchema = z.object({
   title: z.string().min(3).max(120),
@@ -427,7 +431,7 @@ export async function updateApplicationStatus(formData: FormData) {
   // Verify the application belongs to a job this HR owns or manages (admins can update all)
   const app = await prisma.application.findUnique({
     where: { id: applicationId },
-    select: { jobId: true },
+    select: { jobId: true, status: true },
   });
 
   if (!app) {
@@ -439,16 +443,17 @@ export async function updateApplicationStatus(formData: FormData) {
     throw new Error("Not authorized to update this application.");
   }
 
+  if (!APPLICATION_STATUSES.includes(status)) throw new Error("Invalid status.");
+  // No-op if nothing changed, so the candidate never gets a duplicate email.
+  if (app.status === status) return;
+
   await prisma.application.update({
     where: { id: applicationId },
     data: { status },
   });
 
-  const { handleApplicationStatusChange } = await import("@/actions/notification-actions");
-  await handleApplicationStatusChange({
-    applicationId,
-    newStatus: status as any
-  });
+  // Notify the candidate (in-app + email) after the response is sent.
+  after(() => notifyApplicationStatusChange(applicationId, status));
 
   revalidatePath("/hr/dashboard");
   revalidatePath("/applications");

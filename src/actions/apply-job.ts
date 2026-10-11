@@ -7,6 +7,8 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { calculateProfileCompletion } from "@/lib/profile";
+import { notifyApplicationReceived } from "@/lib/application-updates";
+import { after } from "next/server";
 
 const applySchema = z.object({
   jobId: z.string().cuid("Invalid job ID"),
@@ -85,9 +87,12 @@ export async function applyToJob(formData: FormData) {
   });
   if (existing) throw new Error("Already applied to this job.");
 
-  await prisma.application.create({
+  const application = await prisma.application.create({
     data: { userId: session.user.id, jobId },
   });
+
+  // "Application received" email, sent after the response.
+  after(() => notifyApplicationReceived(application.id));
 
   revalidatePath(`/jobs/${job.slug}`);
   revalidatePath("/applications");

@@ -410,7 +410,7 @@ export function JobApplicationsClient({ job, applications }: JobApplicationsClie
                       {/* Actions */}
                       <td className="py-4 px-6 text-right">
                         <div className="flex items-center justify-end gap-2">
-                          <Link href={`/hr/candidates/${app.user.slug}`} className="px-3 py-1.5 bg-[var(--surface)] border border-[var(--border)] text-[var(--text-2)] rounded-lg text-[12px] font-bold hover:bg-[var(--surface-2)] shadow-sm transition-colors">
+                          <Link href={`/hr/candidates/${app.user.slug}`} className="whitespace-nowrap px-3 py-1.5 bg-[var(--surface)] border border-[var(--border)] text-[var(--text-2)] rounded-lg text-[12px] font-bold hover:bg-[var(--surface-2)] shadow-sm transition-colors">
                             View Profile
                           </Link>
                           {/* We can use the status changer here, but it looks a bit different. Let's just render the ApplicationStatusChanger */}

@@ -188,7 +188,7 @@ export function Navbar({ session, onMenuClick, isDashboard }: { session: any, on
                   <Avatar src={session.user.image} name={session.user.name} size={32} />
                   <div className="hidden md:block">
                     <div className="text-[13px] font-semibold text-[var(--text)] leading-none max-w-[10rem] truncate">{session.user.name}</div>
-                    <div className="text-[11px] text-[var(--muted)] mt-1 capitalize leading-none">{role === "candidate" ? "Developer" : role}</div>
+                    <div className="text-[11px] text-[var(--muted)] mt-1 capitalize leading-none">{roleLabel}</div>
                   </div>
                   <ChevronDown className="w-3.5 h-3.5 text-[var(--muted)] hidden md:block" />
                 </button>

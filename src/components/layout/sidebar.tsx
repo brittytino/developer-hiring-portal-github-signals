@@ -205,7 +205,7 @@ export function Sidebar({ session, mobileOpen, setMobileOpen }: { session: any, 
           )}
           <div className="flex-1 min-w-0">
             <p className="text-[13px] font-semibold text-[var(--text)] truncate leading-tight">{session?.user?.name}</p>
-            <p className="text-[11px] text-[var(--muted)] truncate capitalize mt-0.5">{role === "candidate" ? "Developer" : role}</p>
+            <p className="text-[11px] text-[var(--muted)] truncate capitalize mt-0.5">{role === "admin" ? "Admin" : role === "hr" ? "Recruiter" : "Developer"}</p>
           </div>
 
           <button

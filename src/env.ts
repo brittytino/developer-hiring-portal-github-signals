@@ -13,6 +13,8 @@ export const env = createEnv({
     UPSTASH_REDIS_REST_URL: z.string().url().optional(),
     UPSTASH_REDIS_REST_TOKEN: z.string().optional(),
     GITHUB_TOKEN: z.string().optional(),
+    RESEND_API_KEY: z.string().optional(),
+    EMAIL_FROM: z.string().optional(),
     AUTH_URL: z.string().url().optional(),
     ADMIN_GITHUB_USERNAMES: z.string().optional(),
   },
@@ -36,6 +38,8 @@ export const env = createEnv({
     UPSTASH_REDIS_REST_URL: process.env.UPSTASH_REDIS_REST_URL,
     UPSTASH_REDIS_REST_TOKEN: process.env.UPSTASH_REDIS_REST_TOKEN,
     GITHUB_TOKEN: process.env.GITHUB_TOKEN,
+    RESEND_API_KEY: process.env.RESEND_API_KEY,
+    EMAIL_FROM: process.env.EMAIL_FROM,
     AUTH_URL:
       process.env.AUTH_URL ||
       process.env.NEXTAUTH_URL ||

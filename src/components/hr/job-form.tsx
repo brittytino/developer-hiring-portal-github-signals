@@ -7,7 +7,7 @@ import { useRef, useState, useTransition } from "react";
 import { Plus, X, Briefcase, ArrowLeft, Trash2, Eye, CheckCircle } from "lucide-react";
 import { MarkdownEditor } from "@/components/ui/markdown-editor";
 import { Badge } from "@/components/ui/badge";
-import { cn, jobStatusColor, jobStatusLabel } from "@/lib/utils";
+import { cn, formatDate, jobStatusColor, jobStatusLabel } from "@/lib/utils";
 
 // ── Enums must match Prisma schema exactly ──────────────────
 const WORK_TYPES = [
@@ -296,12 +296,12 @@ export function JobForm({ mode, job, viewerRole }: { mode: JobFormMode; job?: Jo
             </Badge>
             {job?.publishedAt && (
               <span className="text-xs" style={{ color: "var(--muted)" }}>
-                Published {new Date(job.publishedAt).toLocaleDateString()}
+                Published {formatDate(job.publishedAt)}
               </span>
             )}
             {job?.expiresAt && (
               <span className="text-xs" style={{ color: "var(--muted)" }}>
-                Expires {new Date(job.expiresAt).toLocaleDateString()}
+                Expires {formatDate(job.expiresAt)}
               </span>
             )}
           </div>

@@ -20,6 +20,7 @@ import {
   X
 } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
+import { formatDate } from "@/lib/utils";
 
 export function GitHubSyncClient({ profile, pinnedRepos }: { profile: any; pinnedRepos: any[] }) {
   const router = useRouter();
@@ -193,7 +194,7 @@ export function GitHubSyncClient({ profile, pinnedRepos }: { profile: any; pinne
                     {profile.githubCreatedAt && (
                       <div className="flex items-center gap-1.5">
                         <Calendar className="w-3.5 h-3.5" />
-                        <span>Joined on {new Date(profile.githubCreatedAt).toLocaleDateString()}</span>
+                        <span>Joined on {formatDate(profile.githubCreatedAt)}</span>
                       </div>
                     )}
                   </div>

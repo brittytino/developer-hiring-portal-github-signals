@@ -24,7 +24,7 @@ import {
   Star,
   FileText
 } from "lucide-react";
-import { cn, formatNumber } from "@/lib/utils";
+import { cn, formatDate, formatNumber } from "@/lib/utils";
 import Link from "next/link";
 import { ResumeViewerDialog } from "./ResumeViewerDialog";
 import { ApplicationStatusChanger } from "../application-status-changer";
@@ -180,7 +180,7 @@ export function HRCandidateClient({ profile, applications, githubActivity }: { p
              <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50/50 text-emerald-600 text-xs font-bold border border-emerald-100 dark:bg-emerald-500/10 dark:border-emerald-500/20">
                <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" /> Active
              </div>
-             <span className="text-[12px] font-medium text-[var(--muted)]">Joined {new Date(user.createdAt).toLocaleDateString()}</span>
+             <span className="text-[12px] font-medium text-[var(--muted)]">Joined {formatDate(user.createdAt)}</span>
           </div>
           
           <div className="flex items-center gap-3 mt-4">
@@ -512,7 +512,7 @@ export function HRCandidateClient({ profile, applications, githubActivity }: { p
               <div key={app.id} className="flex flex-col md:flex-row md:items-center justify-between p-4 border border-[var(--border)] rounded-xl gap-4 hover:bg-[var(--surface-2)] transition-colors">
                 <div>
                   <Link href={`/jobs/${app.job.slug}`} className="text-[15px] font-bold text-[var(--text)] hover:underline block mb-1">{app.job.title}</Link>
-                  <p className="text-[13px] text-[var(--muted-2)]">Applied on {new Date(app.createdAt).toLocaleDateString()}</p>
+                  <p className="text-[13px] text-[var(--muted-2)]">Applied on {formatDate(app.createdAt)}</p>
                 </div>
                 <div className="flex items-center gap-4">
                    <ApplicationStatusChanger applicationId={app.id} jobId={app.job.id} currentStatus={app.status} />
