@@ -204,161 +204,148 @@ export function Navbar({ session, onMenuClick, isDashboard }: { session: any, on
     <>
       {logoutOpen && <LogoutDialog onClose={() => setLogoutOpen(false)} />}
 
-      <header className="app-header z-[60] h-16 flex items-center justify-between px-4 lg:px-8 shrink-0 fixed top-0 left-0 right-0 w-full">
-        <div className="flex items-center gap-8">
-          {/* Logo */}
-          <Link href="/" className="flex items-center gap-2 text-xl font-black tracking-tighter" style={{ color: "var(--text)" }}>
-            <Image src="/logo.png" alt="Crew Logo" width={28} height={28} className="w-7 h-7 object-contain" />
-            crew
-          </Link>
-
-          {/* Desktop Nav Links */}
-          <nav className="hidden lg:flex items-center gap-0.5">
-            {(session?.user ? links : marketingLinks).map(({ href, label }) => {
-              const active = isActive(href);
-              return (
-                <Link
-                  key={href}
-                  href={href}
-                  aria-current={active ? "page" : undefined}
-                  className={cn(
-                    "px-3 py-1.5 rounded-lg text-[13.5px] font-medium transition-colors",
-                    active
-                      ? "bg-[var(--surface-2)] text-[var(--text)]"
-                      : "text-[var(--text-2)] hover:text-[var(--text)] hover:bg-[var(--surface-2)]"
-                  )}
-                >
-                  {label}
-                </Link>
-              );
-            })}
-          </nav>
-        </div>
-
-        {/* Right Actions */}
-        <div className="flex items-center gap-3">
-          {mounted && (
-            <div className="hidden lg:flex items-center">
-              <ThemeSwitch />
-            </div>
-          )}
-
-          {session?.user ? (
-            <div className="hidden lg:flex items-center gap-3 ml-1 pl-4 border-l border-[var(--border)]">
-              <span
-                className="text-[10px] font-semibold uppercase tracking-[0.12em] px-2 py-0.5 rounded-full"
-                style={roleBadgeStyle}
+      {/* Floating Uniform Pill Header */}
+      <header className="fixed top-0 left-0 right-0 z-[60] pt-3 sm:pt-5 px-4 sm:px-6 pointer-events-none w-full">
+        <div className="max-w-5xl mx-auto w-full pointer-events-auto">
+          <div className="liquid-glass-nav rounded-full px-4 sm:px-6 py-2 sm:py-2.5 flex items-center justify-between transition-all duration-300">
+            {/* Left: Logo & Links */}
+            <div className="flex items-center gap-5 sm:gap-8">
+              <Link
+                href="/"
+                className="flex items-center gap-2.5 text-base sm:text-lg font-bold tracking-tight text-[var(--text)] hover:opacity-90 transition-opacity"
               >
-                {roleLabel}
-              </span>
-              <Link href="/profile" className="rounded-full hover:opacity-90 transition-opacity" aria-label="Profile">
-                <Avatar src={session.user.image} name={session.user.name} size={32} />
+                <Image src="/logo.png" alt="Crew Logo" width={26} height={26} className="w-6 h-6 object-contain" />
+                <span className="font-semibold text-lg">Crew</span>
               </Link>
+
+              {/* Desktop Nav Links */}
+              <nav className="hidden md:flex items-center gap-1">
+                {(session?.user ? links : marketingLinks).map(({ href, label }) => {
+                  const active = isActive(href);
+                  return (
+                    <Link
+                      key={href}
+                      href={href}
+                      className={cn(
+                        "px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-medium transition-all",
+                        active
+                          ? "bg-[var(--surface-3)] dark:bg-white/15 text-[var(--text)] dark:text-white font-semibold shadow-xs"
+                          : "text-[var(--text-2)] dark:text-white/70 hover:text-[var(--text)] dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/5"
+                      )}
+                    >
+                      {label}
+                    </Link>
+                  );
+                })}
+              </nav>
+            </div>
+
+            {/* Right: ThemeSwitch + Actions */}
+            <div className="flex items-center gap-2 sm:gap-4">
+              {mounted && (
+                <div className="flex items-center">
+                  <ThemeSwitch />
+                </div>
+              )}
+
+              {session?.user ? (
+                <div className="flex items-center gap-2.5 pl-2 border-l border-[var(--border)] dark:border-white/10">
+                  <span
+                    className="text-[10px] font-semibold uppercase tracking-[0.12em] px-2 py-0.5 rounded-full hidden sm:inline-block"
+                    style={roleBadgeStyle}
+                  >
+                    {roleLabel}
+                  </span>
+                  <Link href="/profile" className="rounded-full hover:opacity-90 transition-opacity" aria-label="Profile">
+                    <Avatar src={session.user.image} name={session.user.name} size={30} />
+                  </Link>
+                  <button
+                    onClick={() => setLogoutOpen(true)}
+                    className="p-1.5 rounded-full hover:bg-[var(--danger)]/10 text-[var(--muted)] hover:text-[var(--danger)] transition-colors cursor-pointer"
+                    title="Sign out"
+                    aria-label="Sign out"
+                  >
+                    <LogOut className="h-4 w-4" />
+                  </button>
+                </div>
+              ) : (
+                <div className="hidden sm:flex items-center gap-2.5 sm:gap-3">
+                  <Link
+                    href="/login"
+                    className="text-xs sm:text-sm font-medium text-[var(--text)] dark:text-white hover:opacity-80 transition-opacity"
+                  >
+                    Sign Up
+                  </Link>
+                  <Link
+                    href="/login"
+                    className="rounded-full px-4 sm:px-5 py-1.5 text-xs sm:text-sm font-semibold transition-all shadow-sm bg-[var(--surface-3)] text-[var(--text)] hover:bg-[var(--surface-4)] dark:bg-white/10 dark:text-white dark:hover:bg-white/15 border border-black/5 dark:border-white/10"
+                  >
+                    Login
+                  </Link>
+                </div>
+              )}
+
+              {/* Mobile Menu Button */}
               <button
-                onClick={() => setLogoutOpen(true)}
-                className="p-2 rounded-lg transition-colors text-[var(--muted)] hover:text-[var(--danger)] hover:bg-[var(--danger)]/10 cursor-pointer"
-                title="Sign out"
-                aria-label="Sign out"
+                className="md:hidden p-1.5 rounded-full hover:bg-black/5 dark:hover:bg-white/10 text-[var(--text)] dark:text-white cursor-pointer active:scale-95 transition"
+                aria-label="Toggle Menu"
+                aria-expanded={mobileOpen}
+                onClick={() => setMobileOpen(!mobileOpen)}
               >
-                <LogOut className="h-4 w-4" />
+                {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
               </button>
             </div>
-          ) : (
-            <div className="hidden lg:flex items-center gap-2">
-              <Link href="/login" className="px-3 py-1.5 rounded-lg text-[13.5px] font-medium text-[var(--text-2)] hover:text-[var(--text)] hover:bg-[var(--surface-2)] transition-colors">
-                Sign in
-              </Link>
-              <Link href="/login" className="btn btn-primary rounded-full px-4 h-9 text-[13.5px]">
-                Get Started
-              </Link>
-            </div>
-          )}
+          </div>
 
-          {/* Mobile Toggle */}
-          <button
-            className="lg:hidden p-2.5 -mr-1.5 rounded-lg hover:bg-[var(--surface-2)] relative z-50 cursor-pointer active:scale-95 transition"
-            style={{ color: "var(--muted)" }}
-            aria-label="Toggle Menu"
-            aria-expanded={mobileOpen}
-            onClick={() => {
-              if (onMenuClick) {
-                onMenuClick();
-              } else {
-                setMobileOpen(!mobileOpen);
-              }
-            }}
-          >
-            {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-          </button>
-        </div>
-      </header>
-
-      {/* Mobile Menu (Only used when NOT in Dashboard mode) */}
-      {mobileOpen && !isDashboard && (
-        <div className="fixed inset-0 top-16 z-[50] bg-[var(--bg)] p-4 flex flex-col gap-4 overflow-y-auto lg:hidden fade-in">
-          {session?.user ? (
-            <>
-              <div className="flex items-center justify-between rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3">
-                <div className="flex items-center gap-3">
-                  <Avatar src={session.user.image} name={session.user.name} size={40} />
-                  <div>
-                    <p className="font-semibold text-[var(--text)] text-sm">{session.user.name}</p>
-                    <span className="text-[10px] font-semibold uppercase tracking-[0.12em] px-2 py-0.5 rounded-full mt-1 inline-block" style={roleBadgeStyle}>
-                      {roleLabel}
-                    </span>
-                  </div>
-                </div>
-                {mounted && <ThemeSwitch />}
-              </div>
-              <div className="flex flex-col gap-0.5">
-                {[...links, { href: "/profile", label: "Profile", icon: User }].map(({ href, label, icon: Icon }) => (
+          {/* Mobile Dropdown */}
+          {mobileOpen && (
+            <div className="mt-2 p-4 rounded-3xl bg-[var(--surface)]/95 dark:bg-[#0d1016]/95 backdrop-blur-xl border border-[var(--border)] dark:border-white/10 shadow-2xl flex flex-col gap-2 pointer-events-auto">
+              {(session?.user ? links : marketingLinks).map(({ href, label }) => {
+                const active = isActive(href);
+                return (
                   <Link
                     key={href}
                     href={href}
                     onClick={() => setMobileOpen(false)}
-                    data-active={isActive(href)}
-                    className="flex items-center gap-3 px-3 py-3 rounded-lg text-sm font-medium text-[var(--text)] hover:bg-[var(--surface-2)] data-[active=true]:bg-[var(--blue-dim)]"
+                    className={cn(
+                      "px-4 py-2.5 rounded-2xl text-sm font-medium transition-colors",
+                      active
+                        ? "bg-[var(--blue-dim)] text-[var(--blue)] font-bold"
+                        : "text-[var(--text)] hover:bg-[var(--surface-2)]"
+                    )}
                   >
-                    <Icon className="h-4 w-4 text-[var(--blue)]" />
                     {label}
                   </Link>
-                ))}
-                <button
-                  onClick={() => {
-                    setMobileOpen(false);
-                    setLogoutOpen(true);
-                  }}
-                  className="mt-2 flex items-center gap-3 px-3 py-3 rounded-lg text-sm font-medium hover:bg-[var(--danger)]/10 text-[var(--danger)] border-t border-[var(--border)]"
-                >
-                  <LogOut className="h-4 w-4" />
-                  Sign Out
-                </button>
-              </div>
-            </>
-          ) : (
-            <div className="flex flex-col gap-1">
-              {marketingLinks.map(({ href, label }) => (
-                <Link
-                  key={href}
-                  href={href}
-                  onClick={() => setMobileOpen(false)}
-                  className="px-4 py-3 rounded-lg text-[15px] font-medium hover:bg-[var(--surface-2)] text-[var(--text)]"
-                >
-                  {label}
-                </Link>
-              ))}
-              <div className="flex items-center justify-between px-4 py-3 mt-2 border-t border-[var(--border)]">
-                <span className="text-sm font-medium text-[var(--muted)]">Appearance</span>
+                );
+              })}
+
+              <div className="flex items-center justify-between px-4 py-2.5 border-t border-[var(--border)] dark:border-white/10 mt-1">
+                <span className="text-xs font-semibold text-[var(--muted)]">Appearance</span>
                 {mounted && <ThemeSwitch />}
               </div>
-              <div className="flex flex-col gap-3 px-4 pt-2">
-                <Link href="/login" onClick={() => setMobileOpen(false)} className="btn btn-ghost w-full justify-center h-11">Sign In</Link>
-                <Link href="/login" onClick={() => setMobileOpen(false)} className="btn btn-primary w-full justify-center h-11">Get Started</Link>
-              </div>
+
+              {!session?.user && (
+                <div className="flex gap-2 pt-2 border-t border-[var(--border)] dark:border-white/10">
+                  <Link
+                    href="/login"
+                    onClick={() => setMobileOpen(false)}
+                    className="flex-1 text-center py-2.5 rounded-xl text-sm font-medium border border-[var(--border)] text-[var(--text)] hover:bg-[var(--surface-2)]"
+                  >
+                    Sign In
+                  </Link>
+                  <Link
+                    href="/login"
+                    onClick={() => setMobileOpen(false)}
+                    className="flex-1 text-center py-2.5 rounded-xl text-sm font-bold bg-[var(--blue)] text-white hover:bg-[var(--blue-mid)]"
+                  >
+                    Sign Up
+                  </Link>
+                </div>
+              )}
             </div>
           )}
         </div>
-      )}
+      </header>
     </>
   );
 }

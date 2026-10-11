@@ -173,7 +173,7 @@ export default async function JobDetailPage({
   const alreadyApplied = !!existing;
 
   return (
-    <div className="w-full max-w-[1400px] mx-auto px-6 md:px-10 lg:px-16 py-8 space-y-8 relative z-10">
+    <div className="w-full max-w-[1400px] mx-auto px-6 md:px-10 lg:px-16 pt-24 sm:pt-28 pb-12 space-y-8 relative z-10">
       {canPreview && (!job.isActive || job.status !== "live" || isExpired) && (
         <div className="panel p-4 border" style={{ borderColor: "rgba(251, 191, 36, 0.4)", background: "rgba(251, 191, 36, 0.08)" }}>
           <p className="text-sm" style={{ color: "var(--text)" }}>
@@ -226,7 +226,7 @@ export default async function JobDetailPage({
                 </Badge>
               </div>
 
-              <h1 className="text-2xl sm:text-3xl font-bold mb-1" style={{ color: 'var(--text)' }}>
+              <h1 className="text-3xl sm:text-4xl font-normal mb-1 font-serif tracking-tight" style={{ color: 'var(--text)', fontFamily: "'Instrument Serif', serif" }}>
                 {job.title}
               </h1>
               <p className="text-lg font-medium" style={{ color: 'var(--muted-2)' }}>{job.company}</p>

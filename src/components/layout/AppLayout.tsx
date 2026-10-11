@@ -32,9 +32,9 @@ export function AppLayout({ children, session }: { children: React.ReactNode, se
 
   if (!showSidebar) {
     return (
-      <div className="flex flex-col h-[100dvh] overflow-hidden bg-[var(--bg)]">
+      <div className="flex flex-col h-[100dvh] w-full overflow-hidden bg-[var(--bg)] text-[var(--text)] relative transition-colors duration-300">
         <Navbar session={session} isDashboard={false} />
-        <main className="flex-1 overflow-y-auto mt-16 relative">
+        <main className="flex-1 h-full w-full overflow-y-auto lg:overflow-hidden relative">
           {children}
         </main>
       </div>

@@ -135,7 +135,7 @@ export default async function JobsPage({
   return (
     <div className="flex flex-col lg:flex-row h-full w-full">
       {/* Left Static Pane */}
-      <div className="hidden lg:flex flex-col w-[45%] p-10 xl:p-16 border-r border-[var(--border)] relative bg-[var(--bg)] overflow-hidden shrink-0">
+      <div className="hidden lg:flex flex-col w-[45%] pt-24 sm:pt-28 pb-10 px-8 xl:px-14 border-r border-[var(--border)] relative bg-[var(--bg)] overflow-hidden shrink-0">
         
         {/* Gradients */}
         <div className="absolute top-[-10%] left-[-10%] w-[60%] h-[60%] bg-[var(--blue-glow)] rounded-full blur-[120px] opacity-40 pointer-events-none" />
@@ -146,8 +146,11 @@ export default async function JobsPage({
             <Sparkles className="h-3.5 w-3.5" />
             Code-first roles
           </div>
-          <h1 className="text-[48px] xl:text-[64px] font-bold tracking-tight leading-[1.05] text-[var(--text)] mb-6">
-            Find work that<br/>values <span className="text-blue-600">real signal.</span>
+          <h1
+            className="text-4xl sm:text-5xl xl:text-6xl font-normal tracking-tight leading-[1.05] text-[var(--text)] mb-5 font-serif"
+            style={{ fontFamily: "'Instrument Serif', serif" }}
+          >
+            Find work that <br /> values <span className="italic text-blue-600 dark:text-blue-400">real signal.</span>
           </h1>
           <p className="text-lg text-[var(--muted-2)] leading-relaxed max-w-md mb-8">
             Discover open roles from verified hiring teams.<br/>
@@ -234,7 +237,7 @@ export default async function JobsPage({
       </div>
 
       {/* Right Scrollable Pane */}
-      <div className="flex-1 w-full h-full overflow-y-auto bg-[var(--surface)] p-4 md:p-8 xl:p-12 relative">
+      <div className="flex-1 w-full h-full overflow-y-auto bg-[var(--surface)] pt-24 sm:pt-28 pb-12 px-4 md:px-8 xl:px-12 relative">
         <div className="max-w-3xl mx-auto space-y-8">
           
           <JobsFilterClient 
