@@ -46,7 +46,7 @@ export function JobManagersPanel({
     });
 
   return (
-    <section className="panel p-5 md:p-6 mt-6">
+    <section id="managers" className="panel p-5 md:p-6 mt-6 scroll-mt-24">
       <div className="flex items-start justify-between gap-4 mb-1">
         <div>
           <h3 className="text-[15px] font-semibold text-[var(--text)]">Job managers</h3>

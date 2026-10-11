@@ -130,13 +130,23 @@ export default async function HRJobsPage() {
                     {jobStatusLabel(status)}
                   </Badge>
                   {!isShared && (
-                    <Link
-                      href={`/hr/jobs/${job.id}/edit`}
-                      className="text-xs transition-colors hover:text-[#2563eb]"
-                      style={{ color: 'var(--muted)' }}
-                    >
-                      Edit
-                    </Link>
+                    <>
+                      <Link
+                        href={`/hr/jobs/${job.id}/edit`}
+                        className="text-xs transition-colors hover:text-[#2563eb]"
+                        style={{ color: 'var(--muted)' }}
+                      >
+                        Edit
+                      </Link>
+                      <Link
+                        href={`/hr/jobs/${job.id}#managers`}
+                        className="text-xs transition-colors hover:text-[#2563eb]"
+                        style={{ color: 'var(--muted)' }}
+                        title="Let other HR accounts view this job's applicants"
+                      >
+                        Managers
+                      </Link>
+                    </>
                   )}
                   <Link
                     href={`/hr/jobs/${job.id}`}
