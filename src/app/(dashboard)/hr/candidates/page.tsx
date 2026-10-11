@@ -6,7 +6,7 @@ import { HrCandidatesListClient } from "@/components/profile/hr-candidates-list-
 
 export const metadata: Metadata = {
   title: "Candidates — Crew",
-  description: "Browse and evaluate developer candidates using real GitHub signals.",
+  description: "Review developers who applied to your job postings, using real GitHub signals.",
   robots: { index: false, follow: false },
 };
 
@@ -20,9 +20,17 @@ export default async function HRCandidatesPage() {
     redirect("/");
   }
 
-  // Fetch all available candidates
+  const isAdmin = session.user.role === "admin";
+
+  // Admins see every candidate; recruiters only see people who applied to their own postings.
   const candidates = await prisma.user.findMany({
-    where: { role: "candidate", slug: { not: null } },
+    where: {
+      role: "candidate",
+      slug: { not: null },
+      ...(isAdmin
+        ? {}
+        : { applications: { some: { job: { postedById: session.user.id } } } }),
+    },
     select: {
       id: true,
       slug: true,
@@ -54,7 +62,7 @@ export default async function HRCandidatesPage() {
     <div className="w-full max-w-full pb-10">
       <HrCandidatesListClient 
         initialCandidates={candidates} 
-        isAdmin={session.user.role === "admin"} 
+        isAdmin={isAdmin}
       />
     </div>
   );

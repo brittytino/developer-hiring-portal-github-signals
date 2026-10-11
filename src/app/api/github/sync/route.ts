@@ -29,7 +29,7 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    const isUsingServerToken = !token && !!process.env.GITHUB_TOKEN;
+    let isUsingServerToken = !token && !!process.env.GITHUB_TOKEN;
     if (isUsingServerToken) {
       token = process.env.GITHUB_TOKEN;
     }
@@ -58,6 +58,17 @@ export async function POST(req: NextRequest) {
       if (userRes.ok) {
         userData = await userRes.json();
         username = userData.login || username;
+      } else if (userRes.status === 401) {
+        // The stored token was revoked (e.g. issued by a previous OAuth app). Forget it and
+        // fall back to the server token / public API so sync keeps working; the user's next
+        // sign-in stores a fresh token.
+        await prisma.candidateProfile
+          .update({ where: { userId: session.user.id }, data: { githubToken: null } })
+          .catch(() => {});
+        token = process.env.GITHUB_TOKEN;
+        isUsingServerToken = true;
+        if (token) headers["Authorization"] = `Bearer ${token}`;
+        else delete headers["Authorization"];
       }
     }
 

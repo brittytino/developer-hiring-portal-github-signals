@@ -32,7 +32,13 @@ export default async function HRDashboardPage() {
 
   const [stats, recentApplications] = await Promise.all([
     prisma.$transaction([
-      prisma.user.count({ where: { role: "candidate" } }),
+      // Distinct candidates who applied to this recruiter's postings (admins: all candidates)
+      prisma.user.count({
+        where:
+          session.user.role === "admin"
+            ? { role: "candidate" }
+            : { role: "candidate", applications: { some: { job: { postedById: session.user.id } } } },
+      }),
       prisma.job.count({
         where: {
           postedById: session.user.id,
@@ -72,7 +78,12 @@ export default async function HRDashboardPage() {
 
       {/* Stats */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard label="Total Candidates" value={totalCandidates} icon={Users} color="blue" />
+        <StatCard
+          label={session.user.role === "admin" ? "Total Candidates" : "Your Applicants"}
+          value={totalCandidates}
+          icon={Users}
+          color="blue"
+        />
         <StatCard label="Active Jobs" value={activeJobs} icon={Briefcase} color="purple" />
         <StatCard label="Applications" value={totalApps} icon={TrendingUp} color="orange" />
         <StatCard label="Offers Made" value={offers} icon={CheckCircle} color="green" />

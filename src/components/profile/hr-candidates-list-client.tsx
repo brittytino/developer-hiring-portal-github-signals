@@ -5,6 +5,7 @@ import { Search, Filter, Users, RefreshCw, ChevronLeft, ChevronRight } from "luc
 import { CandidateCard } from "@/components/profile/candidate-card";
 import { syncAllCandidatesWithGithub } from "@/actions/hr-actions";
 import { toast } from "sonner";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 interface HrCandidatesListClientProps {
@@ -110,8 +111,8 @@ export function HrCandidatesListClient({ initialCandidates, isAdmin }: HrCandida
         <div>
           <h1 className="text-2xl font-bold text-[var(--text)]">Candidates</h1>
           <p className="text-sm font-medium text-[var(--muted-2)] mt-1">
-            {filteredCandidates.length} developer{filteredCandidates.length !== 1 ? "s" : ""} —
-            ranked by GitHub reputation
+            {filteredCandidates.length} developer{filteredCandidates.length !== 1 ? "s" : ""}
+            {isAdmin ? "" : " who applied to your jobs"} — ranked by GitHub reputation
           </p>
         </div>
         {isAdmin && (
@@ -188,10 +189,24 @@ export function HrCandidatesListClient({ initialCandidates, isAdmin }: HrCandida
       {filteredCandidates.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-32 bg-[var(--surface)] border border-[var(--border)] rounded-2xl shadow-sm text-center">
           <Users className="h-12 w-12 mb-4 text-[var(--muted-2)]" />
-          <h3 className="text-lg font-bold text-[var(--text)] mb-2">No candidates found</h3>
-          <p className="text-sm text-[var(--muted)] max-w-[300px]">
-            Try adjusting your search query or removing some filters to find what you're looking for.
-          </p>
+          {!hasFilters && !isAdmin ? (
+            <>
+              <h3 className="text-lg font-bold text-[var(--text)] mb-2">No applicants yet</h3>
+              <p className="text-sm text-[var(--muted)] max-w-[340px]">
+                Candidates appear here once they apply to one of your job postings.
+              </p>
+              <Link href="/hr/jobs" className="btn btn-primary mt-6">
+                View my postings
+              </Link>
+            </>
+          ) : (
+            <>
+              <h3 className="text-lg font-bold text-[var(--text)] mb-2">No candidates found</h3>
+              <p className="text-sm text-[var(--muted)] max-w-[300px]">
+                Try adjusting your search query or removing some filters to find what you&apos;re looking for.
+              </p>
+            </>
+          )}
           {hasFilters && (
             <button
               onClick={handleClearFilters}

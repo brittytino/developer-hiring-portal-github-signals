@@ -7,14 +7,12 @@ import type { Metadata } from "next";
 
 type Props = { params: Promise<{ slug: string }> };
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { slug } = await params;
-  const candidate = await prisma.candidateProfile.findFirst({
-    where: { user: { slug } },
-    include: { user: { select: { name: true } } },
-  });
-  return { title: candidate?.user.name ?? "Candidate" };
-}
+// Generic title: metadata runs before the access check below, so it must not reveal
+// details of candidates the viewer isn't allowed to see.
+export const metadata: Metadata = {
+  title: "Candidate",
+  robots: { index: false, follow: false },
+};
 
 export default async function HRCandidatePage({ params }: Props) {
   const { slug } = await params;
@@ -40,17 +38,22 @@ export default async function HRCandidatePage({ params }: Props) {
 
   if (!profile) notFound();
 
+  const isAdmin = session.user.role === "admin";
+
   // Fetch applications for this candidate (on HR's jobs)
   const applications = await prisma.application.findMany({
     where: {
       userId: profile.user.id,
-      job: session.user.role === "admin" ? undefined : { postedById: session.user.id },
+      job: isAdmin ? undefined : { postedById: session.user.id },
     },
     include: {
       job: { select: { id: true, title: true, slug: true, difficulty: true } },
     },
     orderBy: { createdAt: "desc" },
   });
+
+  // Recruiters may only view candidates who applied to one of their postings.
+  if (!isAdmin && applications.length === 0) notFound();
 
   let githubActivity: any[] = [];
   if (profile.githubUsername) {
