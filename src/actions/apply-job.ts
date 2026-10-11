@@ -59,12 +59,6 @@ export async function applyToJob(formData: FormData) {
     throw new Error("Too many requests. Please slow down.");
   }
 
-  const { checkApplicationLimit } = await import("@/lib/subscription");
-  const canApply = await checkApplicationLimit(session.user.id);
-  if (!canApply) {
-    throw new Error("You have reached your monthly application limit (5). Upgrade to Pro for unlimited applications.");
-  }
-
   const parsed = applySchema.safeParse({ jobId: formData.get("jobId") });
   if (!parsed.success) throw new Error("Invalid input");
 

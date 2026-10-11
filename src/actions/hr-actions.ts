@@ -8,7 +8,6 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import type { JobDifficulty, WorkType, ApplicationStatus, JobStatus } from "@prisma/client";
 import { apiRatelimit } from "@/lib/rate-limit";
-import { checkJobPostingLimit } from "@/lib/subscription";
 
 const jobSchema = z.object({
   title: z.string().min(3).max(120),
@@ -82,13 +81,6 @@ export async function createJob(formData: FormData) {
   const { success } = await apiRatelimit.limit(session.user.id);
   if (!success) {
     return { error: "Too many requests. Please try again later." };
-  }
-
-  if (session.user.role !== "admin") {
-    const canPost = await checkJobPostingLimit(session.user.id);
-    if (!canPost) {
-      return { error: "You have reached your job posting limit. Please upgrade your plan." };
-    }
   }
 
   try {
