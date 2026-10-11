@@ -1,6 +1,7 @@
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { NextResponse } from "next/server";
+import { getJobAccess } from "@/lib/job-access";
 
 function escapeCsv(value: string) {
   if (value.includes("\"") || value.includes(",") || value.includes("\n")) {
@@ -27,7 +28,8 @@ export async function GET(
 
   if (!job) return new NextResponse("Not found", { status: 404 });
 
-  if (session.user.role !== "admin" && job.postedById !== session.user.id) {
+  const access = await getJobAccess(job.id, session.user);
+  if (!access.canManageApplicants) {
     return new NextResponse("Forbidden", { status: 403 });
   }
 

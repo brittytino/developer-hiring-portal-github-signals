@@ -17,7 +17,7 @@ import {
   MoreHorizontal,
   ExternalLink
 } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { cn, formatDate } from "@/lib/utils";
 import Link from "next/link";
 import { ApplicationStatusChanger } from "../application-status-changer";
 
@@ -210,7 +210,7 @@ export function JobApplicationsClient({ job, applications }: JobApplicationsClie
               <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-[13px] font-medium text-[var(--muted)]">
                 <div className="flex items-center gap-1.5"><Globe className="w-4 h-4" /> {job.isRemote ? 'Remote' : (job.location || 'On-site')}</div>
                 <div className="flex items-center gap-1.5"><Clock className="w-4 h-4 capitalize" /> {job.workType?.replace('_', '-') || 'Full-time'}</div>
-                <div className="flex items-center gap-1.5"><Calendar className="w-4 h-4" /> Posted on {new Date(job.createdAt).toLocaleDateString()}</div>
+                <div className="flex items-center gap-1.5"><Calendar className="w-4 h-4" /> Posted on {formatDate(job.createdAt)}</div>
                 <div className="flex items-center gap-1.5"><Users className="w-4 h-4" /> {stats.all} applicants</div>
               </div>
             </div>
@@ -403,7 +403,7 @@ export function JobApplicationsClient({ job, applications }: JobApplicationsClie
 
                       {/* Applied On */}
                       <td className="py-4 px-4">
-                        <div className="text-[13px] font-bold text-[var(--text-2)]">{new Date(app.createdAt).toLocaleDateString()}</div>
+                        <div className="text-[13px] font-bold text-[var(--text-2)]">{formatDate(app.createdAt)}</div>
                         <div className="text-[11px] font-medium text-[var(--muted)] mt-0.5">{formatRelativeDate(app.createdAt)}</div>
                       </td>
 

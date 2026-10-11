@@ -7,6 +7,7 @@ import { Briefcase, Plus, Users } from "lucide-react";
 import { cn, jobStatusColor, jobStatusLabel } from "@/lib/utils";
 import type { Metadata } from "next";
 import { expireJobsIfNeeded } from "@/lib/jobs";
+import { accessibleJobsWhere } from "@/lib/job-access";
 
 export const metadata: Metadata = {
   title: "Manage Jobs",
@@ -23,20 +24,28 @@ export default async function HRJobsPage() {
   await expireJobsIfNeeded();
 
   const jobs = await prisma.job.findMany({
-    where: session.user.role === "admin" ? undefined : { postedById: session.user.id },
+    // Jobs this user posted plus jobs shared with them as a manager (admins: all jobs)
+    where: accessibleJobsWhere(session.user),
     include: {
       _count: { select: { applications: true } },
-      postedBy: session.user.role === "admin" ? { select: { name: true } } : false,
+      postedBy: { select: { name: true } },
     },
     orderBy: { createdAt: "desc" },
   });
+
+  const sharedCount =
+    session.user.role === "admin" ? 0 : jobs.filter((j) => j.postedById !== session.user.id).length;
+  const ownCount = jobs.length - sharedCount;
 
   return (
     <div className="space-y-8">
       <div className="flex items-center justify-between">
         <div>
           <h1 className="page-title">My Jobs</h1>
-          <p className="page-sub">{jobs.length} job{jobs.length !== 1 ? "s" : ""} posted</p>
+          <p className="page-sub">
+            {ownCount} job{ownCount !== 1 ? "s" : ""} posted
+            {sharedCount > 0 ? ` · ${sharedCount} shared with you` : ""}
+          </p>
         </div>
         <Link
           href="/hr/jobs/new"
@@ -65,6 +74,7 @@ export default async function HRJobsPage() {
           {jobs.map((job) => (
             (() => {
               const status = job.status as string;
+              const isShared = session.user.role !== "admin" && job.postedById !== session.user.id;
               return (
             <div
               key={job.id}
@@ -92,11 +102,14 @@ export default async function HRJobsPage() {
                         : "bg-red-500"
                     )}
                   />
+                  {isShared && (
+                    <Badge variant="default" className="text-[10px]">Shared with you</Badge>
+                  )}
                 </div>
                 <p className="text-sm" style={{ color: 'var(--muted-2)' }}>
                   {job.company} · {job.difficulty} · {new Date(job.createdAt).toLocaleDateString()}
                   {job.expiresAt ? ` · expires ${new Date(job.expiresAt).toLocaleDateString()}` : ""}
-                  {job.postedBy?.name ? ` · posted by ${job.postedBy.name}` : ""}
+                  {(session.user.role === "admin" || isShared) && job.postedBy?.name ? ` · posted by ${job.postedBy.name}` : ""}
                 </p>
                 <div className="flex flex-wrap gap-1.5 mt-2">
                   {job.skills.slice(0, 4).map((s) => (
@@ -116,13 +129,15 @@ export default async function HRJobsPage() {
                   <Badge className={cn("text-[10px] border", jobStatusColor(status))}>
                     {jobStatusLabel(status)}
                   </Badge>
-                  <Link
-                    href={`/hr/jobs/${job.id}/edit`}
-                    className="text-xs transition-colors hover:text-[#2563eb]"
-                    style={{ color: 'var(--muted)' }}
-                  >
-                    Edit
-                  </Link>
+                  {!isShared && (
+                    <Link
+                      href={`/hr/jobs/${job.id}/edit`}
+                      className="text-xs transition-colors hover:text-[#2563eb]"
+                      style={{ color: 'var(--muted)' }}
+                    >
+                      Edit
+                    </Link>
+                  )}
                   <Link
                     href={`/hr/jobs/${job.id}`}
                     className="text-xs font-bold transition-colors text-blue-600 hover:text-blue-700"

@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db";
 import { redirect, notFound } from "next/navigation";
 import { HRCandidateClient } from "@/components/profile/hr-candidate-client";
 import { fetchGitHubActivity } from "@/lib/github";
+import { accessibleJobsWhere } from "@/lib/job-access";
 import type { Metadata } from "next";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -44,7 +45,7 @@ export default async function HRCandidatePage({ params }: Props) {
   const applications = await prisma.application.findMany({
     where: {
       userId: profile.user.id,
-      job: isAdmin ? undefined : { postedById: session.user.id },
+      job: accessibleJobsWhere(session.user),
     },
     include: {
       job: { select: { id: true, title: true, slug: true, difficulty: true } },
@@ -52,7 +53,7 @@ export default async function HRCandidatePage({ params }: Props) {
     orderBy: { createdAt: "desc" },
   });
 
-  // Recruiters may only view candidates who applied to one of their postings.
+  // Recruiters may only view candidates who applied to a job they own or manage.
   if (!isAdmin && applications.length === 0) notFound();
 
   let githubActivity: any[] = [];

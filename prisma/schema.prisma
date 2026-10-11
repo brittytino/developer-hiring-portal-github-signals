@@ -118,6 +118,8 @@ model User {
   hiringAccessRequest          HiringAccessRequest?  @relation("HiringRequestOwner")
   reviewedHiringAccessRequests HiringAccessRequest[] @relation("HiringRequestReviewer")
   jobAuditLogs                 JobAuditLog[]         @relation("JobAuditActor")
+  managedJobs                  JobManager[]          @relation("JobManagerUser")
+  jobManagersAdded             JobManager[]          @relation("JobManagerAddedBy")
   notifications                Notification[]
   userSubscription             UserSubscription?
 
@@ -212,6 +214,7 @@ model Job {
   applications Application[]
   savedByUsers SavedJob[]
   auditLogs    JobAuditLog[]
+  managers     JobManager[]
 
   @@index([status])
   @@index([expiresAt])
@@ -315,4 +318,21 @@ model UserSubscription {
   updatedAt              DateTime  @updatedAt
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// HR accounts that help manage a job they don't own: they can work with its
+// applicants, but cannot edit, change the status of, or delete the job.
+model JobManager {
+  id        String   @id @default(cuid())
+  jobId     String
+  userId    String
+  addedById String?
+  createdAt DateTime @default(now())
+
+  job     Job   @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  user    User  @relation("JobManagerUser", fields: [userId], references: [id], onDelete: Cascade)
+  addedBy User? @relation("JobManagerAddedBy", fields: [addedById], references: [id], onDelete: SetNull)
+
+  @@unique([jobId, userId])
+  @@index([userId])
 }

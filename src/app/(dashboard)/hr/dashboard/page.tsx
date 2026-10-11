@@ -13,6 +13,7 @@ import {
 import { cn, statusColor } from "@/lib/utils";
 import type { Metadata } from "next";
 import { expireJobsIfNeeded } from "@/lib/jobs";
+import { ownedOrManagedJobsWhere } from "@/lib/job-access";
 
 export const metadata: Metadata = {
   title: "HR Dashboard",
@@ -27,6 +28,8 @@ export default async function HRDashboardPage() {
   }
 
   const now = new Date();
+  // Jobs this user posted or was added to as a manager
+  const myJobs = ownedOrManagedJobsWhere(session.user.id);
 
   await expireJobsIfNeeded();
 
@@ -37,21 +40,21 @@ export default async function HRDashboardPage() {
         where:
           session.user.role === "admin"
             ? { role: "candidate" }
-            : { role: "candidate", applications: { some: { job: { postedById: session.user.id } } } },
+            : { role: "candidate", applications: { some: { job: myJobs } } },
       }),
       prisma.job.count({
         where: {
-          postedById: session.user.id,
+          AND: [myJobs],
           isActive: true,
           status: "live",
           OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
         },
       }),
-      prisma.application.count({ where: { job: { postedById: session.user.id } } }),
-      prisma.application.count({ where: { status: "offer", job: { postedById: session.user.id } } }),
+      prisma.application.count({ where: { job: myJobs } }),
+      prisma.application.count({ where: { status: "offer", job: myJobs } }),
     ]),
     prisma.application.findMany({
-      where: { job: { postedById: session.user.id } },
+      where: { job: myJobs },
       include: {
         user: { select: { name: true, image: true, slug: true } },
         job: { select: { title: true } },
@@ -197,7 +200,7 @@ async function PipelineRow({
   const count = await prisma.application.count({
     where: {
       status: status as never,
-      job: { postedById: hrId },
+      job: ownedOrManagedJobsWhere(hrId),
     },
   });
 

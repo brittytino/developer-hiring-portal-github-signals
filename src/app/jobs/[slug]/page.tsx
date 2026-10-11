@@ -20,6 +20,7 @@ import { BookmarkButton } from "@/components/job/bookmark-button";
 import type { Metadata, ResolvingMetadata } from "next";
 import { calculateProfileCompletion } from "@/lib/profile";
 import { expireJobsIfNeeded } from "@/lib/jobs";
+import { getJobAccess } from "@/lib/job-access";
 
 export const revalidate = 60;
 
@@ -123,15 +124,12 @@ export default async function JobDetailPage({
   const isOwner = session?.user?.id === job.postedById;
   const isHiringAccount =
     session?.user?.role === "hr" || session?.user?.role === "admin";
-  const canViewApplicants =
-    !!session?.user &&
-    (session.user.role === "admin" ||
-      (session.user.role === "hr" && job.postedById === session.user.id));
+  // Owner, admins and assigned job managers can see applicants and preview non-live jobs.
+  const access = await getJobAccess(job.id, session?.user);
+  const canViewApplicants = access.canManageApplicants;
 
   const isExpired = checkIsExpired(job.expiresAt);
-  const canPreview =
-    session?.user?.role === "admin" ||
-    (session?.user?.role === "hr" && job.postedById === session.user.id);
+  const canPreview = access.canManageApplicants;
 
   const isPubliclyLive = job.isActive && job.status === "live" && !isExpired;
 

@@ -8,6 +8,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import type { JobDifficulty, WorkType, ApplicationStatus, JobStatus } from "@prisma/client";
 import { apiRatelimit } from "@/lib/rate-limit";
+import { getJobAccess } from "@/lib/job-access";
 
 const jobSchema = z.object({
   title: z.string().min(3).max(120),
@@ -423,17 +424,18 @@ export async function updateApplicationStatus(formData: FormData) {
 
   if (!applicationId || !status) throw new Error("Missing fields");
 
-  // Verify the application belongs to a job posted by this HR (admins can update all)
+  // Verify the application belongs to a job this HR owns or manages (admins can update all)
   const app = await prisma.application.findUnique({
     where: { id: applicationId },
-    include: { job: { select: { postedById: true } } },
+    select: { jobId: true },
   });
 
   if (!app) {
     throw new Error("Application not found.");
   }
 
-  if (session.user.role !== "admin" && app.job.postedById !== session.user.id) {
+  const access = await getJobAccess(app.jobId, session.user);
+  if (!access.canManageApplicants) {
     throw new Error("Not authorized to update this application.");
   }
 
@@ -451,6 +453,53 @@ export async function updateApplicationStatus(formData: FormData) {
   revalidatePath("/hr/dashboard");
   revalidatePath("/applications");
   if (jobId) revalidatePath(`/hr/candidates`);
+}
+
+// ── Job managers ────────────────────────────────────────────────────────────
+// The job owner (or an admin) can let other HR accounts manage a job's applicants.
+// Managers cannot edit, change the status of, or delete the job.
+
+export async function addJobManager(jobId: string, userId: string) {
+  const session = await auth();
+  if (!session?.user?.id) return { error: "Unauthorized" };
+
+  const access = await getJobAccess(jobId, session.user);
+  if (!access.canEditJob) return { error: "Only the job owner or an admin can add managers." };
+
+  const target = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { id: true, role: true },
+  });
+  if (!target || target.role !== "hr") return { error: "Managers must be approved HR accounts." };
+
+  const job = await prisma.job.findUnique({ where: { id: jobId }, select: { postedById: true } });
+  if (job?.postedById === userId) return { error: "This account already owns the job." };
+
+  await prisma.jobManager.upsert({
+    where: { jobId_userId: { jobId, userId } },
+    create: { jobId, userId, addedById: session.user.id },
+    update: {},
+  });
+  await logJobAction({ jobId, actorId: session.user.id, action: "job.manager_added", note: userId });
+
+  revalidatePath(`/hr/jobs/${jobId}`);
+  revalidatePath("/hr/jobs");
+  return { success: true };
+}
+
+export async function removeJobManager(jobId: string, userId: string) {
+  const session = await auth();
+  if (!session?.user?.id) return { error: "Unauthorized" };
+
+  const access = await getJobAccess(jobId, session.user);
+  if (!access.canEditJob) return { error: "Only the job owner or an admin can remove managers." };
+
+  await prisma.jobManager.deleteMany({ where: { jobId, userId } });
+  await logJobAction({ jobId, actorId: session.user.id, action: "job.manager_removed", note: userId });
+
+  revalidatePath(`/hr/jobs/${jobId}`);
+  revalidatePath("/hr/jobs");
+  return { success: true };
 }
 
 

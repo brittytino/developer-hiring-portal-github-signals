@@ -3,6 +3,9 @@ import { prisma } from "@/lib/db";
 import { redirect, notFound } from "next/navigation";
 import { JobApplicationsClient } from "@/components/profile/job-applications-client";
 import type { Metadata } from "next";
+import { Users } from "lucide-react";
+import { getJobAccess } from "@/lib/job-access";
+import { JobManagersPanel } from "@/components/hr/job-managers-panel";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -21,11 +24,34 @@ export default async function JobApplicationsPage({ params }: Props) {
     redirect("/");
   }
 
+  const access = await getJobAccess(id, session.user);
+  if (!access.canManageApplicants) notFound();
+
   const job = await prisma.job.findUnique({
-    where: session.user.role === "admin" ? { id } : { id, postedById: session.user.id },
+    where: { id },
+    include: { postedBy: { select: { name: true } } },
   });
 
   if (!job) notFound();
+
+  // Owners and admins can assign other HR accounts as managers of this job.
+  const personSelect = { id: true, name: true, email: true, image: true } as const;
+  const [managers, hrAccounts] = access.canEditJob
+    ? await Promise.all([
+        prisma.jobManager.findMany({
+          where: { jobId: job.id },
+          select: { user: { select: personSelect } },
+          orderBy: { createdAt: "asc" },
+        }),
+        prisma.user.findMany({
+          where: { role: "hr", id: { not: job.postedById } },
+          select: personSelect,
+          orderBy: { name: "asc" },
+        }),
+      ])
+    : [[], []];
+  const managerList = managers.map((m) => m.user);
+  const managerIds = new Set(managerList.map((m) => m.id));
 
   // Fetch applications for this job
   const applications = await prisma.application.findMany({
@@ -55,7 +81,23 @@ export default async function JobApplicationsPage({ params }: Props) {
 
   return (
     <div className="w-full max-w-full pb-12">
+      {access.isManager && !access.isOwner && !access.isAdmin && (
+        <div className="mb-4 flex items-center gap-2 rounded-xl border border-[var(--blue-glow)] bg-[var(--blue-dim)] px-4 py-2.5 text-[13px] text-[var(--text-2)]">
+          <Users className="h-4 w-4 text-[var(--blue)] shrink-0" />
+          <span>
+            Shared with you{job.postedBy?.name ? ` by ${job.postedBy.name}` : ""} — you can review
+            applicants and update their status.
+          </span>
+        </div>
+      )}
       <JobApplicationsClient job={job} applications={applications} />
+      {access.canEditJob && (
+        <JobManagersPanel
+          jobId={job.id}
+          managers={managerList}
+          candidates={hrAccounts.filter((u) => !managerIds.has(u.id))}
+        />
+      )}
     </div>
   );
 }

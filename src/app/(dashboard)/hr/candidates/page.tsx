@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db";
 import { redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { HrCandidatesListClient } from "@/components/profile/hr-candidates-list-client";
+import { accessibleJobsWhere } from "@/lib/job-access";
 
 export const metadata: Metadata = {
   title: "Candidates — Crew",
@@ -22,14 +23,14 @@ export default async function HRCandidatesPage() {
 
   const isAdmin = session.user.role === "admin";
 
-  // Admins see every candidate; recruiters only see people who applied to their own postings.
+  // Admins see every candidate; recruiters only see people who applied to jobs they own or manage.
   const candidates = await prisma.user.findMany({
     where: {
       role: "candidate",
       slug: { not: null },
       ...(isAdmin
         ? {}
-        : { applications: { some: { job: { postedById: session.user.id } } } }),
+        : { applications: { some: { job: accessibleJobsWhere(session.user) } } }),
     },
     select: {
       id: true,

@@ -2,6 +2,7 @@ import { auth } from "@/lib/auth";
 import { NextResponse } from "next/server";
 import { v2 as cloudinary } from "cloudinary";
 import { prisma } from "@/lib/db";
+import { ownedOrManagedJobsWhere } from "@/lib/job-access";
 
 
 function isMissingResumeBlobTable(error: unknown) {
@@ -99,7 +100,7 @@ export async function GET(req: Request) {
     const hasApplication = await prisma.application.findFirst({
       where: {
         userId: linkedProfile.userId,
-        job: { postedById: session.user.id },
+        job: ownedOrManagedJobsWhere(session.user.id),
       },
       select: { id: true },
     });

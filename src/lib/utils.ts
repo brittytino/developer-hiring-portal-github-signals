@@ -19,6 +19,18 @@ export function generateJobSlug(title: string): string {
   return `${base}-${translator.slice(0, 6)}`;
 }
 
+// Fixed locale + time zone so server-rendered dates match the browser (avoids hydration errors).
+const dateFormatter = new Intl.DateTimeFormat("en-IN", {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  timeZone: "Asia/Kolkata",
+});
+
+export function formatDate(value: Date | string | number): string {
+  return dateFormatter.format(new Date(value));
+}
+
 export function formatNumber(n: number): string {
   if (n >= 1000) return `${(n / 1000).toFixed(1)}k`;
   return String(n);
