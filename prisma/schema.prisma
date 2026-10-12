@@ -3,7 +3,7 @@ generator client {
 }
 
 datasource db {
-  provider  = "postgresql"
+  provider = "postgresql"
 }
 
 enum UserRole {
@@ -123,6 +123,7 @@ model User {
   jobManagersAdded             JobManager[]          @relation("JobManagerAddedBy")
   tasksAssigned                ApplicationTask[]     @relation("TaskAssignedBy")
   tasksReviewed                ApplicationTask[]     @relation("TaskReviewedBy")
+  assessmentsCreated           Assessment[]          @relation("AssessmentCreatedBy")
   notifications                Notification[]
   userSubscription             UserSubscription?
 
@@ -218,6 +219,7 @@ model Job {
   savedByUsers SavedJob[]
   auditLogs    JobAuditLog[]
   managers     JobManager[]
+  assessments  Assessment[]
 
   @@index([status])
   @@index([expiresAt])
@@ -248,8 +250,8 @@ model Application {
   createdAt DateTime          @default(now())
   updatedAt DateTime          @updatedAt
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-  job  Job  @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  user User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  job  Job              @relation(fields: [jobId], references: [id], onDelete: Cascade)
   task ApplicationTask?
 
   @@unique([userId, jobId])
@@ -350,24 +352,62 @@ enum TaskReviewStatus {
 // Pre-interview assessment for an application. Assigning one moves the application to
 // "assessment"; passing it moves the candidate to "interview", failing it to "rejected".
 model ApplicationTask {
-  id             String           @id @default(cuid())
-  applicationId  String           @unique
-  title          String
-  instructions   String           @db.Text
-  resourceUrl    String?
-  dueAt          DateTime
-  assignedById   String?
-  submissionUrl  String?
-  submissionNote String?          @db.Text
-  submittedAt    DateTime?
-  reviewStatus   TaskReviewStatus @default(pending)
-  reviewNote     String?          @db.Text
-  reviewedAt     DateTime?
-  reviewedById   String?
-  createdAt      DateTime         @default(now())
-  updatedAt      DateTime         @updatedAt
+  id               String           @id @default(cuid())
+  applicationId    String           @unique
+  title            String
+  instructions     String           @db.Text
+  resourceUrl      String?
+  assessmentId     String?
+  dueAt            DateTime
+  assignedById     String?
+  submissionUrl    String?
+  submissionNote   String?          @db.Text
+  demoUrl          String?
+  timeSpentMinutes Int?
+  submittedAt      DateTime?
+  reviewStatus     TaskReviewStatus @default(pending)
+  reviewNote       String?          @db.Text
+  /// Rubric scores at review time: [{ "criterion": string, "weight": number, "score": number }]
+  scores           Json?
+  totalScore       Int?
+  reviewedAt       DateTime?
+  reviewedById     String?
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
 
   application Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  assessment  Assessment? @relation(fields: [assessmentId], references: [id], onDelete: SetNull)
   assignedBy  User?       @relation("TaskAssignedBy", fields: [assignedById], references: [id], onDelete: SetNull)
   reviewedBy  User?       @relation("TaskReviewedBy", fields: [reviewedById], references: [id], onDelete: SetNull)
+}
+
+// Reusable take-home assessment brief. Insert rows directly (see src/lib/assessments.ts for
+// the JSON shapes). jobId = null makes it available for every job; set it to scope the
+// assessment to one job. Inactive assessments are hidden from the Assign dialog.
+model Assessment {
+  id                   String   @id @default(dbgenerated("(gen_random_uuid())::text"))
+  title                String // "Build a reliable RAG API"
+  role                 String? // "AI Engineer"
+  experience           String? // "2+ years experience"
+  timeEstimate         String? // "4–6 hours maximum"
+  compensation         String? // "₹6–6.6 LPA role"
+  problem              String   @db.Text // "The problem" paragraph
+  /// [{ "heading": string, "intro"?: string, "items": string[] }]
+  sections             Json     @default("[]")
+  /// [{ "criterion": string, "weight": number }] — weights should total 100
+  rubric               Json     @default("[]")
+  passThreshold        Int      @default(70)
+  submissionWindowDays Int      @default(3)
+  insight              String?  @db.Text // "What this reveals" (shown to hiring team only)
+  isActive             Boolean  @default(true)
+  jobId                String?
+  createdById          String?
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @default(now()) @updatedAt
+
+  job       Job?              @relation(fields: [jobId], references: [id], onDelete: SetNull)
+  createdBy User?             @relation("AssessmentCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  tasks     ApplicationTask[]
+
+  @@index([jobId])
 }

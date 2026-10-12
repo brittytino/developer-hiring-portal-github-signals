@@ -6,6 +6,8 @@ import { toast } from "sonner";
 import { ClipboardList, ExternalLink, Clock, CheckCircle2, XCircle, Loader2, Send } from "lucide-react";
 import { submitTask } from "@/actions/task-actions";
 import { cn } from "@/lib/utils";
+import type { AssessmentView } from "@/lib/assessments";
+import { AssessmentBrief } from "@/components/assessment-brief";
 
 type Task = {
   title: string;
@@ -14,8 +16,17 @@ type Task = {
   dueAt: string;
   submissionUrl: string | null;
   submissionNote: string | null;
+  demoUrl?: string | null;
+  timeSpentMinutes?: number | null;
   submittedAt: string | null;
   reviewStatus: "pending" | "passed" | "failed";
+  /** Structured brief when the task comes from an assessment (no hiring-team insight). */
+  assessment?: AssessmentView | null;
+};
+
+const hours = (m: number) => {
+  const h = m / 60;
+  return `${Number.isInteger(h) ? h : h.toFixed(1)} hour${h === 1 ? "" : "s"}`;
 };
 
 const fmt = (d: string) =>
@@ -84,8 +95,14 @@ export function CandidateTaskCard({
       {open && (
         <div className="mt-4 space-y-4 border-t border-[var(--border)] pt-4">
           <div>
-            <p className="label">Instructions</p>
-            <p className="whitespace-pre-wrap text-[13px] leading-relaxed text-[var(--text-2)]">{task.instructions}</p>
+            {task.assessment ? (
+              <AssessmentBrief assessment={task.assessment} />
+            ) : (
+              <>
+                <p className="label">Instructions</p>
+                <p className="whitespace-pre-wrap text-[13px] leading-relaxed text-[var(--text-2)]">{task.instructions}</p>
+              </>
+            )}
             {task.resourceUrl && (
               <a href={task.resourceUrl} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex items-center gap-1 text-[13px] font-medium text-[var(--blue)] hover:underline">
                 Open the brief / resources <ExternalLink className="h-3.5 w-3.5" />
@@ -99,6 +116,12 @@ export function CandidateTaskCard({
               <a href={task.submissionUrl ?? "#"} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 break-all text-[13px] font-semibold text-[var(--blue)] hover:underline">
                 {task.submissionUrl} <ExternalLink className="h-3.5 w-3.5 shrink-0" />
               </a>
+              {task.demoUrl && (
+                <a href={task.demoUrl} target="_blank" rel="noopener noreferrer" className="mt-1 flex items-center gap-1.5 break-all text-[13px] text-[var(--blue)] hover:underline">
+                  Demo: {task.demoUrl} <ExternalLink className="h-3.5 w-3.5 shrink-0" />
+                </a>
+              )}
+              {task.timeSpentMinutes ? <p className="mt-1 text-[12px] text-[var(--muted)]">Time spent: {hours(task.timeSpentMinutes)}</p> : null}
               {task.submissionNote && <p className="mt-1 whitespace-pre-wrap text-[13px] text-[var(--text-2)]">{task.submissionNote}</p>}
               {canSubmit && (
                 <button type="button" onClick={() => setEditing(true)} className="mt-2 text-[12px] font-semibold text-[var(--blue)] hover:underline">
@@ -119,8 +142,11 @@ export function CandidateTaskCard({
                   const res = await submitTask({
                     applicationId,
                     submissionUrl: String(f.get("submissionUrl") || ""),
+                    demoUrl: String(f.get("demoUrl") || ""),
+                    timeSpentHours: String(f.get("timeSpentHours") || ""),
                     submissionNote: String(f.get("submissionNote") || ""),
-                  });
+                    confirmOwnWork: f.get("confirmOwnWork") === "on",
+                  } as Parameters<typeof submitTask>[0]);
                   if (res?.error) return setError(res.error);
                   toast.success("Task submitted — the hiring team has been notified.");
                   setEditing(false);
@@ -129,7 +155,7 @@ export function CandidateTaskCard({
               }}
             >
               <div>
-                <label className="label" htmlFor={`sub-url-${applicationId}`}>Link to your work</label>
+                <label className="label" htmlFor={`sub-url-${applicationId}`}>Repository or source archive link</label>
                 <input
                   id={`sub-url-${applicationId}`}
                   name="submissionUrl"
@@ -140,19 +166,54 @@ export function CandidateTaskCard({
                   placeholder="https://github.com/you/your-solution"
                 />
               </div>
+              <div className="grid gap-3 sm:grid-cols-[1fr_10rem]">
+                <div>
+                  <label className="label" htmlFor={`sub-demo-${applicationId}`}>
+                    Live demo / video link <span className="font-normal text-[var(--muted)]">(optional)</span>
+                  </label>
+                  <input
+                    id={`sub-demo-${applicationId}`}
+                    name="demoUrl"
+                    type="url"
+                    className="field"
+                    defaultValue={task.demoUrl ?? ""}
+                    placeholder="https://…"
+                  />
+                </div>
+                <div>
+                  <label className="label" htmlFor={`sub-time-${applicationId}`}>
+                    Hours spent <span className="font-normal text-[var(--muted)]">(optional)</span>
+                  </label>
+                  <input
+                    id={`sub-time-${applicationId}`}
+                    name="timeSpentHours"
+                    type="number"
+                    min={0.25}
+                    max={200}
+                    step={0.25}
+                    className="field"
+                    defaultValue={task.timeSpentMinutes ? task.timeSpentMinutes / 60 : ""}
+                    placeholder="e.g. 5"
+                  />
+                </div>
+              </div>
               <div>
                 <label className="label" htmlFor={`sub-note-${applicationId}`}>
-                  Note for the hiring team <span className="font-normal text-[var(--muted)]">(optional)</span>
+                  Notes, trade-offs and limitations <span className="font-normal text-[var(--muted)]">(optional)</span>
                 </label>
                 <textarea
                   id={`sub-note-${applicationId}`}
                   name="submissionNote"
                   className="field-area min-h-[5rem]"
-                  maxLength={2000}
+                  maxLength={4000}
                   defaultValue={task.submissionNote ?? ""}
-                  placeholder="How to run it, decisions you made, anything you'd improve with more time."
+                  placeholder="How to run it, key decisions, test results, known limitations and what you'd improve with more time."
                 />
               </div>
+              <label className="flex items-start gap-2 text-[13px] text-[var(--text-2)]">
+                <input type="checkbox" name="confirmOwnWork" required className="mt-0.5 h-4 w-4 accent-[var(--blue)]" />
+                <span>I confirm this is my own work and I can explain the decisions in an interview.</span>
+              </label>
               {error && <p className="text-[13px] font-medium text-[var(--danger)]">{error}</p>}
               <div className="flex items-center gap-2">
                 <button type="submit" className="btn btn-primary" disabled={pending}>

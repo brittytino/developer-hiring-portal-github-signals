@@ -6,6 +6,7 @@ import { fetchGitHubActivity } from "@/lib/github";
 import { accessibleJobsWhere } from "@/lib/job-access";
 import { calculateProfileCompletion } from "@/lib/profile";
 import { isRecentlyActive } from "@/lib/scoring";
+import { assessmentSelect, toAssessmentView, type RubricScore } from "@/lib/assessments";
 import type { Metadata } from "next";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -55,11 +56,15 @@ export default async function HRCandidatePage({ params }: Props) {
         select: {
           title: true, instructions: true, resourceUrl: true, dueAt: true, submissionUrl: true,
           submissionNote: true, submittedAt: true, reviewStatus: true, reviewNote: true,
+          demoUrl: true, timeSpentMinutes: true, scores: true, totalScore: true,
+          assessment: { select: assessmentSelect },
         },
       },
     },
     orderBy: { createdAt: "desc" },
   });
+
+  const applicationsView = applications.map((app) => ({ ...app, task: app.task ? { ...app.task, scores: (app.task.scores as RubricScore[] | null) ?? null, assessment: app.task.assessment ? toAssessmentView(app.task.assessment, { includeInsight: true }) : null } : null }));
 
   // Recruiters may only view candidates who applied to a job they own or manage.
   if (!isAdmin && applications.length === 0) notFound();
@@ -86,7 +91,7 @@ export default async function HRCandidatePage({ params }: Props) {
     <div className="max-w-[1200px] mx-auto w-full pb-12">
       <HRCandidateClient
         profile={profile}
-        applications={applications}
+        applications={applicationsView}
         githubActivity={githubActivity}
         completion={completion}
         recentlyActive={recentlyActive}

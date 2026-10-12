@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { bulkStartReview } from "@/actions/hr-actions";
 import { AssignTaskDialog, reportBulk, type TaskTemplate } from "../application-status-changer";
+import type { AssessmentView } from "@/lib/assessments";
 import {
   Dialog,
   DialogContent,
@@ -40,9 +41,11 @@ interface JobApplicationsClientProps {
   applications: any[];
   /** Latest task used on this job; prefills single and bulk assignment. */
   taskTemplate?: TaskTemplate | null;
+  /** Saved assessments for this job (Assign dialog picker). */
+  assessments?: AssessmentView[];
 }
 
-export function JobApplicationsClient({ job, applications, taskTemplate = null }: JobApplicationsClientProps) {
+export function JobApplicationsClient({ job, applications, taskTemplate = null, assessments = [] }: JobApplicationsClientProps) {
   const router = useRouter();
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [bulkAssignOpen, setBulkAssignOpen] = useState(false);
@@ -458,6 +461,7 @@ export function JobApplicationsClient({ job, applications, taskTemplate = null }
             onOpenChange={setBulkAssignOpen}
             applicationIds={assignEligible.map((a) => a.id)}
             template={taskTemplate}
+            assessments={assessments}
             onDone={() => {
               setSelected(new Set());
               router.refresh();
@@ -586,7 +590,7 @@ Missing: ${app.match.missingSkills.join(", ") || "none"}` : undefined}
                       {/* Actions */}
                       <td className="py-4 px-6 text-right">
                         <div className="flex items-center justify-end gap-2">
-                          <ApplicationStatusChanger applicationId={app.id} jobId={app.job.id} currentStatus={app.status} task={app.task ?? null} candidateName={app.user.name} taskTemplate={taskTemplate} />
+                          <ApplicationStatusChanger applicationId={app.id} jobId={app.job.id} currentStatus={app.status} task={app.task ?? null} candidateName={app.user.name} taskTemplate={taskTemplate} assessments={assessments} />
                         </div>
                       </td>
                     </tr>

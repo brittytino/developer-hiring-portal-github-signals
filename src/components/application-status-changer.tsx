@@ -17,6 +17,8 @@ import { Button } from "@/components/ui/button";
 import { Loader2, ClipboardList, ExternalLink, CheckCircle2, XCircle, Clock } from "lucide-react";
 import { PIPELINE, STAGE_LABEL, canTransition, isPastDue, nextAction, taskBadge } from "@/lib/pipeline";
 import { cn } from "@/lib/utils";
+import { assessmentToInstructions, rubricTotal, type AssessmentView, type RubricScore } from "@/lib/assessments";
+import { AssessmentBrief } from "@/components/assessment-brief";
 
 export type ApplicationTaskView = {
   title: string;
@@ -28,6 +30,11 @@ export type ApplicationTaskView = {
   submittedAt: string | Date | null;
   reviewStatus: TaskReviewStatus;
   reviewNote: string | null;
+  demoUrl?: string | null;
+  timeSpentMinutes?: number | null;
+  scores?: RubricScore[] | null;
+  totalScore?: number | null;
+  assessment?: AssessmentView | null;
 };
 
 const CONFIRM: Partial<Record<ApplicationStatus, { title: string; description: string }>> = {
@@ -57,14 +64,6 @@ export function reportBulk(
 const fmt = (d: string | Date) =>
   new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" }).format(new Date(d));
 
-/** Default deadline: 3 days from now at 23:59 local time, formatted for <input type="datetime-local">. */
-function defaultDue() {
-  const d = new Date(Date.now() + 3 * 86_400_000);
-  d.setHours(23, 59, 0, 0);
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-}
-
 const TONE: Record<string, string> = {
   info: "border-sky-500/30 bg-sky-500/10 text-sky-600 dark:text-sky-300",
   warn: "border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-300",
@@ -79,6 +78,7 @@ export function ApplicationStatusChanger({
   task = null,
   candidateName,
   taskTemplate = null,
+  assessments = [],
 }: {
   applicationId: string;
   jobId: string;
@@ -87,6 +87,8 @@ export function ApplicationStatusChanger({
   candidateName?: string | null;
   /** Latest task used on this job — prefills the form for late applicants. */
   taskTemplate?: TaskTemplate | null;
+  /** Saved assessments available for this job (Assign dialog picker). */
+  assessments?: AssessmentView[];
 }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -195,7 +197,7 @@ export function ApplicationStatusChanger({
           )}
           title="View task details"
         >
-          <ClipboardList className="h-3 w-3" /> {badge.label}
+          <ClipboardList className="h-3 w-3" /> {badge.label}{typeof task?.totalScore === "number" ? ` · ${task.totalScore}/100` : ""}
         </button>
       )}
 
@@ -229,6 +231,7 @@ export function ApplicationStatusChanger({
         candidateName={candidateName}
         existing={task && !task.submittedAt ? task : null}
         template={taskTemplate}
+        assessments={assessments}
         onDone={() => router.refresh()}
       />
 
@@ -246,12 +249,23 @@ export function ApplicationStatusChanger({
   );
 }
 
-export type TaskTemplate = { title: string; instructions: string; resourceUrl: string | null };
+export type TaskTemplate = { title: string; instructions: string; resourceUrl: string | null; assessmentId?: string | null };
+
+const pad2 = (n: number) => String(n).padStart(2, "0");
+const toLocalInput = (d: Date) =>
+  `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}T${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+/** Deadline `days` from now at 23:59 local time. */
+const dueInDays = (days: number) => {
+  const d = new Date(Date.now() + days * 86_400_000);
+  d.setHours(23, 59, 0, 0);
+  return toLocalInput(d);
+};
 
 /**
  * Assign (or edit) an assessment task. Pass `applicationId` for one candidate, or
  * `applicationIds` to assign the same task to many — each still gets their own task,
- * deadline, submission and review.
+ * deadline, submission and review. Pick a saved assessment to fill the brief, or write
+ * a custom task.
  */
 export function AssignTaskDialog({
   open,
@@ -261,6 +275,7 @@ export function AssignTaskDialog({
   candidateName,
   existing = null,
   template = null,
+  assessments = [],
   onDone,
 }: {
   open: boolean;
@@ -270,24 +285,55 @@ export function AssignTaskDialog({
   candidateName?: string | null;
   existing?: ApplicationTaskView | null;
   template?: TaskTemplate | null;
+  assessments?: AssessmentView[];
   onDone: () => void;
 }) {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState("");
   const bulk = !applicationId && !!applicationIds;
   const count = applicationIds?.length ?? 1;
-  const prefill = existing ?? template;
+
+  // Initial values: the task being edited, else the job's last task, else empty.
+  const initial = existing
+    ? { assessmentId: existing.assessment?.id ?? "", title: existing.title, instructions: existing.instructions, resourceUrl: existing.resourceUrl ?? "", due: toLocalInput(new Date(existing.dueAt)) }
+    : template
+      ? { assessmentId: template.assessmentId ?? "", title: template.title, instructions: template.instructions, resourceUrl: template.resourceUrl ?? "", due: "" }
+      : { assessmentId: "", title: "", instructions: "", resourceUrl: "", due: "" };
+  const initialAssessment = assessments.find((a) => a.id === initial.assessmentId) ?? null;
+
+  const [assessmentId, setAssessmentId] = useState(initialAssessment ? initial.assessmentId : "");
+  const [title, setTitle] = useState(initial.title);
+  const [instructions, setInstructions] = useState(initial.instructions);
+  const [due, setDue] = useState(initial.due || dueInDays(initialAssessment?.submissionWindowDays ?? 3));
+  const selected = assessments.find((a) => a.id === assessmentId) ?? null;
   const fromTemplate = !existing && !!template;
 
-  const toLocalInput = (d: string | Date) => {
-    const x = new Date(d);
-    const pad = (n: number) => String(n).padStart(2, "0");
-    return `${x.getFullYear()}-${pad(x.getMonth() + 1)}-${pad(x.getDate())}T${pad(x.getHours())}:${pad(x.getMinutes())}`;
+  // Reset the form each time the dialog opens.
+  const [lastOpen, setLastOpen] = useState(open);
+  if (open !== lastOpen) {
+    setLastOpen(open);
+    if (open) {
+      setAssessmentId(initialAssessment ? initial.assessmentId : "");
+      setTitle(initial.title);
+      setInstructions(initial.instructions);
+      setDue(initial.due || dueInDays(initialAssessment?.submissionWindowDays ?? 3));
+      setError("");
+    }
+  }
+
+  const chooseAssessment = (id: string) => {
+    setAssessmentId(id);
+    const a = assessments.find((x) => x.id === id);
+    if (a) {
+      setTitle(a.title);
+      setInstructions(assessmentToInstructions(a));
+      setDue(dueInDays(a.submissionWindowDays));
+    }
   };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-xl">
+      <DialogContent className="max-w-2xl">
         <DialogHeader>
           <DialogTitle>
             {existing ? "Edit assessment task" : bulk ? `Assign a task to ${count} applicant${count === 1 ? "" : "s"}` : "Assign an assessment task"}
@@ -304,18 +350,18 @@ export function AssignTaskDialog({
           )}
         </DialogHeader>
         <form
-          className="space-y-4"
+          className="space-y-4 max-h-[65vh] overflow-y-auto pr-1"
           onSubmit={(e) => {
             e.preventDefault();
             const f = new FormData(e.currentTarget);
-            const dueLocal = String(f.get("dueAt") || "");
             setError("");
             const fields = {
-              title: String(f.get("title") || ""),
-              instructions: String(f.get("instructions") || ""),
+              title,
+              instructions,
               resourceUrl: String(f.get("resourceUrl") || ""),
+              assessmentId: assessmentId || "",
               // datetime-local has no zone: interpret it in the recruiter's browser time.
-              dueAt: dueLocal ? new Date(dueLocal).toISOString() : "",
+              dueAt: due ? new Date(due).toISOString() : "",
             };
             startTransition(async () => {
               if (bulk) {
@@ -332,31 +378,53 @@ export function AssignTaskDialog({
             });
           }}
         >
+          {assessments.length > 0 && (
+            <div>
+              <label className="label" htmlFor="task-assessment">Assessment</label>
+              <select id="task-assessment" className="field" value={assessmentId} onChange={(e) => chooseAssessment(e.target.value)}>
+                <option value="">Custom task (write your own)</option>
+                {assessments.map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.role ? `${a.role} — ` : ""}{a.title}{a.timeEstimate ? ` (${a.timeEstimate})` : ""}
+                  </option>
+                ))}
+              </select>
+              {selected && (
+                <details className="mt-2 rounded-xl border border-[var(--border)] bg-[var(--surface-2)] p-3">
+                  <summary className="cursor-pointer text-[12.5px] font-semibold text-[var(--blue)]">Preview the brief candidates will see</summary>
+                  <div className="mt-3"><AssessmentBrief assessment={selected} showInsight /></div>
+                </details>
+              )}
+            </div>
+          )}
           <div>
             <label className="label" htmlFor="task-title">Task title</label>
-            <input id="task-title" name="title" className="field" required maxLength={120} defaultValue={prefill?.title ?? ""} placeholder="e.g. Build a REST endpoint with tests" />
+            <input id="task-title" name="title" className="field" required maxLength={120} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Build a REST endpoint with tests" />
           </div>
-          <div>
-            <label className="label" htmlFor="task-instructions">Instructions</label>
-            <textarea
-              id="task-instructions"
-              name="instructions"
-              className="field-area min-h-[9rem]"
-              required
-              minLength={20}
-              maxLength={8000}
-              defaultValue={prefill?.instructions ?? ""}
-              placeholder={"What to build, requirements, and how it will be evaluated.\nAsk for a link to a GitHub repo or deployed demo."}
-            />
-          </div>
+          {!selected && (
+            <div>
+              <label className="label" htmlFor="task-instructions">Instructions</label>
+              <textarea
+                id="task-instructions"
+                name="instructions"
+                className="field-area min-h-[9rem]"
+                required
+                minLength={20}
+                maxLength={8000}
+                value={instructions}
+                onChange={(e) => setInstructions(e.target.value)}
+                placeholder={"What to build, requirements, and how it will be evaluated.\nAsk for a link to a GitHub repo or deployed demo."}
+              />
+            </div>
+          )}
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label className="label" htmlFor="task-resource">Brief / resources link <span className="text-[var(--muted)] font-normal">(optional)</span></label>
-              <input id="task-resource" name="resourceUrl" type="url" className="field" defaultValue={prefill?.resourceUrl ?? ""} placeholder="https://…" />
+              <input id="task-resource" name="resourceUrl" type="url" className="field" defaultValue={initial.resourceUrl} placeholder="https://…" />
             </div>
             <div>
-              <label className="label" htmlFor="task-due">Due</label>
-              <input id="task-due" name="dueAt" type="datetime-local" className="field" required defaultValue={existing ? toLocalInput(existing.dueAt) : defaultDue()} />
+              <label className="label" htmlFor="task-due">Due {selected && <span className="font-normal text-[var(--muted)]">({selected.submissionWindowDays}-day window)</span>}</label>
+              <input id="task-due" name="dueAt" type="datetime-local" className="field" required value={due} onChange={(e) => setDue(e.target.value)} />
             </div>
           </div>
           {error && <p className="text-[13px] font-medium text-[var(--danger)]">{error}</p>}
@@ -374,6 +442,11 @@ export function AssignTaskDialog({
     </Dialog>
   );
 }
+
+const hoursLabel = (m: number) => {
+  const h = m / 60;
+  return `${Number.isInteger(h) ? h : h.toFixed(1)} hour${h === 1 ? "" : "s"}`;
+};
 
 function ReviewTaskDialog({
   open,
@@ -393,14 +466,30 @@ function ReviewTaskDialog({
   const [pending, startTransition] = useTransition();
   const [note, setNote] = useState("");
   const [error, setError] = useState("");
+  const rubric = task.assessment?.rubric ?? [];
+  const threshold = task.assessment?.passThreshold ?? 70;
+  const [scores, setScores] = useState<Record<string, string>>({});
 
   const overdue = isPastDue(task.dueAt);
   const reviewable = task.reviewStatus === "pending" && (!!task.submittedAt || overdue);
+  const scoring = reviewable && rubric.length > 0 && !!task.submittedAt;
+
+  const weightTotal = rubricTotal(rubric) || 100;
+  const allScored = rubric.every((r) => scores[r.criterion] !== undefined && scores[r.criterion] !== "");
+  const liveTotal = Math.round(
+    (rubric.reduce((sum, r) => sum + Math.min(r.weight, Math.max(0, Number(scores[r.criterion]) || 0)), 0) / weightTotal) * 100
+  );
+  const meets = liveTotal >= threshold;
 
   const submit = (result: "passed" | "failed") =>
     startTransition(async () => {
       setError("");
-      const res = await reviewTask({ applicationId, result, note: note.trim() || undefined });
+      const res = await reviewTask({
+        applicationId,
+        result,
+        note: note.trim() || undefined,
+        scores: scoring ? rubric.map((r) => ({ criterion: r.criterion, score: Number(scores[r.criterion]) })) : undefined,
+      });
       if (res?.error) return setError(res.error);
       toast.success(result === "passed" ? "Passed — moved to Interview. The candidate has been emailed." : "Marked as not passed — the application was rejected and the candidate notified.");
       onOpenChange(false);
@@ -409,7 +498,7 @@ function ReviewTaskDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-xl">
+      <DialogContent className="max-w-2xl">
         <DialogHeader>
           <DialogTitle>{task.title}</DialogTitle>
           <DialogDescription>
@@ -417,18 +506,25 @@ function ReviewTaskDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-4 max-h-[55vh] overflow-y-auto pr-1">
-          <div>
-            <p className="label">Instructions</p>
-            <p className="whitespace-pre-wrap rounded-xl border border-[var(--border)] bg-[var(--surface-2)] p-3 text-[13px] leading-relaxed text-[var(--text-2)]">
-              {task.instructions}
-            </p>
-            {task.resourceUrl && (
-              <a href={task.resourceUrl} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex items-center gap-1 text-[13px] font-medium text-[var(--blue)] hover:underline">
-                Brief / resources <ExternalLink className="h-3.5 w-3.5" />
-              </a>
-            )}
-          </div>
+        <div className="space-y-4 max-h-[60vh] overflow-y-auto pr-1">
+          {task.assessment ? (
+            <details className="rounded-xl border border-[var(--border)] bg-[var(--surface-2)] p-3">
+              <summary className="cursor-pointer text-[12.5px] font-semibold text-[var(--blue)]">View the assessment brief</summary>
+              <div className="mt-3"><AssessmentBrief assessment={task.assessment} showInsight /></div>
+            </details>
+          ) : (
+            <div>
+              <p className="label">Instructions</p>
+              <p className="whitespace-pre-wrap rounded-xl border border-[var(--border)] bg-[var(--surface-2)] p-3 text-[13px] leading-relaxed text-[var(--text-2)]">
+                {task.instructions}
+              </p>
+            </div>
+          )}
+          {task.resourceUrl && (
+            <a href={task.resourceUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-[13px] font-medium text-[var(--blue)] hover:underline">
+              Brief / resources <ExternalLink className="h-3.5 w-3.5" />
+            </a>
+          )}
 
           <div>
             <p className="label">Submission</p>
@@ -437,8 +533,15 @@ function ReviewTaskDialog({
                 <a href={task.submissionUrl ?? "#"} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 break-all text-[13px] font-semibold text-[var(--blue)] hover:underline">
                   {task.submissionUrl} <ExternalLink className="h-3.5 w-3.5 shrink-0" />
                 </a>
+                {task.demoUrl && (
+                  <a href={task.demoUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 break-all text-[13px] text-[var(--blue)] hover:underline">
+                    Demo: {task.demoUrl} <ExternalLink className="h-3.5 w-3.5 shrink-0" />
+                  </a>
+                )}
                 {task.submissionNote && <p className="whitespace-pre-wrap text-[13px] text-[var(--text-2)]">{task.submissionNote}</p>}
-                <p className="text-[12px] text-[var(--muted)]">Submitted {fmt(task.submittedAt)} IST</p>
+                <p className="text-[12px] text-[var(--muted)]">
+                  Submitted {fmt(task.submittedAt)} IST{task.timeSpentMinutes ? ` · reported ${hoursLabel(task.timeSpentMinutes)}` : ""}
+                </p>
               </div>
             ) : (
               <p className="flex items-center gap-2 rounded-xl border border-dashed border-[var(--border-2)] p-3 text-[13px] text-[var(--muted)]">
@@ -447,18 +550,69 @@ function ReviewTaskDialog({
             )}
           </div>
 
+          {scoring && (
+            <div>
+              <p className="label">Score against the rubric</p>
+              <div className="rounded-xl border border-[var(--border)] divide-y divide-[var(--border)]">
+                {rubric.map((r) => (
+                  <label key={r.criterion} className="flex items-center justify-between gap-3 px-3 py-2">
+                    <span className="text-[13px] text-[var(--text-2)]">{r.criterion}</span>
+                    <span className="flex items-center gap-1.5 shrink-0">
+                      <input
+                        type="number"
+                        min={0}
+                        max={r.weight}
+                        step={0.5}
+                        inputMode="decimal"
+                        aria-label={`${r.criterion} score out of ${r.weight}`}
+                        className="field h-8 w-20 text-right tabular-nums"
+                        value={scores[r.criterion] ?? ""}
+                        onChange={(e) => setScores((s) => ({ ...s, [r.criterion]: e.target.value }))}
+                      />
+                      <span className="w-10 text-[12px] text-[var(--muted)] tabular-nums">/ {r.weight}</span>
+                    </span>
+                  </label>
+                ))}
+                <div className="flex items-center justify-between px-3 py-2.5">
+                  <span className="text-[13px] font-semibold text-[var(--text)]">Total</span>
+                  <span className="flex items-center gap-2">
+                    <span className="text-[15px] font-bold tabular-nums text-[var(--text)]">{allScored ? liveTotal : "—"}/100</span>
+                    {allScored && (
+                      <span className={cn("rounded-full border px-2 py-0.5 text-[11px] font-semibold", meets ? TONE.success : TONE.warn)}>
+                        {meets ? `Meets ${threshold}` : `Below ${threshold}`}
+                      </span>
+                    )}
+                  </span>
+                </div>
+              </div>
+            </div>
+          )}
+
           {task.reviewStatus !== "pending" ? (
             <div className={cn("rounded-xl border p-3 text-[13px]", task.reviewStatus === "passed" ? TONE.success : TONE.danger)}>
               <p className="font-semibold flex items-center gap-1.5">
                 {task.reviewStatus === "passed" ? <CheckCircle2 className="h-4 w-4" /> : <XCircle className="h-4 w-4" />}
                 {task.reviewStatus === "passed" ? "Passed — moved to Interview" : "Not passed — application rejected"}
+                {typeof task.totalScore === "number" && <span className="ml-auto tabular-nums">{task.totalScore}/100</span>}
               </p>
-              {task.reviewNote && <p className="mt-1 whitespace-pre-wrap opacity-90">{task.reviewNote}</p>}
+              {Array.isArray(task.scores) && task.scores.length > 0 && (
+                <ul className="mt-2 space-y-0.5 text-[12.5px] opacity-90">
+                  {task.scores.map((s) => (
+                    <li key={s.criterion} className="flex justify-between gap-3"><span>{s.criterion}</span><span className="tabular-nums">{s.score} / {s.weight}</span></li>
+                  ))}
+                </ul>
+              )}
+              {task.reviewNote && <p className="mt-2 whitespace-pre-wrap opacity-90">{task.reviewNote}</p>}
             </div>
           ) : reviewable ? (
             <div>
-              <label className="label" htmlFor="review-note">Review note <span className="text-[var(--muted)] font-normal">(optional, internal)</span></label>
-              <textarea id="review-note" className="field-area min-h-[5rem]" value={note} onChange={(e) => setNote(e.target.value)} maxLength={2000} placeholder="What stood out, or why it didn't pass." />
+              <label className="label" htmlFor="review-note">
+                Review note{" "}
+                <span className="text-[var(--muted)] font-normal">
+                  {scoring && allScored ? "(required if your decision goes against the threshold)" : "(optional, internal)"}
+                </span>
+              </label>
+              <textarea id="review-note" className="field-area min-h-[5rem]" value={note} onChange={(e) => setNote(e.target.value)} maxLength={2000} placeholder="What stood out, critical gaps, or why you're deciding against the score." />
             </div>
           ) : null}
           {error && <p className="text-[13px] font-medium text-[var(--danger)]">{error}</p>}
@@ -470,11 +624,11 @@ function ReviewTaskDialog({
           </Button>
           {reviewable && (
             <>
-              <Button variant="danger" onClick={() => submit("failed")} disabled={pending}>
+              <Button variant="danger" onClick={() => submit("failed")} disabled={pending || (scoring && !allScored)}>
                 Not passed — reject
               </Button>
               {task.submittedAt && (
-                <Button onClick={() => submit("passed")} disabled={pending}>
+                <Button onClick={() => submit("passed")} disabled={pending || (scoring && !allScored)}>
                   {pending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                   Passed — move to interview
                 </Button>

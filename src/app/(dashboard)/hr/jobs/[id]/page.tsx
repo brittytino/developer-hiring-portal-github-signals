@@ -7,6 +7,7 @@ import { Users } from "lucide-react";
 import { getJobAccess } from "@/lib/job-access";
 import { JobManagersPanel } from "@/components/hr/job-managers-panel";
 import { computeJobMatch } from "@/lib/scoring";
+import { assessmentSelect, toAssessmentView, type RubricScore } from "@/lib/assessments";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -81,6 +82,8 @@ export default async function JobApplicationsPage({ params }: Props) {
         select: {
           title: true, instructions: true, resourceUrl: true, dueAt: true, submissionUrl: true,
           submissionNote: true, submittedAt: true, reviewStatus: true, reviewNote: true,
+          demoUrl: true, timeSpentMinutes: true, scores: true, totalScore: true,
+          assessment: { select: assessmentSelect },
         },
       },
     },
@@ -91,12 +94,22 @@ export default async function JobApplicationsPage({ params }: Props) {
   const taskTemplate = await prisma.applicationTask.findFirst({
     where: { application: { jobId: job.id } },
     orderBy: { createdAt: "desc" },
-    select: { title: true, instructions: true, resourceUrl: true },
+    select: { title: true, instructions: true, resourceUrl: true, assessmentId: true },
   });
 
   // Match score per applicant: skill fit with this job + their GitHub Signal.
+  // Saved assessments for the Assign dialog: global ones plus any scoped to this job.
+  const assessments = (
+    await prisma.assessment.findMany({
+      where: { isActive: true, OR: [{ jobId: null }, { jobId: job.id }] },
+      select: assessmentSelect,
+      orderBy: [{ jobId: { sort: "desc", nulls: "last" } }, { createdAt: "desc" }],
+    })
+  ).map((a) => toAssessmentView(a, { includeInsight: true }));
+
   const applicationsWithMatch = applications.map((app) => ({
     ...app,
+    task: app.task ? { ...app.task, scores: (app.task.scores as RubricScore[] | null) ?? null, assessment: app.task.assessment ? toAssessmentView(app.task.assessment, { includeInsight: true }) : null } : null,
     match: computeJobMatch({
       jobSkills: job.skills,
       candidateSkills: app.user.profile?.skills,
@@ -116,7 +129,7 @@ export default async function JobApplicationsPage({ params }: Props) {
           </span>
         </div>
       )}
-      <JobApplicationsClient job={job} applications={applicationsWithMatch} taskTemplate={taskTemplate} />
+      <JobApplicationsClient job={job} applications={applicationsWithMatch} taskTemplate={taskTemplate} assessments={assessments} />
       {access.canEditJob && (
         <JobManagersPanel
           jobId={job.id}

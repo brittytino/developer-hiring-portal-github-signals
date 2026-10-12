@@ -21,6 +21,7 @@ import { MotionDiv } from "@/components/dashboard/motion-wrapper";
 import { HelpTip } from "@/components/ui/help-tip";
 import { CandidateTaskCard } from "@/components/profile/candidate-task-card";
 import { isPastDue } from "@/lib/pipeline";
+import { toAssessmentView } from "@/lib/assessments";
 
 export const metadata: Metadata = { title: "Applications | Crew" };
 
@@ -54,7 +55,14 @@ export default async function ApplicationsPage({
       task: {
         select: {
           title: true, instructions: true, resourceUrl: true, dueAt: true, submissionUrl: true,
-          submissionNote: true, submittedAt: true, reviewStatus: true,
+          submissionNote: true, submittedAt: true, reviewStatus: true, demoUrl: true, timeSpentMinutes: true,
+          // Candidate view: never select the hiring-team-only "insight" field.
+          assessment: {
+            select: {
+              id: true, title: true, role: true, experience: true, timeEstimate: true, compensation: true,
+              problem: true, sections: true, rubric: true, passThreshold: true, submissionWindowDays: true,
+            },
+          },
         },
       },
     },
@@ -227,6 +235,7 @@ export default async function ApplicationsPage({
                             ...app.task,
                             dueAt: app.task.dueAt.toISOString(),
                             submittedAt: app.task.submittedAt?.toISOString() ?? null,
+                            assessment: app.task.assessment ? toAssessmentView(app.task.assessment) : null,
                           }}
                         />
                       )}

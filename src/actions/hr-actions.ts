@@ -11,6 +11,8 @@ import { apiRatelimit } from "@/lib/rate-limit";
 import { getJobAccess } from "@/lib/job-access";
 import { notifyApplicationStatusChange, notifyTaskAssigned } from "@/lib/application-updates";
 import { canTransition } from "@/lib/pipeline";
+import { parseRubric, rubricTotal, type RubricScore } from "@/lib/assessments";
+import { Prisma } from "@prisma/client";
 import { after } from "next/server";
 
 const APPLICATION_STATUSES: ApplicationStatus[] = ["applied", "reviewing", "assessment", "interview", "offer", "rejected"];
@@ -480,11 +482,12 @@ const taskFieldsSchema = z.object({
     .optional()
     .or(z.literal("").transform(() => undefined)),
   dueAt: z.string().min(1, "Choose a due date."),
+  assessmentId: z.string().min(1).optional().or(z.literal("").transform(() => undefined)),
 });
 
 const assignTaskSchema = taskFieldsSchema.extend({ applicationId: z.string().min(1) });
 
-type TaskFields = { title: string; instructions: string; resourceUrl?: string; dueAt: Date };
+type TaskFields = { title: string; instructions: string; resourceUrl?: string; dueAt: Date; assessmentId?: string };
 type Viewer = { id: string; role?: string | null };
 
 function parseDue(value: string): { dueAt: Date } | { error: string } {
@@ -524,15 +527,29 @@ async function assignTaskToApplication(
     return { ok: false, reason: "Already submitted their task — review it instead." };
   }
 
-  const { title, instructions, resourceUrl, dueAt } = fields;
+  const { title, instructions, resourceUrl, dueAt, assessmentId } = fields;
+  if (assessmentId) {
+    const assessment = await prisma.assessment.findUnique({
+      where: { id: assessmentId },
+      select: { isActive: true, jobId: true },
+    });
+    if (!assessment || !assessment.isActive) return { ok: false, reason: "That assessment is no longer available." };
+    if (assessment.jobId && assessment.jobId !== app.jobId) {
+      return { ok: false, reason: "That assessment belongs to a different job." };
+    }
+  }
+
   await prisma.$transaction([
     prisma.applicationTask.upsert({
       where: { applicationId },
-      create: { applicationId, title, instructions, resourceUrl, dueAt, assignedById: viewer.id },
+      create: { applicationId, title, instructions, resourceUrl, dueAt, assessmentId: assessmentId ?? null, assignedById: viewer.id },
       update: {
-        title, instructions, resourceUrl: resourceUrl ?? null, dueAt, assignedById: viewer.id,
+        title, instructions, resourceUrl: resourceUrl ?? null, dueAt, assessmentId: assessmentId ?? null, assignedById: viewer.id,
         ...(replacing
-          ? { submissionUrl: null, submissionNote: null, submittedAt: null, reviewStatus: "pending" as const, reviewNote: null, reviewedAt: null, reviewedById: null }
+          ? {
+              submissionUrl: null, submissionNote: null, demoUrl: null, timeSpentMinutes: null, submittedAt: null,
+              reviewStatus: "pending" as const, reviewNote: null, scores: Prisma.DbNull, totalScore: null, reviewedAt: null, reviewedById: null,
+            }
           : {}),
       },
     }),
@@ -561,9 +578,9 @@ export async function assignTask(input: z.input<typeof assignTaskSchema>) {
   const due = parseDue(parsed.data.dueAt);
   if ("error" in due) return { error: due.error };
 
-  const { applicationId, title, instructions, resourceUrl } = parsed.data;
+  const { applicationId, title, instructions, resourceUrl, assessmentId } = parsed.data;
   const result = await assignTaskToApplication(session.user, applicationId, {
-    title, instructions, resourceUrl, dueAt: due.dueAt,
+    title, instructions, resourceUrl, assessmentId, dueAt: due.dueAt,
   });
   if (!result.ok) return { error: result.reason };
 
@@ -648,14 +665,14 @@ export async function bulkAssignTask(input: z.input<typeof bulkAssignSchema>): P
   const due = parseDue(parsed.data.dueAt);
   if ("error" in due) return { error: due.error };
 
-  const { applicationIds, title, instructions, resourceUrl } = parsed.data;
+  const { applicationIds, title, instructions, resourceUrl, assessmentId } = parsed.data;
   const names = await applicantNames(applicationIds);
   const result: BulkResult = { updated: 0, skipped: [] };
   const assigned: string[] = [];
   const jobIds = new Set<string>();
 
   for (const applicationId of applicationIds) {
-    const r = await assignTaskToApplication(session.user, applicationId, { title, instructions, resourceUrl, dueAt: due.dueAt });
+    const r = await assignTaskToApplication(session.user, applicationId, { title, instructions, resourceUrl, assessmentId, dueAt: due.dueAt });
     if (r.ok) {
       assigned.push(applicationId);
       jobIds.add(r.jobId);
@@ -677,6 +694,8 @@ const reviewTaskSchema = z.object({
   applicationId: z.string().min(1),
   result: z.enum(["passed", "failed"]),
   note: z.string().trim().max(2000).optional(),
+  /** Required when the task uses an assessment with a rubric. */
+  scores: z.array(z.object({ criterion: z.string(), score: z.coerce.number().min(0) })).max(30).optional(),
 });
 
 export async function reviewTask(input: z.input<typeof reviewTaskSchema>) {
@@ -690,7 +709,18 @@ export async function reviewTask(input: z.input<typeof reviewTaskSchema>) {
 
   const app = await prisma.application.findUnique({
     where: { id: applicationId },
-    select: { jobId: true, status: true, task: { select: { submittedAt: true, reviewStatus: true, dueAt: true } } },
+    select: {
+      jobId: true,
+      status: true,
+      task: {
+        select: {
+          submittedAt: true,
+          reviewStatus: true,
+          dueAt: true,
+          assessment: { select: { rubric: true, passThreshold: true } },
+        },
+      },
+    },
   });
   if (!app?.task) return { error: "No task has been assigned to this applicant." };
 
@@ -703,11 +733,42 @@ export async function reviewTask(input: z.input<typeof reviewTaskSchema>) {
     return { error: "Wait for the submission or the deadline before marking it as not passed." };
   }
 
+  // Rubric scoring (assessment-based tasks). A submitted task must be scored on every
+  // criterion; the total is out of 100. Deciding against the pass threshold needs a reason.
+  const rubric = parseRubric(app.task.assessment?.rubric);
+  let scored: RubricScore[] | null = null;
+  let totalScore: number | null = null;
+  if (rubric.length > 0 && app.task.submittedAt) {
+    const given = new Map((parsed.data.scores ?? []).map((s) => [s.criterion, s.score]));
+    scored = [];
+    for (const item of rubric) {
+      const score = given.get(item.criterion);
+      if (score === undefined) return { error: `Score every criterion — "${item.criterion}" is missing.` };
+      if (score < 0 || score > item.weight) return { error: `"${item.criterion}" must be between 0 and ${item.weight}.` };
+      scored.push({ ...item, score: Math.round(score * 10) / 10 });
+    }
+    totalScore = Math.round((scored.reduce((sum, s) => sum + s.score, 0) / rubricTotal(rubric)) * 100);
+    const threshold = app.task.assessment?.passThreshold ?? 70;
+    const againstThreshold = (result === "passed" && totalScore < threshold) || (result === "failed" && totalScore >= threshold);
+    if (againstThreshold && (!note || note.length < 10)) {
+      return {
+        error: `The score is ${totalScore}/100 against a threshold of ${threshold}. Add a short reason (10+ characters) for this decision.`,
+      };
+    }
+  }
+
   const nextStatus: ApplicationStatus = result === "passed" ? "interview" : "rejected";
   await prisma.$transaction([
     prisma.applicationTask.update({
       where: { applicationId },
-      data: { reviewStatus: result, reviewNote: note || null, reviewedAt: new Date(), reviewedById: session.user.id },
+      data: {
+        reviewStatus: result,
+        reviewNote: note || null,
+        scores: scored ?? Prisma.DbNull,
+        totalScore,
+        reviewedAt: new Date(),
+        reviewedById: session.user.id,
+      },
     }),
     prisma.application.update({ where: { id: applicationId }, data: { status: nextStatus } }),
   ]);

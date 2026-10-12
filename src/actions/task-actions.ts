@@ -8,10 +8,24 @@ import { z } from "zod";
 import { apiRatelimit } from "@/lib/rate-limit";
 import { notifyTaskSubmitted } from "@/lib/application-updates";
 
+const optionalUrl = z
+  .string()
+  .trim()
+  .url("Enter a valid demo link (https://…)")
+  .max(500)
+  .optional()
+  .or(z.literal("").transform(() => undefined));
+
 const submitSchema = z.object({
   applicationId: z.string().min(1),
-  submissionUrl: z.string().trim().url("Enter a valid link to your work (https://…)").max(500),
-  submissionNote: z.string().trim().max(2000).optional(),
+  submissionUrl: z.string().trim().url("Enter a valid link to your repository or source archive (https://…)").max(500),
+  demoUrl: optionalUrl,
+  /** Hours spent, e.g. 4.5. Optional. */
+  timeSpentHours: z
+    .union([z.coerce.number().min(0.25, "Time spent must be at least 15 minutes.").max(200, "Time spent looks too high."), z.literal("").transform(() => undefined)])
+    .optional(),
+  submissionNote: z.string().trim().max(4000, "Keep notes under 4000 characters.").optional(),
+  confirmOwnWork: z.literal(true, { message: "Confirm that this is your own work." }),
 });
 
 /** Candidate submits their assessment task. Can be resubmitted until it's reviewed or due. */
@@ -24,7 +38,7 @@ export async function submitTask(input: z.input<typeof submitSchema>) {
 
   const parsed = submitSchema.safeParse(input);
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Invalid submission" };
-  const { applicationId, submissionUrl, submissionNote } = parsed.data;
+  const { applicationId, submissionUrl, demoUrl, timeSpentHours, submissionNote } = parsed.data;
 
   const app = await prisma.application.findUnique({
     where: { id: applicationId },
@@ -42,7 +56,13 @@ export async function submitTask(input: z.input<typeof submitSchema>) {
   const isFirstSubmission = !app.task.submittedAt;
   await prisma.applicationTask.update({
     where: { applicationId },
-    data: { submissionUrl, submissionNote: submissionNote || null, submittedAt: new Date() },
+    data: {
+      submissionUrl,
+      demoUrl: demoUrl ?? null,
+      timeSpentMinutes: typeof timeSpentHours === "number" ? Math.round(timeSpentHours * 60) : null,
+      submissionNote: submissionNote || null,
+      submittedAt: new Date(),
+    },
   });
 
   if (isFirstSubmission) after(() => notifyTaskSubmitted(applicationId));
