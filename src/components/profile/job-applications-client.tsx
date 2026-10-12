@@ -1,6 +1,19 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect, useRef, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
+import { bulkStartReview } from "@/actions/hr-actions";
+import { AssignTaskDialog, reportBulk, type TaskTemplate } from "../application-status-changer";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
 import { 
   ChevronRight, 
   Search, 
@@ -25,9 +38,17 @@ import { ApplicationStatusChanger } from "../application-status-changer";
 interface JobApplicationsClientProps {
   job: any;
   applications: any[];
+  /** Latest task used on this job; prefills single and bulk assignment. */
+  taskTemplate?: TaskTemplate | null;
 }
 
-export function JobApplicationsClient({ job, applications }: JobApplicationsClientProps) {
+export function JobApplicationsClient({ job, applications, taskTemplate = null }: JobApplicationsClientProps) {
+  const router = useRouter();
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [bulkAssignOpen, setBulkAssignOpen] = useState(false);
+  const [bulkReviewOpen, setBulkReviewOpen] = useState(false);
+  const [bulkPending, startBulk] = useTransition();
+  const headerCheckbox = useRef<HTMLInputElement>(null);
   const [activeTab, setActiveTab] = useState("All Applicants");
   const [searchQuery, setSearchQuery] = useState("");
   const [sortBy, setSortBy] = useState("score_desc");
@@ -87,6 +108,54 @@ export function JobApplicationsClient({ job, applications }: JobApplicationsClie
     
     return apps;
   }, [applications, activeTab, searchQuery, tabs, sortBy]);
+
+  // ── Bulk selection ────────────────────────────────────────────────────────
+  // Drop selections that no longer exist (e.g. after a refresh).
+  useEffect(() => {
+    setSelected((prev) => {
+      const ids = new Set(applications.map((a) => a.id));
+      const next = new Set([...prev].filter((id) => ids.has(id)));
+      return next.size === prev.size ? prev : next;
+    });
+  }, [applications]);
+
+  const visibleIds = filteredApps.map((a) => a.id);
+  const allVisibleSelected = visibleIds.length > 0 && visibleIds.every((id) => selected.has(id));
+  const someVisibleSelected = visibleIds.some((id) => selected.has(id));
+  useEffect(() => {
+    if (headerCheckbox.current) headerCheckbox.current.indeterminate = someVisibleSelected && !allVisibleSelected;
+  }, [someVisibleSelected, allVisibleSelected]);
+
+  const toggleOne = (id: string) =>
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  const toggleAllVisible = () =>
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (allVisibleSelected) visibleIds.forEach((id) => next.delete(id));
+      else visibleIds.forEach((id) => next.add(id));
+      return next;
+    });
+
+  const selectedApps = applications.filter((a) => selected.has(a.id));
+  const reviewEligible = selectedApps.filter((a) => a.status === "applied");
+  const assignEligible = selectedApps.filter(
+    (a) => a.status === "applied" || a.status === "reviewing" || (a.status === "assessment" && !a.task?.submittedAt)
+  );
+
+  const runBulkReview = () =>
+    startBulk(async () => {
+      const res = await bulkStartReview({ applicationIds: reviewEligible.map((a) => a.id) });
+      if ("error" in res) return void toast.error(res.error);
+      reportBulk(res, "Started reviewing", "Each candidate has been notified.");
+      setBulkReviewOpen(false);
+      setSelected(new Set());
+      router.refresh();
+    });
 
   // Helper for status badge styling
   const getStatusStyle = (status: string) => {
@@ -330,12 +399,77 @@ export function JobApplicationsClient({ job, applications }: JobApplicationsClie
             </select>
           </div>
 
+          {/* Bulk actions */}
+          {selected.size > 0 && (
+            <div className="flex flex-col gap-3 border-b border-[var(--border)] bg-[var(--blue-dim)] px-6 py-3 sm:flex-row sm:items-center sm:justify-between">
+              <p className="text-[13px] font-semibold text-[var(--text)]">
+                {selected.size} selected
+                <span className="ml-2 font-normal text-[var(--muted)]">
+                  Bulk actions apply only to eligible applicants; others are skipped.
+                </span>
+              </p>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-sm"
+                  disabled={reviewEligible.length === 0 || bulkPending}
+                  title={reviewEligible.length === 0 ? "Only applicants in Applied can start review" : undefined}
+                  onClick={() => setBulkReviewOpen(true)}
+                >
+                  Start review ({reviewEligible.length})
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-primary btn-sm"
+                  disabled={assignEligible.length === 0 || bulkPending}
+                  title={assignEligible.length === 0 ? "Only applicants before the interview stage can get a task" : undefined}
+                  onClick={() => setBulkAssignOpen(true)}
+                >
+                  Assign task ({assignEligible.length})
+                </button>
+                <button type="button" className="btn btn-ghost btn-sm" onClick={() => setSelected(new Set())}>
+                  Clear
+                </button>
+              </div>
+            </div>
+          )}
+
+          <Dialog open={bulkReviewOpen} onOpenChange={(o) => !bulkPending && setBulkReviewOpen(o)}>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Start reviewing {reviewEligible.length} applicant{reviewEligible.length === 1 ? "" : "s"}?</DialogTitle>
+                <DialogDescription>
+                  They move from Applied to Reviewing and each gets an email.
+                  {selected.size > reviewEligible.length &&
+                    ` ${selected.size - reviewEligible.length} selected applicant${selected.size - reviewEligible.length === 1 ? " is" : "s are"} already past Applied and will be left as is.`}
+                </DialogDescription>
+              </DialogHeader>
+              <DialogFooter className="gap-2 sm:gap-0">
+                <Button variant="outline" onClick={() => setBulkReviewOpen(false)} disabled={bulkPending}>Cancel</Button>
+                <Button onClick={runBulkReview} disabled={bulkPending}>
+                  {bulkPending ? "Updating…" : "Start review"}
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
+
+          <AssignTaskDialog
+            open={bulkAssignOpen}
+            onOpenChange={setBulkAssignOpen}
+            applicationIds={assignEligible.map((a) => a.id)}
+            template={taskTemplate}
+            onDone={() => {
+              setSelected(new Set());
+              router.refresh();
+            }}
+          />
+
           {/* Data Table */}
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse min-w-[920px]">
               <thead>
                 <tr className="border-b border-[var(--border)] bg-[var(--surface)] text-[12px] font-bold text-[var(--muted-2)] uppercase tracking-wider">
-                  <th className="py-4 px-6 w-12"><input type="checkbox" className="rounded border-[var(--border)] text-blue-600 focus:ring-blue-500 cursor-pointer w-4 h-4 bg-[var(--surface-2)]" /></th>
+                  <th className="py-4 px-6 w-12"><input ref={headerCheckbox} type="checkbox" aria-label="Select all applicants in this view" checked={allVisibleSelected} onChange={toggleAllVisible} className="rounded border-[var(--border)] text-blue-600 focus:ring-blue-500 cursor-pointer w-4 h-4 bg-[var(--surface-2)] accent-[var(--blue)]" /></th>
                   <th className="py-4 px-4 font-bold">Candidate</th>
                   <th className="py-4 px-4 font-bold">
                     <span className="inline-flex items-center gap-1">
@@ -364,6 +498,7 @@ export function JobApplicationsClient({ job, applications }: JobApplicationsClie
                           <li>They submit a link; you get notified and the badge shows <b>Submitted</b>.</li>
                           <li><b>Review task</b>: Passed moves them to <b>Interview</b>, Not passed rejects them.</li>
                           <li>Interview is unlocked only after passing the task. Offers come after the interview.</li>
+                          <li><b>Bulk:</b> tick applicants (or the header box for the whole tab) to start review or assign a task to many at once. Each gets their own task and deadline. Late applicants get your last task prefilled.</li>
                         </ul>
                         <p className="text-[var(--muted)]">Every stage change emails the candidate. You can reject at any stage.</p>
                       </HelpTip>
@@ -378,8 +513,8 @@ export function JobApplicationsClient({ job, applications }: JobApplicationsClie
                   const score = app.match?.score ?? 0;
                   
                   return (
-                    <tr key={app.id} className="hover:bg-[var(--surface-2)] transition-colors group">
-                      <td className="py-4 px-6"><input type="checkbox" className="rounded border-[var(--border)] text-blue-600 focus:ring-blue-500 cursor-pointer w-4 h-4 bg-[var(--surface-2)]" /></td>
+                    <tr key={app.id} className={cn("hover:bg-[var(--surface-2)] transition-colors group", selected.has(app.id) && "bg-[var(--blue-dim)]")}>
+                      <td className="py-4 px-6"><input type="checkbox" aria-label={`Select ${app.user.name ?? "applicant"}`} checked={selected.has(app.id)} onChange={() => toggleOne(app.id)} className="rounded border-[var(--border)] text-blue-600 focus:ring-blue-500 cursor-pointer w-4 h-4 bg-[var(--surface-2)] accent-[var(--blue)]" /></td>
                       
                       {/* Candidate Info */}
                       <td className="py-4 px-4">
@@ -451,7 +586,7 @@ Missing: ${app.match.missingSkills.join(", ") || "none"}` : undefined}
                       {/* Actions */}
                       <td className="py-4 px-6 text-right">
                         <div className="flex items-center justify-end gap-2">
-                          <ApplicationStatusChanger applicationId={app.id} jobId={app.job.id} currentStatus={app.status} task={app.task ?? null} candidateName={app.user.name} />
+                          <ApplicationStatusChanger applicationId={app.id} jobId={app.job.id} currentStatus={app.status} task={app.task ?? null} candidateName={app.user.name} taskTemplate={taskTemplate} />
                         </div>
                       </td>
                     </tr>

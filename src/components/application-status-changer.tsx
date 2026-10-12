@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import type { ApplicationStatus, TaskReviewStatus } from "@prisma/client";
-import { updateApplicationStatus, assignTask, reviewTask } from "@/actions/hr-actions";
+import { updateApplicationStatus, assignTask, bulkAssignTask, reviewTask } from "@/actions/hr-actions";
 import {
   Dialog,
   DialogContent,
@@ -38,6 +38,22 @@ const CONFIRM: Partial<Record<ApplicationStatus, { title: string; description: s
   rejected: { title: "Reject this applicant?", description: "The application is marked as not moving forward and the candidate is notified by email." },
 };
 
+/** Toast summary for a bulk action: how many succeeded and who was skipped (and why). */
+export function reportBulk(
+  res: { updated: number; skipped: { name: string; reason: string }[] },
+  verb: string,
+  suffix: string
+) {
+  if (res.updated > 0) {
+    toast.success(`${verb} ${res.updated} applicant${res.updated === 1 ? "" : "s"}. ${suffix}`);
+  }
+  if (res.skipped.length > 0) {
+    const lines = res.skipped.slice(0, 5).map((s) => `${s.name}: ${s.reason}`);
+    if (res.skipped.length > 5) lines.push(`…and ${res.skipped.length - 5} more`);
+    (res.updated > 0 ? toast.warning : toast.error)(`Skipped ${res.skipped.length}`, { description: lines.join("\n"), duration: 9000 });
+  }
+}
+
 const fmt = (d: string | Date) =>
   new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" }).format(new Date(d));
 
@@ -62,12 +78,15 @@ export function ApplicationStatusChanger({
   currentStatus,
   task = null,
   candidateName,
+  taskTemplate = null,
 }: {
   applicationId: string;
   jobId: string;
   currentStatus: ApplicationStatus;
   task?: ApplicationTaskView | null;
   candidateName?: string | null;
+  /** Latest task used on this job — prefills the form for late applicants. */
+  taskTemplate?: TaskTemplate | null;
 }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -209,6 +228,7 @@ export function ApplicationStatusChanger({
         applicationId={applicationId}
         candidateName={candidateName}
         existing={task && !task.submittedAt ? task : null}
+        template={taskTemplate}
         onDone={() => router.refresh()}
       />
 
@@ -226,23 +246,38 @@ export function ApplicationStatusChanger({
   );
 }
 
-function AssignTaskDialog({
+export type TaskTemplate = { title: string; instructions: string; resourceUrl: string | null };
+
+/**
+ * Assign (or edit) an assessment task. Pass `applicationId` for one candidate, or
+ * `applicationIds` to assign the same task to many — each still gets their own task,
+ * deadline, submission and review.
+ */
+export function AssignTaskDialog({
   open,
   onOpenChange,
   applicationId,
+  applicationIds,
   candidateName,
-  existing,
+  existing = null,
+  template = null,
   onDone,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  applicationId: string;
+  applicationId?: string;
+  applicationIds?: string[];
   candidateName?: string | null;
-  existing: ApplicationTaskView | null;
+  existing?: ApplicationTaskView | null;
+  template?: TaskTemplate | null;
   onDone: () => void;
 }) {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState("");
+  const bulk = !applicationId && !!applicationIds;
+  const count = applicationIds?.length ?? 1;
+  const prefill = existing ?? template;
+  const fromTemplate = !existing && !!template;
 
   const toLocalInput = (d: string | Date) => {
     const x = new Date(d);
@@ -254,11 +289,19 @@ function AssignTaskDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-xl">
         <DialogHeader>
-          <DialogTitle>{existing ? "Edit assessment task" : "Assign an assessment task"}</DialogTitle>
+          <DialogTitle>
+            {existing ? "Edit assessment task" : bulk ? `Assign a task to ${count} applicant${count === 1 ? "" : "s"}` : "Assign an assessment task"}
+          </DialogTitle>
           <DialogDescription>
-            {candidateName ?? "The candidate"} moves to <b>Assessment</b> and gets an email with these details.
-            Passing the task is required before the interview.
+            {bulk
+              ? "Each applicant gets their own copy of this task with its own deadline, submission and review, and is emailed individually. Applicants already past the assessment stage are skipped."
+              : <>{candidateName ?? "The candidate"} moves to <b>Assessment</b> and gets an email with these details. Passing the task is required before the interview.</>}
           </DialogDescription>
+          {fromTemplate && (
+            <p className="mt-2 rounded-lg border border-[var(--blue-glow)] bg-[var(--blue-dim)] px-3 py-2 text-[12px] text-[var(--text-2)]">
+              Prefilled with the task you last assigned on this job — adjust anything before sending.
+            </p>
+          )}
         </DialogHeader>
         <form
           className="space-y-4"
@@ -267,17 +310,23 @@ function AssignTaskDialog({
             const f = new FormData(e.currentTarget);
             const dueLocal = String(f.get("dueAt") || "");
             setError("");
+            const fields = {
+              title: String(f.get("title") || ""),
+              instructions: String(f.get("instructions") || ""),
+              resourceUrl: String(f.get("resourceUrl") || ""),
+              // datetime-local has no zone: interpret it in the recruiter's browser time.
+              dueAt: dueLocal ? new Date(dueLocal).toISOString() : "",
+            };
             startTransition(async () => {
-              const res = await assignTask({
-                applicationId,
-                title: String(f.get("title") || ""),
-                instructions: String(f.get("instructions") || ""),
-                resourceUrl: String(f.get("resourceUrl") || ""),
-                // datetime-local has no zone: interpret it in the recruiter's browser time.
-                dueAt: dueLocal ? new Date(dueLocal).toISOString() : "",
-              });
-              if (res?.error) return setError(res.error);
-              toast.success(existing ? "Task updated — the candidate has been notified." : "Task assigned — the candidate has been notified.");
+              if (bulk) {
+                const res = await bulkAssignTask({ ...fields, applicationIds: applicationIds! });
+                if ("error" in res) return setError(res.error);
+                reportBulk(res, "Task assigned to", "They've been notified by email.");
+              } else {
+                const res = await assignTask({ ...fields, applicationId: applicationId! });
+                if (res?.error) return setError(res.error);
+                toast.success(existing ? "Task updated — the candidate has been notified." : "Task assigned — the candidate has been notified.");
+              }
               onOpenChange(false);
               onDone();
             });
@@ -285,7 +334,7 @@ function AssignTaskDialog({
         >
           <div>
             <label className="label" htmlFor="task-title">Task title</label>
-            <input id="task-title" name="title" className="field" required maxLength={120} defaultValue={existing?.title ?? ""} placeholder="e.g. Build a REST endpoint with tests" />
+            <input id="task-title" name="title" className="field" required maxLength={120} defaultValue={prefill?.title ?? ""} placeholder="e.g. Build a REST endpoint with tests" />
           </div>
           <div>
             <label className="label" htmlFor="task-instructions">Instructions</label>
@@ -296,14 +345,14 @@ function AssignTaskDialog({
               required
               minLength={20}
               maxLength={8000}
-              defaultValue={existing?.instructions ?? ""}
+              defaultValue={prefill?.instructions ?? ""}
               placeholder={"What to build, requirements, and how it will be evaluated.\nAsk for a link to a GitHub repo or deployed demo."}
             />
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label className="label" htmlFor="task-resource">Brief / resources link <span className="text-[var(--muted)] font-normal">(optional)</span></label>
-              <input id="task-resource" name="resourceUrl" type="url" className="field" defaultValue={existing?.resourceUrl ?? ""} placeholder="https://…" />
+              <input id="task-resource" name="resourceUrl" type="url" className="field" defaultValue={prefill?.resourceUrl ?? ""} placeholder="https://…" />
             </div>
             <div>
               <label className="label" htmlFor="task-due">Due</label>
@@ -317,7 +366,7 @@ function AssignTaskDialog({
             </Button>
             <Button type="submit" disabled={pending}>
               {pending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              {existing ? "Save & notify" : "Assign & notify"}
+              {existing ? "Save & notify" : bulk ? `Assign to ${count} & notify` : "Assign & notify"}
             </Button>
           </DialogFooter>
         </form>

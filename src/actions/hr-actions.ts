@@ -470,8 +470,7 @@ export async function updateApplicationStatus(formData: FormData) {
 // Pre-interview round: assigning a task moves the application to "assessment";
 // reviewing the submission moves it to "interview" (passed) or "rejected" (not passed).
 
-const assignTaskSchema = z.object({
-  applicationId: z.string().min(1),
+const taskFieldsSchema = z.object({
   title: z.string().trim().min(3, "Give the task a short title.").max(120),
   instructions: z.string().trim().min(20, "Describe the task in at least 20 characters.").max(8000),
   resourceUrl: z
@@ -483,43 +482,55 @@ const assignTaskSchema = z.object({
   dueAt: z.string().min(1, "Choose a due date."),
 });
 
-export async function assignTask(input: z.input<typeof assignTaskSchema>) {
-  const session = await auth();
-  if (!session?.user?.id) return { error: "Unauthorized" };
-  if (session.user.role !== "hr" && session.user.role !== "admin") return { error: "Unauthorized" };
+const assignTaskSchema = taskFieldsSchema.extend({ applicationId: z.string().min(1) });
 
-  const parsed = assignTaskSchema.safeParse(input);
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Invalid task" };
-  const { applicationId, title, instructions, resourceUrl } = parsed.data;
+type TaskFields = { title: string; instructions: string; resourceUrl?: string; dueAt: Date };
+type Viewer = { id: string; role?: string | null };
 
-  const dueAt = new Date(parsed.data.dueAt);
+function parseDue(value: string): { dueAt: Date } | { error: string } {
+  const dueAt = new Date(value);
   if (Number.isNaN(dueAt.getTime())) return { error: "Invalid due date." };
   if (dueAt.getTime() < Date.now() + 60 * 60 * 1000) return { error: "The due date must be at least an hour from now." };
   if (dueAt.getTime() > Date.now() + 60 * 86_400_000) return { error: "The due date can be at most 60 days away." };
+  return { dueAt };
+}
 
+/**
+ * Assigns (or edits / replaces) the task for ONE application after checking access and
+ * stage. Shared by single and bulk assignment so both follow identical rules. Does not send
+ * notifications — callers do that after the response.
+ */
+async function assignTaskToApplication(
+  viewer: Viewer,
+  applicationId: string,
+  fields: TaskFields
+): Promise<{ ok: true; jobId: string } | { ok: false; reason: string }> {
   const app = await prisma.application.findUnique({
     where: { id: applicationId },
     select: { jobId: true, status: true, task: { select: { submittedAt: true, reviewStatus: true } } },
   });
-  if (!app) return { error: "Application not found." };
+  if (!app) return { ok: false, reason: "Application not found." };
 
-  const access = await getJobAccess(app.jobId, session.user);
-  if (!access.canManageApplicants) return { error: "Not authorized for this application." };
+  const access = await getJobAccess(app.jobId, viewer);
+  if (!access.canManageApplicants) return { ok: false, reason: "Not authorized for this application." };
 
   if (!["applied", "reviewing", "assessment"].includes(app.status)) {
-    return { error: "Tasks can only be assigned before the interview stage." };
+    return { ok: false, reason: `Already at ${app.status} — tasks are only assigned before the interview.` };
   }
   // While in assessment, a task can be edited until the candidate submits. If the applicant
   // was moved back to applied/reviewing (e.g. given another chance), a new task replaces the old one.
   const replacing = app.status !== "assessment" && !!app.task;
-  if (!replacing && app.task?.submittedAt) return { error: "The candidate already submitted this task — review it instead." };
+  if (!replacing && app.task?.submittedAt) {
+    return { ok: false, reason: "Already submitted their task — review it instead." };
+  }
 
+  const { title, instructions, resourceUrl, dueAt } = fields;
   await prisma.$transaction([
     prisma.applicationTask.upsert({
       where: { applicationId },
-      create: { applicationId, title, instructions, resourceUrl, dueAt, assignedById: session.user.id },
+      create: { applicationId, title, instructions, resourceUrl, dueAt, assignedById: viewer.id },
       update: {
-        title, instructions, resourceUrl: resourceUrl ?? null, dueAt, assignedById: session.user.id,
+        title, instructions, resourceUrl: resourceUrl ?? null, dueAt, assignedById: viewer.id,
         ...(replacing
           ? { submissionUrl: null, submissionNote: null, submittedAt: null, reviewStatus: "pending" as const, reviewNote: null, reviewedAt: null, reviewedById: null }
           : {}),
@@ -527,13 +538,139 @@ export async function assignTask(input: z.input<typeof assignTaskSchema>) {
     }),
     prisma.application.update({ where: { id: applicationId }, data: { status: "assessment" } }),
   ]);
+  return { ok: true, jobId: app.jobId };
+}
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** Sends per-candidate notifications one by one (Resend allows ~2 emails/second). */
+async function notifyEach(ids: string[], notify: (id: string) => Promise<void>) {
+  for (const [i, id] of ids.entries()) {
+    if (i > 0) await sleep(600);
+    await notify(id);
+  }
+}
+
+export async function assignTask(input: z.input<typeof assignTaskSchema>) {
+  const session = await auth();
+  if (!session?.user?.id) return { error: "Unauthorized" };
+  if (session.user.role !== "hr" && session.user.role !== "admin") return { error: "Unauthorized" };
+
+  const parsed = assignTaskSchema.safeParse(input);
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Invalid task" };
+  const due = parseDue(parsed.data.dueAt);
+  if ("error" in due) return { error: due.error };
+
+  const { applicationId, title, instructions, resourceUrl } = parsed.data;
+  const result = await assignTaskToApplication(session.user, applicationId, {
+    title, instructions, resourceUrl, dueAt: due.dueAt,
+  });
+  if (!result.ok) return { error: result.reason };
 
   after(() => notifyTaskAssigned(applicationId));
 
-  revalidatePath(`/hr/jobs/${app.jobId}`);
+  revalidatePath(`/hr/jobs/${result.jobId}`);
   revalidatePath("/hr/dashboard");
   revalidatePath("/applications");
   return { success: true };
+}
+
+// ── Bulk actions ────────────────────────────────────────────────────────────
+// Each selected application is processed individually with the same rules as the single
+// actions: ineligible ones are skipped (with a reason) instead of failing the whole batch,
+// and every candidate gets their own task, deadline, submission and review.
+
+const MAX_BULK = 200;
+type BulkResult = { updated: number; skipped: { applicationId: string; name: string; reason: string }[] };
+
+const bulkIdsSchema = z.array(z.string().min(1)).min(1, "Select at least one applicant.").max(MAX_BULK, `Select at most ${MAX_BULK} applicants at a time.`);
+
+async function applicantNames(ids: string[]) {
+  const rows = await prisma.application.findMany({
+    where: { id: { in: ids } },
+    select: { id: true, user: { select: { name: true } } },
+  });
+  return new Map(rows.map((r) => [r.id, r.user.name ?? "Applicant"]));
+}
+
+export async function bulkStartReview(input: { applicationIds: string[] }): Promise<BulkResult | { error: string }> {
+  const session = await auth();
+  if (!session?.user?.id) return { error: "Unauthorized" };
+  if (session.user.role !== "hr" && session.user.role !== "admin") return { error: "Unauthorized" };
+
+  const ids = bulkIdsSchema.safeParse([...new Set(input.applicationIds)]);
+  if (!ids.success) return { error: ids.error.issues[0]?.message ?? "Invalid selection" };
+
+  const names = await applicantNames(ids.data);
+  const result: BulkResult = { updated: 0, skipped: [] };
+  const moved: string[] = [];
+  const jobIds = new Set<string>();
+
+  for (const applicationId of ids.data) {
+    const name = names.get(applicationId) ?? "Applicant";
+    const app = await prisma.application.findUnique({
+      where: { id: applicationId },
+      select: { jobId: true, status: true, task: { select: { reviewStatus: true, submittedAt: true, dueAt: true } } },
+    });
+    if (!app) { result.skipped.push({ applicationId, name, reason: "Application not found." }); continue; }
+    const access = await getJobAccess(app.jobId, session.user);
+    if (!access.canManageApplicants) { result.skipped.push({ applicationId, name, reason: "Not authorized." }); continue; }
+    if (app.status !== "applied") {
+      result.skipped.push({ applicationId, name, reason: `Already at ${app.status}.` });
+      continue;
+    }
+    const check = canTransition(app.status, "reviewing", app.task);
+    if (!check.allowed) { result.skipped.push({ applicationId, name, reason: check.reason }); continue; }
+
+    await prisma.application.update({ where: { id: applicationId }, data: { status: "reviewing" } });
+    moved.push(applicationId);
+    jobIds.add(app.jobId);
+    result.updated++;
+  }
+
+  if (moved.length) after(() => notifyEach(moved, (id) => notifyApplicationStatusChange(id, "reviewing")));
+
+  for (const jobId of jobIds) revalidatePath(`/hr/jobs/${jobId}`);
+  revalidatePath("/hr/dashboard");
+  revalidatePath("/applications");
+  return result;
+}
+
+const bulkAssignSchema = taskFieldsSchema.extend({ applicationIds: bulkIdsSchema });
+
+export async function bulkAssignTask(input: z.input<typeof bulkAssignSchema>): Promise<BulkResult | { error: string }> {
+  const session = await auth();
+  if (!session?.user?.id) return { error: "Unauthorized" };
+  if (session.user.role !== "hr" && session.user.role !== "admin") return { error: "Unauthorized" };
+
+  const parsed = bulkAssignSchema.safeParse({ ...input, applicationIds: [...new Set(input.applicationIds ?? [])] });
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Invalid task" };
+  const due = parseDue(parsed.data.dueAt);
+  if ("error" in due) return { error: due.error };
+
+  const { applicationIds, title, instructions, resourceUrl } = parsed.data;
+  const names = await applicantNames(applicationIds);
+  const result: BulkResult = { updated: 0, skipped: [] };
+  const assigned: string[] = [];
+  const jobIds = new Set<string>();
+
+  for (const applicationId of applicationIds) {
+    const r = await assignTaskToApplication(session.user, applicationId, { title, instructions, resourceUrl, dueAt: due.dueAt });
+    if (r.ok) {
+      assigned.push(applicationId);
+      jobIds.add(r.jobId);
+      result.updated++;
+    } else {
+      result.skipped.push({ applicationId, name: names.get(applicationId) ?? "Applicant", reason: r.reason });
+    }
+  }
+
+  if (assigned.length) after(() => notifyEach(assigned, notifyTaskAssigned));
+
+  for (const jobId of jobIds) revalidatePath(`/hr/jobs/${jobId}`);
+  revalidatePath("/hr/dashboard");
+  revalidatePath("/applications");
+  return result;
 }
 
 const reviewTaskSchema = z.object({

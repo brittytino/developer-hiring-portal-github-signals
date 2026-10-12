@@ -87,6 +87,13 @@ export default async function JobApplicationsPage({ params }: Props) {
     orderBy: { createdAt: "desc" },
   });
 
+  // Most recent task assigned on this job — prefills "Assign task" for late applicants.
+  const taskTemplate = await prisma.applicationTask.findFirst({
+    where: { application: { jobId: job.id } },
+    orderBy: { createdAt: "desc" },
+    select: { title: true, instructions: true, resourceUrl: true },
+  });
+
   // Match score per applicant: skill fit with this job + their GitHub Signal.
   const applicationsWithMatch = applications.map((app) => ({
     ...app,
@@ -109,7 +116,7 @@ export default async function JobApplicationsPage({ params }: Props) {
           </span>
         </div>
       )}
-      <JobApplicationsClient job={job} applications={applicationsWithMatch} />
+      <JobApplicationsClient job={job} applications={applicationsWithMatch} taskTemplate={taskTemplate} />
       {access.canEditJob && (
         <JobManagersPanel
           jobId={job.id}
