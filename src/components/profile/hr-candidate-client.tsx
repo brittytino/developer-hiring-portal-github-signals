@@ -1,6 +1,10 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
+import { HelpTip } from "@/components/ui/help-tip";
+import { SignalBreakdown, SignalHelp } from "./signal-breakdown";
+import { computeSignalScore, signalInputFromProfile } from "@/lib/scoring";
 import {
   MapPin,
   Mail,
@@ -90,8 +94,107 @@ const StatCard = ({ icon: Icon, value, label, colorClass, bgClass }: any) => (
   </div>
 );
 
-export function HRCandidateClient({ profile, applications, githubActivity }: { profile: any, applications: any[], githubActivity: any[] }) {
+function ActionsMenu({
+  email,
+  resumeUrl,
+  githubUsername,
+  onShowApplications,
+}: {
+  email?: string | null;
+  resumeUrl?: string | null;
+  githubUsername?: string | null;
+  onShowApplications: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: PointerEvent) => !ref.current?.contains(e.target as Node) && setOpen(false);
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    document.addEventListener("pointerdown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  const item = "flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-[13px] font-medium text-[var(--text-2)] hover:bg-[var(--surface-2)] hover:text-[var(--text)] transition-colors";
+
+  return (
+    <div className="relative" ref={ref}>
+      <button type="button" className="btn btn-primary" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+        Actions <ChevronDown className={cn("w-4 h-4 transition-transform", open && "rotate-180")} />
+      </button>
+      {open && (
+        <div role="menu" className="absolute right-0 z-30 mt-2 w-60 rounded-xl border border-[var(--border-2)] bg-[var(--surface)] p-1.5 shadow-[var(--shadow-lg)] fade-in">
+          {email && (
+            <a role="menuitem" href={`mailto:${email}`} className={item} onClick={() => setOpen(false)}>
+              <Mail className="w-4 h-4" /> Email candidate
+            </a>
+          )}
+          {resumeUrl && (
+            <a role="menuitem" href={`/api/resume-view?url=${encodeURIComponent(resumeUrl)}`} target="_blank" rel="noopener noreferrer" className={item} onClick={() => setOpen(false)}>
+              <FileText className="w-4 h-4" /> View resume
+            </a>
+          )}
+          {githubUsername && (
+            <a role="menuitem" href={`https://github.com/${githubUsername}`} target="_blank" rel="noopener noreferrer" className={item} onClick={() => setOpen(false)}>
+              <Github className="w-4 h-4" /> Open GitHub profile
+            </a>
+          )}
+          <button
+            role="menuitem"
+            type="button"
+            className={item}
+            onClick={async () => {
+              setOpen(false);
+              try {
+                await navigator.clipboard.writeText(window.location.href);
+                toast.success("Profile link copied");
+              } catch {
+                toast.error("Couldn't copy the link");
+              }
+            }}
+          >
+            <Link2 className="w-4 h-4" /> Copy profile link
+          </button>
+          <div className="my-1 h-px bg-[var(--border)]" />
+          <button
+            role="menuitem"
+            type="button"
+            className={item}
+            onClick={() => {
+              setOpen(false);
+              onShowApplications();
+            }}
+          >
+            <Briefcase className="w-4 h-4" /> Review applications
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function HRCandidateClient({
+  profile,
+  applications,
+  githubActivity,
+  completion = 0,
+  recentlyActive = false,
+}: {
+  profile: any;
+  applications: any[];
+  githubActivity: any[];
+  /** Profile completeness 0–100 (server-computed). */
+  completion?: number;
+  /** Pushed code on GitHub in the last 30 days (server-computed). */
+  recentlyActive?: boolean;
+}) {
   const [activeTab, setActiveTab] = useState("Overview");
+  const signal = computeSignalScore(signalInputFromProfile(profile));
 
   const tabs = [
     "Overview",
@@ -104,7 +207,6 @@ export function HRCandidateClient({ profile, applications, githubActivity }: { p
   const user = profile.user;
   const skills = Array.isArray(profile.skills) ? profile.skills : [];
   const pinnedRepos = Array.isArray(profile.pinnedRepos) ? profile.pinnedRepos : [];
-  const reputationPercentage = Math.min(100, Math.max(0, Math.round((profile.reputationScore ?? 0) * 10)));
   
   // Calculate total contributions this month roughly from githubActivity
   const totalContributions = githubActivity.reduce((acc, curr) => acc + curr.count, 0);
@@ -121,12 +223,17 @@ export function HRCandidateClient({ profile, applications, githubActivity }: { p
         </div>
         
         <div className="flex items-center gap-3">
-          <a href={`mailto:${user.email}`} className="flex items-center gap-2 px-4 py-2 bg-[var(--surface)] border border-[var(--border)] rounded-xl text-sm font-bold text-[var(--text-2)] hover:bg-[var(--surface-2)] transition-colors shadow-sm">
-            <Mail className="w-4 h-4" /> Contact
-          </a>
-          <button className="flex items-center gap-2 px-4 py-2 bg-blue-600 rounded-xl text-sm font-bold text-white hover:bg-blue-700 transition-colors shadow-sm">
-            Actions <ChevronDown className="w-4 h-4" />
-          </button>
+          {user.email && (
+            <a href={`mailto:${user.email}`} className="btn btn-ghost">
+              <Mail className="w-4 h-4" /> Contact
+            </a>
+          )}
+          <ActionsMenu
+            email={user.email}
+            resumeUrl={profile.resumeUrl}
+            githubUsername={profile.githubUsername}
+            onShowApplications={() => setActiveTab("Applications")}
+          />
         </div>
       </div>
 
@@ -155,7 +262,7 @@ export function HRCandidateClient({ profile, applications, githubActivity }: { p
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-y-3 gap-x-6 text-[13px] font-medium text-[var(--muted)]">
             {profile.location && <div className="flex items-center gap-2"><MapPin className="w-4 h-4" /> {profile.location}</div>}
-            {user.email && <div className="flex items-center gap-2"><Mail className="w-4 h-4" /> {user.email}</div>}
+            {user.email && <div className="flex items-center gap-2 min-w-0" title={user.email}><Mail className="w-4 h-4 shrink-0" /> <span className="truncate">{user.email}</span></div>}
             {profile.githubUsername && (
               <a href={`https://github.com/${profile.githubUsername}`} target="_blank" rel="noreferrer" className="flex items-center gap-2 hover:text-[#2563EB]">
                 <Github className="w-4 h-4" /> {profile.githubUsername}
@@ -177,25 +284,35 @@ export function HRCandidateClient({ profile, applications, githubActivity }: { p
         {/* Right Status / Score */}
         <div className="flex flex-col items-end justify-between shrink-0">
           <div className="flex flex-col items-end gap-1.5">
-             <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50/50 text-emerald-600 text-xs font-bold border border-emerald-100 dark:bg-emerald-500/10 dark:border-emerald-500/20">
-               <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" /> Active
-             </div>
+             {recentlyActive && (
+               <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50/50 text-emerald-600 text-xs font-bold border border-emerald-100 dark:bg-emerald-500/10 dark:border-emerald-500/20" title="Pushed code on GitHub in the last 30 days">
+                 <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" /> Active on GitHub
+               </div>
+             )}
              <span className="text-[12px] font-medium text-[var(--muted)]">Joined {formatDate(user.createdAt)}</span>
           </div>
-          
+
           <div className="flex items-center gap-3 mt-4">
             <div className="text-right">
-              <div className="text-[12px] font-bold text-[var(--text)]">Profile Strength</div>
-              <div className="text-[13px] font-bold text-emerald-500">{reputationPercentage >= 80 ? 'Strong' : reputationPercentage >= 50 ? 'Good' : 'Needs Polish'}</div>
+              <div className="text-[12px] font-bold text-[var(--text)] flex items-center justify-end gap-1">
+                Profile Strength
+                <HelpTip title="Profile strength">
+                  <p>How complete this candidate&apos;s Crew profile is — role, experience, location, bio, skills, resume and links.</p>
+                  <p className="text-[var(--muted)]">It measures completeness, not skill. See GitHub Signal for code quality.</p>
+                </HelpTip>
+              </div>
+              <div className={cn("text-[13px] font-bold", completion >= 80 ? "text-emerald-500" : completion >= 50 ? "text-amber-500" : "text-[var(--muted)]")}>
+                {completion >= 80 ? "Complete" : completion >= 50 ? "Good" : "Incomplete"}
+              </div>
             </div>
-            <CircularProgress percentage={reputationPercentage} />
+            <CircularProgress percentage={completion} />
           </div>
         </div>
       </div>
 
       {/* Stats Grid */}
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
-        <StatCard icon={Award} value={Math.round(profile.reputationScore ?? 0)} label="Reputation Score" colorClass="text-blue-600" bgClass="bg-blue-50 dark:bg-blue-500/10" />
+        <StatCard icon={Award} value={signal.score} label={<span className="inline-flex items-center gap-1">GitHub Signal <SignalHelp /><br/></span>} colorClass="text-blue-600" bgClass="bg-blue-50 dark:bg-blue-500/10" />
         <StatCard icon={GitBranch} value={formatNumber(profile.repoCount ?? 0)} label={<>GitHub Repos<br/><span className="text-[11px] font-medium text-[var(--muted)]">Active</span></>} colorClass="text-[#2563EB]" bgClass="bg-blue-50 dark:bg-blue-500/10" />
         <StatCard icon={Star} value={formatNumber(profile.stars ?? 0)} label={<>Stars<br/><span className="text-[11px] font-medium text-[var(--muted)]">Total Earned</span></>} colorClass="text-yellow-500" bgClass="bg-yellow-50 dark:bg-yellow-500/10" />
         <StatCard icon={Users} value={formatNumber(profile.followers ?? 0)} label={<>Followers<br/><span className="text-[11px] font-medium text-[var(--muted)]">Network</span></>} colorClass="text-purple-500" bgClass="bg-purple-50 dark:bg-purple-500/10" />
@@ -313,7 +430,10 @@ export function HRCandidateClient({ profile, applications, githubActivity }: { p
 
           {/* Right Column (Sidebar Info) */}
           <div className="lg:col-span-4 space-y-6">
-            
+
+            {/* GitHub Signal breakdown */}
+            <SignalBreakdown profile={profile} />
+
             {/* Top Skills */}
             <div className="bg-[var(--surface)] rounded-2xl border border-[var(--border)] p-6 shadow-sm">
               <h2 className="text-[15px] font-bold text-[var(--text)] mb-5">Skills</h2>
@@ -334,22 +454,33 @@ export function HRCandidateClient({ profile, applications, githubActivity }: { p
             {/* Resume */}
             <div className="bg-[var(--surface)] rounded-2xl border border-[var(--border)] p-6 shadow-sm">
               <h2 className="text-[15px] font-bold text-[var(--text)] mb-5">Resume</h2>
-              <div className="flex items-center justify-between p-3 rounded-xl border border-[var(--border)] bg-[var(--surface-2)]">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-lg bg-blue-50 dark:bg-blue-500/10 flex items-center justify-center text-blue-600 shrink-0">
-                    <FileText />
+              {profile.resumeUrl ? (
+                <div className="flex items-center justify-between gap-3 p-3 rounded-xl border border-[var(--border)] bg-[var(--surface-2)]">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-10 h-10 rounded-lg bg-blue-50 dark:bg-blue-500/10 flex items-center justify-center text-blue-600 shrink-0">
+                      <FileText />
+                    </div>
+                    <div className="min-w-0">
+                      <h4 className="text-[13px] font-bold text-[var(--text)] truncate">{user.name ?? "Candidate"} — Resume</h4>
+                      <p className="text-[11px] font-medium text-[var(--muted)] mt-0.5">PDF</p>
+                    </div>
                   </div>
-                  <div>
-                    <h4 className="text-[13px] font-bold text-[var(--text)] truncate max-w-[120px]">{user.name}_Resume.pdf</h4>
-                    <p className="text-[11px] font-medium text-[var(--muted)] mt-0.5">Uploaded Profile</p>
-                  </div>
-                </div>
-                {profile.resumeUrl && (
-                  <a href={profile.resumeUrl} target="_blank" download className="w-8 h-8 rounded-full bg-[var(--surface)] border border-[var(--border)] flex items-center justify-center text-[var(--muted-2)] hover:bg-[var(--surface-3)] shadow-sm shrink-0">
+                  <a
+                    href={`/api/resume-view?url=${encodeURIComponent(profile.resumeUrl)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    title="Open resume"
+                    aria-label="Open resume"
+                    className="w-8 h-8 rounded-full bg-[var(--surface)] border border-[var(--border)] flex items-center justify-center text-[var(--muted-2)] hover:text-[var(--text)] hover:bg-[var(--surface-3)] shadow-sm shrink-0"
+                  >
                     <Download className="w-4 h-4" />
                   </a>
-                )}
-              </div>
+                </div>
+              ) : (
+                <p className="text-[13px] text-[var(--muted)] rounded-xl border border-dashed border-[var(--border-2)] px-4 py-3">
+                  No resume uploaded yet.
+                </p>
+              )}
             </div>
 
             {/* Activity Summary */}

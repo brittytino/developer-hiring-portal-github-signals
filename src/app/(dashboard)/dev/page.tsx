@@ -29,6 +29,8 @@ import { cn } from "@/lib/utils";
 import type { Metadata } from "next";
 import { expireJobsIfNeeded } from "@/lib/jobs";
 import { formatDistanceToNow } from "date-fns";
+import { HelpTip } from "@/components/ui/help-tip";
+import { signalLabel } from "@/lib/scoring";
 
 export const metadata: Metadata = { title: "Developer Dashboard | Crew" };
 
@@ -62,10 +64,11 @@ function Sparkline({ data, color }: { data: number[], color: string }) {
 
 // Activity Chart Area matching the premium UI
 function ActivityChart({ data = [] }: { data?: { date: string, count: number }[] }) {
-  if (!data || data.length === 0) {
+  if (!data || data.length === 0 || data.every((d) => !d.count)) {
     return (
-      <div className="relative w-full h-[180px] mt-4 flex items-center justify-center text-[var(--muted)] text-[13px] font-medium border border-dashed rounded-xl">
-        No activity data available
+      <div className="relative w-full h-[180px] mt-4 flex flex-col items-center justify-center gap-1 text-center px-6 border border-dashed border-[var(--border-2)] rounded-xl">
+        <p className="text-[13px] font-semibold text-[var(--text-2)]">No public contributions this month</p>
+        <p className="text-[12px] text-[var(--muted)]">Commits, PRs and issues on GitHub show up here after your next sync.</p>
       </div>
     );
   }
@@ -316,7 +319,8 @@ export default async function DevDashboardPage() {
   }
 
   // Generate reputation percentage roughly between 40-100
-  const reputationPercentage = Math.min(100, Math.max(0, (profile?.reputationScore ?? 0) * 10));
+  const signalScore = Math.min(100, Math.max(0, Math.round(profile?.reputationScore ?? 0)));
+  const reputationPercentage = signalScore;
 
   return (
     <div className="w-full font-sans space-y-6 pb-12">
@@ -359,17 +363,26 @@ export default async function DevDashboardPage() {
               <div className="flex flex-col justify-between h-full">
                 <div>
                   <div className="flex items-center gap-1.5 text-[var(--muted)] font-medium text-sm mb-2">
-                    Reputation Score <Info className="w-4 h-4" />
+                    GitHub Signal
+                    <HelpTip title="GitHub Signal" className="text-[var(--muted)] hover:text-white">
+                      <p>Your 0–100 score from real GitHub work, refreshed daily. Hiring teams use it to rank candidates.</p>
+                      <ul className="list-disc pl-4 space-y-0.5">
+                        <li><b>Impact 30</b> — stars earned on your repos</li>
+                        <li><b>Contributions 25</b> — merged pull requests</li>
+                        <li><b>Activity 20</b> — commits and repos pushed in the last 90 days</li>
+                        <li><b>Craft 15</b> — original repos and languages</li>
+                        <li><b>Community 10</b> — followers</li>
+                      </ul>
+                      <p className="text-[var(--muted)]">Raise it by shipping regularly, contributing PRs to open source, and building projects people star. Add a token on GitHub Sync to count private repos.</p>
+                    </HelpTip>
                   </div>
                   <div className="flex items-baseline gap-3">
-                    <span className="text-5xl font-black text-white">{Math.round(profile?.reputationScore ?? 0).toFixed(1)}</span>
-                    <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-green-500/20 text-green-400 border border-green-500/30">
-                      ↑ 12%
-                    </span>
+                    <span className="text-5xl font-black text-white tabular-nums">{signalScore}</span>
+                    <span className="text-[13px] font-semibold text-[var(--muted)]">/ 100</span>
                   </div>
                 </div>
                 <div className="mt-4">
-                  <p className="text-[13px] font-medium text-[var(--muted)]">Great progress!</p>
+                  <p className="text-[13px] font-medium text-[var(--muted)]">{signalLabel(signalScore)}</p>
                 </div>
               </div>
               

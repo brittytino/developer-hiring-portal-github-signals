@@ -18,6 +18,7 @@ import {
   ExternalLink
 } from "lucide-react";
 import { cn, formatDate } from "@/lib/utils";
+import { HelpTip } from "@/components/ui/help-tip";
 import Link from "next/link";
 import { ApplicationStatusChanger } from "../application-status-changer";
 
@@ -29,7 +30,7 @@ interface JobApplicationsClientProps {
 export function JobApplicationsClient({ job, applications }: JobApplicationsClientProps) {
   const [activeTab, setActiveTab] = useState("All Applicants");
   const [searchQuery, setSearchQuery] = useState("");
-  const [sortBy, setSortBy] = useState("newest");
+  const [sortBy, setSortBy] = useState("score_desc");
 
   const stats = useMemo(() => {
     return {
@@ -75,8 +76,8 @@ export function JobApplicationsClient({ job, applications }: JobApplicationsClie
       if (sortBy === "newest") {
         return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
       }
-      const scoreA = Math.min(100, Math.max(0, Math.round((a.user.profile?.reputationScore ?? 0) * 10)));
-      const scoreB = Math.min(100, Math.max(0, Math.round((b.user.profile?.reputationScore ?? 0) * 10)));
+      const scoreA = a.match?.score ?? 0;
+      const scoreB = b.match?.score ?? 0;
       if (sortBy === "score_desc") return scoreB - scoreA;
       if (sortBy === "score_asc") return scoreA - scoreB;
       return 0;
@@ -113,7 +114,7 @@ export function JobApplicationsClient({ job, applications }: JobApplicationsClie
   const handleExportCSV = () => {
     const headers = ["Candidate Name", "Email", "Status", "Match Score", "Applied On"];
     const rows = filteredApps.map(app => {
-      const score = Math.min(100, Math.max(0, Math.round((app.user.profile?.reputationScore ?? 0) * 10)));
+      const score = app.match?.score ?? 0;
       return [
         app.user.name,
         app.user.email,
@@ -315,20 +316,32 @@ export function JobApplicationsClient({ job, applications }: JobApplicationsClie
               onChange={(e) => setSortBy(e.target.value)}
               className="h-10 px-4 rounded-xl border border-[var(--border)] bg-[var(--surface)] text-[13px] font-bold text-[var(--text-2)] hover:bg-[var(--surface-3)] transition-colors shadow-sm focus:outline-none focus:ring-1 focus:ring-blue-500 cursor-pointer"
             >
-              <option value="newest">Sort: Newest First</option>
-              <option value="score_desc">Match Score (High to Low)</option>
-              <option value="score_asc">Match Score (Low to High)</option>
+              <option value="score_desc">Sort: Best match</option>
+              <option value="newest">Sort: Newest first</option>
+              <option value="score_asc">Sort: Lowest match</option>
             </select>
           </div>
 
           {/* Data Table */}
           <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse min-w-[1000px]">
+            <table className="w-full text-left border-collapse min-w-[920px]">
               <thead>
                 <tr className="border-b border-[var(--border)] bg-[var(--surface)] text-[12px] font-bold text-[var(--muted-2)] uppercase tracking-wider">
                   <th className="py-4 px-6 w-12"><input type="checkbox" className="rounded border-[var(--border)] text-blue-600 focus:ring-blue-500 cursor-pointer w-4 h-4 bg-[var(--surface-2)]" /></th>
                   <th className="py-4 px-4 font-bold">Candidate</th>
-                  <th className="py-4 px-4 font-bold">Match Score</th>
+                  <th className="py-4 px-4 font-bold">
+                    <span className="inline-flex items-center gap-1">
+                      Match Score
+                      <HelpTip title="Match score">
+                        <p>How well this applicant fits <b>this job</b>, from 0–100:</p>
+                        <ul className="list-disc pl-4 space-y-0.5">
+                          <li><b>60%</b> skill fit — the job&apos;s required skills found in their skills and GitHub languages</li>
+                          <li><b>40%</b> GitHub Signal — their overall code track record</li>
+                        </ul>
+                        <p className="text-[var(--muted)]">Hover a score to see matched and missing skills. Applicants are sorted by best match by default.</p>
+                      </HelpTip>
+                    </span>
+                  </th>
                   <th className="py-4 px-4 font-bold">Status</th>
                   <th className="py-4 px-4 font-bold">Experience</th>
                   <th className="py-4 px-4 font-bold">Skills</th>
@@ -340,7 +353,7 @@ export function JobApplicationsClient({ job, applications }: JobApplicationsClie
                 {filteredApps.map((app) => {
                   const profile = app.user.profile || {};
                   const skills = Array.isArray(profile.skills) ? profile.skills : [];
-                  const score = Math.min(100, Math.max(0, Math.round((profile.reputationScore ?? 0) * 10)));
+                  const score = app.match?.score ?? 0;
                   
                   return (
                     <tr key={app.id} className="hover:bg-[var(--surface-2)] transition-colors group">
@@ -352,11 +365,11 @@ export function JobApplicationsClient({ job, applications }: JobApplicationsClie
                           <img 
                             src={app.user.image ?? `https://ui-avatars.com/api/?name=${encodeURIComponent(app.user.name ?? "U")}&background=2563EB&color=fff`} 
                             alt={app.user.name} 
-                            className="w-10 h-10 rounded-full object-cover border border-[var(--border)]" 
+                            className="w-10 h-10 shrink-0 rounded-full object-cover border border-[var(--border)]" 
                           />
-                          <div>
+                          <div className="min-w-0 max-w-[13rem]">
                             <Link href={`/hr/candidates/${app.user.slug}`} className="text-[14px] font-bold text-[var(--text)] hover:text-blue-600 transition-colors cursor-pointer">{app.user.name}</Link>
-                            <p className="text-[12px] font-medium text-[var(--muted-2)]">{app.user.email}</p>
+                            <p className="text-[12px] font-medium text-[var(--muted-2)] truncate" title={app.user.email ?? undefined}>{app.user.email}</p>
                             <p className="text-[11px] font-medium text-[var(--muted)] mt-0.5">{profile.location || 'Unknown Location'}</p>
                           </div>
                         </div>
@@ -364,7 +377,13 @@ export function JobApplicationsClient({ job, applications }: JobApplicationsClie
 
                       {/* Match Score */}
                       <td className="py-4 px-4">
-                        <MatchScoreCircle score={score} />
+                        <div
+                          title={app.match ? `Skill fit: ${app.match.skillFit ?? "n/a"}% · GitHub Signal: ${app.match.signal}
+Matched: ${app.match.matchedSkills.join(", ") || "none"}
+Missing: ${app.match.missingSkills.join(", ") || "none"}` : undefined}
+                        >
+                          <MatchScoreCircle score={score} />
+                        </div>
                       </td>
 
                       {/* Status */}
@@ -384,15 +403,15 @@ export function JobApplicationsClient({ job, applications }: JobApplicationsClie
 
                       {/* Skills */}
                       <td className="py-4 px-4">
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          {skills.slice(0, 3).map((skill: string, idx: number) => (
-                            <span key={idx} className="px-2 py-1 bg-[var(--surface-3)] text-[var(--text-2)] border border-[var(--border)] rounded-md text-[11px] font-semibold">
+                        <div className="flex flex-wrap items-center gap-1.5 max-w-[12rem]">
+                          {skills.slice(0, 2).map((skill: string, idx: number) => (
+                            <span key={idx} className="whitespace-nowrap px-2 py-1 bg-[var(--surface-3)] text-[var(--text-2)] border border-[var(--border)] rounded-md text-[11px] font-semibold">
                               {skill}
                             </span>
                           ))}
-                          {skills.length > 3 && (
-                            <span className="px-2 py-1 bg-[var(--surface-2)] text-[var(--muted)] border border-[var(--border)] rounded-md text-[11px] font-bold">
-                              +{skills.length - 3}
+                          {skills.length > 2 && (
+                            <span className="px-2 py-1 bg-[var(--surface-2)] text-[var(--muted)] border border-[var(--border)] rounded-md text-[11px] font-bold" title={skills.slice(2).join(", ")}>
+                              +{skills.length - 2}
                             </span>
                           )}
                           {skills.length === 0 && (
@@ -410,10 +429,6 @@ export function JobApplicationsClient({ job, applications }: JobApplicationsClie
                       {/* Actions */}
                       <td className="py-4 px-6 text-right">
                         <div className="flex items-center justify-end gap-2">
-                          <Link href={`/hr/candidates/${app.user.slug}`} className="whitespace-nowrap px-3 py-1.5 bg-[var(--surface)] border border-[var(--border)] text-[var(--text-2)] rounded-lg text-[12px] font-bold hover:bg-[var(--surface-2)] shadow-sm transition-colors">
-                            View Profile
-                          </Link>
-                          {/* We can use the status changer here, but it looks a bit different. Let's just render the ApplicationStatusChanger */}
                           <ApplicationStatusChanger applicationId={app.id} jobId={app.job.id} currentStatus={app.status} />
                         </div>
                       </td>

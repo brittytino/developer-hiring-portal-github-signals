@@ -6,6 +6,7 @@ import type { Metadata } from "next";
 import { Users } from "lucide-react";
 import { getJobAccess } from "@/lib/job-access";
 import { JobManagersPanel } from "@/components/hr/job-managers-panel";
+import { computeJobMatch } from "@/lib/scoring";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -70,6 +71,7 @@ export default async function JobApplicationsPage({ params }: Props) {
               reputationScore: true,
               skills: true,
               experienceLevel: true,
+              topLanguages: true,
             }
           }
         },
@@ -78,6 +80,17 @@ export default async function JobApplicationsPage({ params }: Props) {
     },
     orderBy: { createdAt: "desc" },
   });
+
+  // Match score per applicant: skill fit with this job + their GitHub Signal.
+  const applicationsWithMatch = applications.map((app) => ({
+    ...app,
+    match: computeJobMatch({
+      jobSkills: job.skills,
+      candidateSkills: app.user.profile?.skills,
+      candidateLanguages: app.user.profile?.topLanguages,
+      signalScore: app.user.profile?.reputationScore ?? 0,
+    }),
+  }));
 
   return (
     <div className="w-full max-w-full pb-12">
@@ -90,7 +103,7 @@ export default async function JobApplicationsPage({ params }: Props) {
           </span>
         </div>
       )}
-      <JobApplicationsClient job={job} applications={applications} />
+      <JobApplicationsClient job={job} applications={applicationsWithMatch} />
       {access.canEditJob && (
         <JobManagersPanel
           jobId={job.id}

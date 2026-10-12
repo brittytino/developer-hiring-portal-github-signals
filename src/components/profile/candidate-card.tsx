@@ -30,7 +30,8 @@ export function CandidateCard({ candidate, href }: CandidateCardProps) {
   const profile = candidate.profile;
   const skills = Array.isArray(profile?.skills) ? (profile.skills as string[]) : [];
   
-  const reputationPercentage = Math.min(100, Math.max(0, Math.round((profile?.reputationScore ?? 0) * 10)));
+  // GitHub Signal is already a 0–100 score.
+  const reputationPercentage = Math.min(100, Math.max(0, Math.round(profile?.reputationScore ?? 0)));
   const radius = 20;
   const circumference = 2 * Math.PI * radius;
   const strokeDashoffset = circumference - (reputationPercentage / 100) * circumference;
@@ -59,7 +60,7 @@ export function CandidateCard({ candidate, href }: CandidateCardProps) {
           </div>
           
           {/* Circular Progress for Reputation */}
-          <div className="relative w-[44px] h-[44px] flex items-center justify-center shrink-0">
+          <div className="relative w-[44px] h-[44px] flex items-center justify-center shrink-0" title={`GitHub Signal ${reputationPercentage}/100`}>
             <svg className="absolute inset-0 w-full h-full transform -rotate-90">
               <circle cx="22" cy="22" r={radius} fill="none" stroke="var(--border)" strokeWidth="3" />
               <circle
@@ -67,7 +68,7 @@ export function CandidateCard({ candidate, href }: CandidateCardProps) {
                 cy="22"
                 r={radius}
                 fill="none"
-                stroke={reputationPercentage >= 80 ? "#10b981" : reputationPercentage >= 50 ? "#3b82f6" : "#f59e0b"}
+                stroke={reputationPercentage >= 55 ? "#10b981" : reputationPercentage >= 35 ? "#3b82f6" : "#f59e0b"}
                 strokeWidth="3"
                 strokeLinecap="round"
                 strokeDasharray={circumference}
@@ -75,7 +76,7 @@ export function CandidateCard({ candidate, href }: CandidateCardProps) {
                 className="transition-all duration-1000 ease-out"
               />
             </svg>
-            <span className="text-[10px] font-black text-[var(--text)]">{reputationPercentage}%</span>
+            <span className="text-[11px] font-black tabular-nums text-[var(--text)]">{reputationPercentage}</span>
           </div>
         </div>
 

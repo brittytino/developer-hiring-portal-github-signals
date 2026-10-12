@@ -3,6 +3,7 @@
 import React, { useState, useMemo } from "react";
 import { Search, Filter, Users, ChevronLeft, ChevronRight } from "lucide-react";
 import { CandidateCard } from "@/components/profile/candidate-card";
+import { HelpTip } from "@/components/ui/help-tip";
 import Link from "next/link";
 
 interface HrCandidatesListClientProps {
@@ -84,10 +85,17 @@ export function HrCandidatesListClient({ initialCandidates, isAdmin }: HrCandida
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-6 bg-[var(--surface)] border border-[var(--border)] rounded-2xl shadow-sm">
         <div>
-          <h1 className="text-2xl font-bold text-[var(--text)]">Candidates</h1>
+          <h1 className="text-2xl font-bold text-[var(--text)] flex items-center gap-2">
+            Candidates
+            <HelpTip title="How candidates are ranked">
+              <p>Candidates are ordered by <b>GitHub Signal</b> (0–100), the score shown on each card.</p>
+              <p>It combines stars earned (30), merged PRs (25), recent activity (20), original repos and languages (15) and followers (10), each log-scaled so repo spam doesn&apos;t win. Data refreshes daily.</p>
+              <p className="text-[var(--muted)]">Recruiters see only candidates who applied to their jobs. For per-job fit, open a job&apos;s Applicants and sort by Match Score.</p>
+            </HelpTip>
+          </h1>
           <p className="text-sm font-medium text-[var(--muted-2)] mt-1">
             {filteredCandidates.length} developer{filteredCandidates.length !== 1 ? "s" : ""}
-            {isAdmin ? "" : " who applied to your jobs"} — ranked by GitHub reputation
+            {isAdmin ? "" : " who applied to your jobs"} — ranked by GitHub Signal
           </p>
         </div>
       </div>

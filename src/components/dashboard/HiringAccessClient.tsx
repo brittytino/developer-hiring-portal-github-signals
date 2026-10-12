@@ -6,6 +6,7 @@ import { Lock, Check, FileText, Send, ArrowLeft, ExternalLink, ShieldCheck, Mail
 import { useState, useEffect } from "react";
 import { submitHiringAccessRequest, getMyHiringAccessRequest } from "@/actions/hiring-access-actions";
 import { toast } from "sonner";
+import { HelpTip } from "@/components/ui/help-tip";
 
 export default function HiringAccessClient({ session, initialExisting }: { session: any, initialExisting: any }) {
   const [existing, setExisting] = useState<any>(initialExisting);
@@ -32,7 +33,18 @@ export default function HiringAccessClient({ session, initialExisting }: { sessi
         {/* Header Section */}
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-8 mb-8 shrink-0">
           <MotionDiv initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
-            <h1 className="text-3xl font-bold text-[var(--text)] text-[var(--text)] mb-2 tracking-tight">Apply for Hiring Team Access</h1>
+            <h1 className="text-3xl font-bold text-[var(--text)] mb-2 tracking-tight flex items-center gap-2">
+              Apply for Hiring Team Access
+              <HelpTip title="How hiring access works" size={16}>
+                <p>Hiring access lets you post jobs and review applicants on Crew.</p>
+                <ol className="list-decimal pl-4 space-y-0.5">
+                  <li>Submit your company details and why you&apos;re hiring.</li>
+                  <li>An admin manually verifies your company.</li>
+                  <li>Once approved, your account switches to a recruiter account.</li>
+                </ol>
+                <p className="text-[var(--muted)]">Manual review keeps fake job postings off Crew and protects candidates.</p>
+              </HelpTip>
+            </h1>
             <p className="text-[15px] text-[var(--muted-2)] dark:text-[var(--muted)] font-medium max-w-xl leading-relaxed">
               One GitHub login powers both candidate and hiring workflows.<br />
               Hiring access is granted after manual admin verification.
@@ -259,8 +271,8 @@ export default function HiringAccessClient({ session, initialExisting }: { sessi
             </MotionDiv>
             
             {/* Need Help Card */}
-            <MotionDiv initial={{ opacity: 0, x: 10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.4 }} className="bg-[#f4f7fc] /50 border border-[#e2e8f0] /50 rounded-2xl p-6 shadow-sm shrink-0">
-              <h3 className="text-sm font-bold text-[var(--text)] text-[var(--text)] mb-1.5">Need help?</h3>
+            <MotionDiv initial={{ opacity: 0, x: 10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.4 }} className="bg-[var(--surface-2)] border border-[var(--border)] rounded-2xl p-6 shrink-0">
+              <h3 className="text-sm font-bold text-[var(--text)] mb-1.5">Need help?</h3>
               <p className="text-[13px] text-[var(--muted-2)] dark:text-[var(--muted)] font-medium mb-5 leading-relaxed">
                 Have questions or facing issues? We're here to help.
               </p>

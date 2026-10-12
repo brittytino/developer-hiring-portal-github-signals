@@ -6,6 +6,7 @@ import Image from "next/image";
 import { toast } from "sonner";
 import { UserPlus, X, Users } from "lucide-react";
 import { addJobManager, removeJobManager } from "@/actions/hr-actions";
+import { HelpTip } from "@/components/ui/help-tip";
 
 type Person = { id: string; name: string | null; email: string | null; image: string | null };
 
@@ -49,7 +50,14 @@ export function JobManagersPanel({
     <section id="managers" className="panel p-5 md:p-6 mt-6 scroll-mt-24">
       <div className="flex items-start justify-between gap-4 mb-1">
         <div>
-          <h3 className="text-[15px] font-semibold text-[var(--text)]">Job managers</h3>
+          <h3 className="text-[15px] font-semibold text-[var(--text)] flex items-center gap-1.5">
+            Job managers
+            <HelpTip title="Job managers">
+              <p>Share this job with teammates. Managers see it in their My Jobs as &ldquo;Shared with you&rdquo;.</p>
+              <p><b>They can:</b> view applicants, profiles and resumes, export the list, and move applicants through stages (the candidate gets an email at each step).</p>
+              <p><b>They can&apos;t:</b> edit, close or delete the job, or add other managers.</p>
+            </HelpTip>
+          </h3>
           <p className="text-[13px] text-[var(--muted)] mt-0.5">
             Managers can view applicants, open their profiles and resumes, and update application
             status. They can&apos;t edit or delete this job.

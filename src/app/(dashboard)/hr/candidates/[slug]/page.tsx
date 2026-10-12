@@ -4,6 +4,8 @@ import { redirect, notFound } from "next/navigation";
 import { HRCandidateClient } from "@/components/profile/hr-candidate-client";
 import { fetchGitHubActivity } from "@/lib/github";
 import { accessibleJobsWhere } from "@/lib/job-access";
+import { calculateProfileCompletion } from "@/lib/profile";
+import { isRecentlyActive } from "@/lib/scoring";
 import type { Metadata } from "next";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -56,6 +58,15 @@ export default async function HRCandidatePage({ params }: Props) {
   // Recruiters may only view candidates who applied to a job they own or manage.
   if (!isAdmin && applications.length === 0) notFound();
 
+  // Real profile completeness (not the GitHub score) for the "Profile Strength" ring.
+  const { score: completion } = calculateProfileCompletion({
+    ...profile,
+    name: profile.user.name ?? null,
+    email: profile.user.email ?? null,
+  });
+
+  const recentlyActive = isRecentlyActive(profile.contributionData);
+
   let githubActivity: any[] = [];
   if (profile.githubUsername) {
     try {
@@ -67,7 +78,13 @@ export default async function HRCandidatePage({ params }: Props) {
 
   return (
     <div className="max-w-[1200px] mx-auto w-full pb-12">
-      <HRCandidateClient profile={profile} applications={applications} githubActivity={githubActivity} />
+      <HRCandidateClient
+        profile={profile}
+        applications={applications}
+        githubActivity={githubActivity}
+        completion={completion}
+        recentlyActive={recentlyActive}
+      />
     </div>
   );
 }

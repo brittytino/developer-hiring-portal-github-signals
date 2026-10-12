@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import type { Metadata } from "next";
 import { MotionDiv } from "@/components/dashboard/motion-wrapper";
+import { HelpTip } from "@/components/ui/help-tip";
 
 export const metadata: Metadata = { title: "Applications | Crew" };
 
@@ -77,8 +78,18 @@ export default async function ApplicationsPage({
       {/* Header */}
       <MotionDiv initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-extrabold tracking-tight text-[var(--text)] mb-2">
+          <h1 className="text-3xl font-extrabold tracking-tight text-[var(--text)] mb-2 flex items-center gap-2">
             Applications
+            <HelpTip title="Application stages" size={16}>
+              <ul className="space-y-1">
+                <li><b>Applied</b> — the hiring team has your profile and GitHub work.</li>
+                <li><b>Reviewing</b> — they&apos;re actively looking at your application.</li>
+                <li><b>Interview</b> — you&apos;re shortlisted; expect scheduling details.</li>
+                <li><b>Offer</b> — congratulations, an offer is coming your way.</li>
+                <li><b>Rejected</b> — not moving forward this time.</li>
+              </ul>
+              <p className="text-[var(--muted)]">You get an email and an in-app notification at every change.</p>
+            </HelpTip>
           </h1>
           <p className="text-[15px] text-[var(--muted-2)] font-medium">
             Track and manage your job applications across all stages.

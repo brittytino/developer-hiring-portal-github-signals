@@ -14,6 +14,7 @@ import { cn, statusColor } from "@/lib/utils";
 import type { Metadata } from "next";
 import { expireJobsIfNeeded } from "@/lib/jobs";
 import { ownedOrManagedJobsWhere } from "@/lib/job-access";
+import { HelpTip } from "@/components/ui/help-tip";
 
 export const metadata: Metadata = {
   title: "HR Dashboard",
@@ -97,7 +98,13 @@ export default async function HRDashboardPage() {
         <div className="lg:col-span-2 space-y-4">
           {/* Pipeline */}
           <div className="panel p-5">
-            <h3 className="section-title mb-4">Application Pipeline</h3>
+            <h3 className="section-title mb-4 flex items-center gap-1.5">
+              Application Pipeline
+              <HelpTip title="Application pipeline" size={13}>
+                <p>Applicants across the jobs you posted and jobs shared with you, by stage.</p>
+                <p>Move applicants between stages from a job&apos;s <b>Applicants</b> page. Each change emails the candidate automatically.</p>
+              </HelpTip>
+            </h3>
             {[
               { label: "Applied", status: "applied", dot: "#3b82f6" },
               { label: "Reviewing", status: "reviewing", dot: "#eab308" },

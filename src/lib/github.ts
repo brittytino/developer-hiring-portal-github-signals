@@ -201,17 +201,6 @@ export async function getGitHubStats(username: string, force = false): Promise<G
   };
 }
 
-export function calcReputationScore(params: {
-  stars: number;
-  repoCount: number;
-  followers: number;
-  mergedPRs: number;
-}): number {
-  const { stars, repoCount, followers, mergedPRs } = params;
-  const baseScore = stars * 10 + followers * 5 + repoCount * 2 + mergedPRs * 10;
-  return Math.min(100, Math.round(100 * (1 - Math.exp(-baseScore / 1000))));
-}
-
 export async function fetchGitHubActivity(username: string): Promise<{ date: string; count: number }[]> {
   if (!env.GITHUB_TOKEN) return [];
   try {

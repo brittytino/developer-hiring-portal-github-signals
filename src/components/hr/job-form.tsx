@@ -8,6 +8,7 @@ import { Plus, X, Briefcase, ArrowLeft, Trash2, Eye, CheckCircle } from "lucide-
 import { MarkdownEditor } from "@/components/ui/markdown-editor";
 import { Badge } from "@/components/ui/badge";
 import { cn, formatDate, jobStatusColor, jobStatusLabel } from "@/lib/utils";
+import { HelpTip } from "@/components/ui/help-tip";
 
 // ── Enums must match Prisma schema exactly ──────────────────
 const WORK_TYPES = [
@@ -571,7 +572,11 @@ export function JobForm({ mode, job, viewerRole }: { mode: JobFormMode; job?: Jo
                   defaultChecked
                   className="accent-[#2563EB]"
                 />
-                Ready to publish (HR submissions go to review)
+                Ready to publish
+                <HelpTip title="Publishing a job">
+                  <p><b>Checked:</b> recruiter jobs go to <b>Review</b> — an admin approves them before they go live. Admin jobs go live immediately.</p>
+                  <p><b>Unchecked:</b> saved as a <b>Draft</b> only you can see. Publish it later from My Jobs.</p>
+                </HelpTip>
               </label>
             )}
             {mode === "edit" && viewerRole === "hr" && status === "review" && (

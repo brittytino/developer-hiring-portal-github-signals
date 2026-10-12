@@ -6,7 +6,7 @@ import { uploadResume } from "@/lib/cloudinary";
 import { uploadRatelimit } from "@/lib/rate-limit";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { calcReputationScore } from "@/lib/github";
+import { computeSignalScore } from "@/lib/scoring";
 
 
 function isMissingResumeBlobTable(error: unknown) {
@@ -101,11 +101,12 @@ export async function refreshGitHubStats(
     const { getGitHubStats } = await import("@/lib/github");
     const ghStats = await getGitHubStats(profile.githubUsername);
 
-    const reputationScore = calcReputationScore({
+    const { score: reputationScore } = computeSignalScore({
       stars: ghStats.stars,
       repoCount: ghStats.repoCount,
       followers: ghStats.followers,
       mergedPRs: profile.mergedPRs ?? 0,
+      languageCount: ghStats.topLanguages.length,
     });
 
     await prisma.candidateProfile.update({

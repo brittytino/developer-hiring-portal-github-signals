@@ -77,13 +77,15 @@ async function syncGitHubProfile(userId: string, githubLogin: string) {
 
   if (hasStats) return;
 
-  const { getGitHubStats, calcReputationScore } = await import("@/lib/github");
+  const { getGitHubStats } = await import("@/lib/github");
+  const { computeSignalScore } = await import("@/lib/scoring");
   const ghStats = await getGitHubStats(githubLogin);
-  const reputationScore = calcReputationScore({
+  const { score: reputationScore } = computeSignalScore({
     stars: ghStats.stars,
     repoCount: ghStats.repoCount,
     followers: ghStats.followers,
     mergedPRs: profile?.mergedPRs ?? 0,
+    languageCount: ghStats.topLanguages.length,
   });
 
   await prisma.candidateProfile.update({

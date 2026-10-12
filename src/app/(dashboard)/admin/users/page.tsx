@@ -4,6 +4,7 @@ import Link from "next/link";
 import { getUsers } from "@/actions/admin-actions";
 import { RoleSelector } from "@/components/admin/RoleSelector";
 import type { Metadata } from "next";
+import { HelpTip } from "@/components/ui/help-tip";
 
 export const metadata: Metadata = {
   title: "User Management",
@@ -28,7 +29,17 @@ export default async function AdminUsersPage() {
     <div className="space-y-8">
       {/* Header */}
       <div>
-        <h1 className="page-title">User Management</h1>
+        <h1 className="page-title flex items-center gap-2">
+          User Management
+          <HelpTip title="Roles" size={16}>
+            <ul className="space-y-1">
+              <li><b>Candidate</b> — default for everyone who signs in with GitHub.</li>
+              <li><b>Recruiter (HR)</b> — can post jobs and review their applicants. Grant only after approving a hiring access request.</li>
+              <li><b>Admin</b> — full access, approves jobs and requests. Usernames in <code>ADMIN_GITHUB_USERNAMES</code> are promoted automatically.</li>
+            </ul>
+            <p className="text-[var(--muted)]">Role changes apply the next time the user loads a page.</p>
+          </HelpTip>
+        </h1>
         <p className="page-sub">
           Manage roles after verification. HR access is approved manually from the hiring request queue.
         </p>

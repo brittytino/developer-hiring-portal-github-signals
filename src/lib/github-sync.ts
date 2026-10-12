@@ -9,7 +9,8 @@
 // If GitHub fails mid-sync, nothing is overwritten with zeros: the sync fails and the
 // previous stats are kept.
 import { prisma } from "@/lib/db";
-import { calcReputationScore, type PinnedRepo } from "@/lib/github";
+import { type PinnedRepo } from "@/lib/github";
+import { computeSignalScore } from "@/lib/scoring";
 
 const API = "https://api.github.com";
 const MAX_REPO_PAGES = 10; // up to 1,000 repos per candidate
@@ -165,7 +166,9 @@ export async function syncCandidateGitHub(userId: string): Promise<GitHubSyncRes
     where: { id: userId },
     select: {
       id: true,
-      profile: { select: { id: true, githubUsername: true, githubToken: true, mergedPRs: true } },
+      profile: {
+        select: { id: true, githubUsername: true, githubToken: true, mergedPRs: true, contributionData: true },
+      },
       accounts: {
         where: { provider: "github" },
         select: { id: true, providerAccountId: true, access_token: true },
@@ -267,13 +270,28 @@ export async function syncCandidateGitHub(userId: string): Promise<GitHubSyncRes
     // Sequential on purpose: both hit the rate-limited search API with the same token.
     const mergedPRs = await searchCount(`author:${login} type:pr is:merged`, token ?? serverToken);
     const commits = await commitCount(login, token ?? serverToken);
+    // Search results can be rate limited; fall back to the previously stored values.
+    const previous = (user.profile?.contributionData && typeof user.profile.contributionData === "object"
+      ? user.profile.contributionData
+      : {}) as { commits?: number; prs?: number };
     const effectiveMergedPRs = mergedPRs ?? user.profile?.mergedPRs ?? 0;
+    const effectiveCommits = commits ?? previous.commits ?? 0;
 
-    const reputationScore = calcReputationScore({
+    const ninetyDaysAgo = Date.now() - 90 * 86_400_000;
+    const activeRepos90d = own.filter((r) => r.pushed_at && Date.parse(r.pushed_at) >= ninetyDaysAgo).length;
+    const lastPushedAt = own.reduce<string | null>(
+      (latest, r) => (r.pushed_at && (!latest || r.pushed_at > latest) ? r.pushed_at : latest),
+      null
+    );
+
+    const { score: reputationScore } = computeSignalScore({
       stars,
-      repoCount: own.length,
-      followers: ghUser.followers ?? 0,
       mergedPRs: effectiveMergedPRs,
+      commits: effectiveCommits,
+      repoCount: own.length,
+      activeRepos90d,
+      languageCount: Object.keys(languageMap).length,
+      followers: ghUser.followers ?? 0,
     });
 
     const data = {
@@ -295,9 +313,13 @@ export async function syncCandidateGitHub(userId: string): Promise<GitHubSyncRes
       twitterUrl: ghUser.twitter_username ? `https://twitter.com/${ghUser.twitter_username}` : undefined,
       reputationScore,
       ...(mergedPRs !== null ? { mergedPRs } : {}),
-      ...(mergedPRs !== null && commits !== null
-        ? { contributionData: { commits, prs: mergedPRs } }
-        : {}),
+      contributionData: {
+        commits: effectiveCommits,
+        prs: effectiveMergedPRs,
+        activeRepos90d,
+        lastPushedAt,
+        syncedAt: new Date().toISOString(),
+      },
     };
 
     await prisma.candidateProfile.upsert({

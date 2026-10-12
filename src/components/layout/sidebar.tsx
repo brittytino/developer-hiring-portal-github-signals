@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { signOut } from "next-auth/react";
+import { HelpTip } from "@/components/ui/help-tip";
 
 const devLinks = [
   { href: "/dev", label: "Dashboard", icon: LayoutDashboard },
@@ -165,7 +166,13 @@ export function Sidebar({ session, mobileOpen, setMobileOpen }: { session: any, 
         {isCandidate && !pathname.startsWith("/hiring-access") && (
           <div className="mb-4 rounded-xl border border-[var(--border)] bg-[var(--surface-2)] p-4">
             <div className="flex items-center justify-between mb-1">
-              <span className="text-[12px] font-semibold text-[var(--text)]">Profile strength</span>
+              <span className="text-[12px] font-semibold text-[var(--text)] inline-flex items-center gap-1">
+                Profile strength
+                <HelpTip title="Profile strength" size={12}>
+                  <p>How complete your profile is: role, experience, location, bio, skills, resume and links.</p>
+                  <p>You need <b>80%</b> to apply to jobs. A complete profile also ranks better with hiring teams.</p>
+                </HelpTip>
+              </span>
               <span className="text-[11px] font-semibold tabular-nums text-[var(--text-2)]">{profileScore}%</span>
             </div>
             <div className="text-[11px] text-[var(--muted)] mb-3 leading-relaxed">Complete your profile to get better job matches.</div>

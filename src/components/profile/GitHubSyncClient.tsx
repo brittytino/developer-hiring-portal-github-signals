@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { formatDate } from "@/lib/utils";
+import { HelpTip } from "@/components/ui/help-tip";
 
 export function GitHubSyncClient({
   profile,
@@ -39,9 +40,7 @@ export function GitHubSyncClient({
   const [tokenStatus, setTokenStatus] = useState<"idle" | "saving" | "success" | "error">("idle");
   const [errorMessage, setErrorMessage] = useState("");
   
-  const [autoSync, setAutoSync] = useState(false);
   const [includePrivate, setIncludePrivate] = useState(hasPersonalToken);
-  const [includeContributions, setIncludeContributions] = useState(true);
 
   // Sync Data
   const handleSync = async () => {
@@ -126,7 +125,14 @@ export function GitHubSyncClient({
         {/* Header Section */}
         <div className="shrink-0 flex flex-col md:flex-row justify-between items-start md:items-center bg-[var(--surface)] rounded-2xl p-6 lg:p-8 border border-[var(--border)] shadow-sm relative overflow-hidden">
           <div className="max-w-xl relative z-10">
-            <h1 className="text-3xl font-bold mb-3 text-[var(--text)]">GitHub Sync</h1>
+            <h1 className="text-3xl font-bold mb-3 text-[var(--text)] flex items-center gap-2">
+              GitHub Sync
+              <HelpTip title="How GitHub sync works" size={16}>
+                <p>Your repos, stars, languages, merged PRs and commits are refreshed <b>automatically every day</b>. Use <b>Sync Now</b> to update immediately.</p>
+                <p>This data powers your <b>GitHub Signal</b> score, which hiring teams use to rank candidates.</p>
+                <p className="text-[var(--muted)]">Only public data is used unless you connect a read-only token for private repos.</p>
+              </HelpTip>
+            </h1>
             <p className="text-[var(--muted-2)] text-[15px] leading-relaxed">
               Connect your GitHub account to automatically import your repositories,
               contributions, and keep your profile up to date.
@@ -170,7 +176,7 @@ export function GitHubSyncClient({
               <div>
                 <h3 className="text-[15px] font-bold text-indigo-900">Unlock Private Contributions</h3>
                 <p className="text-[13px] text-indigo-700 font-medium mt-1">
-                  Add your GitHub Personal Access Token to include private repositories and commits in your reputation score.
+                  Add a read-only GitHub token so your private repositories count toward your GitHub Signal.
                 </p>
               </div>
             </div>
@@ -222,9 +228,14 @@ export function GitHubSyncClient({
             </div>
           </div>
           {hasGitHub && (
-            <button className="px-5 py-2 rounded-lg border border-red-200 text-red-600 font-semibold text-sm hover:bg-red-50 transition-colors">
-              Disconnect
-            </button>
+            <a
+              href={`https://github.com/${profile.githubUsername}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn btn-ghost"
+            >
+              <Github className="w-4 h-4" /> View on GitHub
+            </a>
           )}
         </div>
 
@@ -302,7 +313,7 @@ export function GitHubSyncClient({
               <button 
                 onClick={handleSync}
                 disabled={isSyncing}
-                className="w-full py-2.5 rounded-xl bg-indigo-50 text-indigo-600 font-semibold text-sm flex items-center justify-center gap-2 hover:bg-indigo-100 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                className="btn btn-primary w-full"
               >
                 <RefreshCw className={`w-4 h-4 ${isSyncing ? "animate-spin" : ""}`} />
                 {isSyncing ? "Syncing..." : "Sync Now"}
@@ -370,22 +381,18 @@ export function GitHubSyncClient({
               
               <div className="space-y-6 flex-1">
                 
-                {/* Setting 1 */}
+                {/* Automatic sync (read-only: runs for everyone) */}
                 <div className="flex justify-between items-start gap-4">
                   <div className="flex gap-3">
                     <RefreshCw className="w-4 h-4 text-[var(--muted)] mt-0.5" />
                     <div>
-                      <div className="text-sm font-bold text-[var(--text)]">Auto Sync</div>
-                      <div className="text-xs text-[var(--muted-2)] mt-0.5 font-medium">Automatically sync data on a schedule</div>
+                      <div className="text-sm font-bold text-[var(--text)]">Automatic sync</div>
+                      <div className="text-xs text-[var(--muted-2)] mt-0.5 font-medium">Every day at 2:00 AM IST — no action needed</div>
                     </div>
                   </div>
-                  {/* Custom Toggle */}
-                  <div 
-                    onClick={() => setAutoSync(!autoSync)}
-                    className={`w-9 h-5 rounded-full relative cursor-pointer shadow-inner shrink-0 transition-colors ${autoSync ? 'bg-indigo-500' : 'bg-[var(--border)]'}`}
-                  >
-                    <div className={`w-4 h-4 bg-[var(--surface)] rounded-full absolute top-0.5 shadow-sm transition-all ${autoSync ? 'right-0.5' : 'left-0.5'}`}></div>
-                  </div>
+                  <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2 py-0.5 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 shrink-0">
+                    <CheckCircle2 className="w-3 h-3" /> On
+                  </span>
                 </div>
 
                 {/* Setting 2 */}
@@ -393,62 +400,48 @@ export function GitHubSyncClient({
                   <div className="flex gap-3">
                     <Lock className="w-4 h-4 text-[var(--muted)] mt-0.5" />
                     <div>
-                      <div className="text-sm font-bold text-[var(--text)]">Include Private Repositories</div>
+                      <div className="text-sm font-bold text-[var(--text)] flex items-center gap-1">
+                        Include Private Repositories
+                        <HelpTip title="Private repositories" size={13}>
+                          <p>Connect a read-only fine-grained GitHub token so private repos count toward your repo count, languages and score.</p>
+                          <p>Private repo names are never shown on your profile. Switch this off to delete the token.</p>
+                        </HelpTip>
+                      </div>
                       <div className="text-xs text-[var(--muted-2)] mt-0.5 font-medium">Import private repositories via Personal Access Token</div>
                     </div>
                   </div>
                   {/* Custom Toggle */}
-                  <div 
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={includePrivate}
+                    aria-label="Include private repositories"
                     onClick={togglePrivateRepos}
                     className={`w-9 h-5 rounded-full relative cursor-pointer shadow-inner shrink-0 transition-colors ${includePrivate ? 'bg-indigo-500' : 'bg-[var(--border)]'}`}
                   >
                     <div className={`w-4 h-4 bg-[var(--surface)] rounded-full absolute top-0.5 shadow-sm transition-all ${includePrivate ? 'right-0.5' : 'left-0.5'}`}></div>
-                  </div>
+                  </button>
                 </div>
 
-                {/* Setting 3 */}
-                <div className="flex justify-between items-start gap-4">
-                  <div className="flex gap-3">
-                    <Activity className="w-4 h-4 text-[var(--muted)] mt-0.5" />
-                    <div>
-                      <div className="text-sm font-bold text-[var(--text)]">Include Contribution Data</div>
-                      <div className="text-xs text-[var(--muted-2)] mt-0.5 font-medium">Show commits, PRs, and contributions</div>
+                {/* What gets synced (read-only) */}
+                <div className="flex gap-3">
+                  <Activity className="w-4 h-4 text-[var(--muted)] mt-0.5" />
+                  <div>
+                    <div className="text-sm font-bold text-[var(--text)]">What we sync</div>
+                    <div className="text-xs text-[var(--muted-2)] mt-0.5 font-medium leading-relaxed">
+                      Repositories, stars earned, languages, pinned repos, merged pull requests and commit counts.
                     </div>
                   </div>
-                  {/* Custom Toggle */}
-                  <div 
-                    onClick={() => setIncludeContributions(!includeContributions)}
-                    className={`w-9 h-5 rounded-full relative cursor-pointer shadow-inner shrink-0 transition-colors ${includeContributions ? 'bg-indigo-500' : 'bg-[var(--border)]'}`}
-                  >
-                    <div className={`w-4 h-4 bg-[var(--surface)] rounded-full absolute top-0.5 shadow-sm transition-all ${includeContributions ? 'right-0.5' : 'left-0.5'}`}></div>
-                  </div>
-                </div>
-
-                {/* Setting 4 */}
-                <div className="flex justify-between items-center gap-4 pt-2">
-                  <div className="flex gap-3 items-center">
-                    <Clock className="w-4 h-4 text-[var(--muted)]" />
-                    <div>
-                      <div className="text-sm font-bold text-[var(--text)]">Sync Frequency</div>
-                      <div className="text-xs text-[var(--muted-2)] mt-0.5 font-medium">How often we fetch data</div>
-                    </div>
-                  </div>
-                  <select 
-                    disabled={!autoSync}
-                    className="text-xs font-semibold text-[var(--text-2)] bg-[var(--surface)] border border-[var(--border)] rounded-lg px-3 py-1.5 focus:outline-none focus:border-indigo-500 shadow-sm cursor-pointer appearance-none bg-[url('data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22292.4%22%20height%3D%22292.4%22%3E%3Cpath%20fill%3D%22%2364748B%22%20d%3D%22M287%2069.4a17.6%2017.6%200%200%200-13-5.4H18.4c-5%200-9.3%201.8-12.9%205.4A17.6%2017.6%200%200%200%200%2082.2c0%205%201.8%209.3%205.4%2012.9l128%20127.9c3.6%203.6%207.8%205.4%2012.8%205.4s9.2-1.8%2012.8-5.4L287%2095c3.5-3.5%205.4-7.8%205.4-12.8%200-5-1.9-9.2-5.5-12.8z%22%2F%3E%3C%2Fsvg%3E')] bg-no-repeat bg-[length:10px_10px] bg-[right_10px_center] pr-8 disabled:opacity-50"
-                  >
-                    <option>Every 1 hour</option>
-                    <option>Every 6 hours</option>
-                    <option>Daily</option>
-                  </select>
                 </div>
               </div>
 
               {/* Privacy Notice Banner */}
-              <div className="mt-8 bg-indigo-50/60 border border-indigo-100 rounded-xl p-4 flex gap-3 items-center">
+              <div className="mt-8 bg-indigo-50/60 border border-indigo-100 dark:bg-indigo-500/10 dark:border-indigo-500/20 rounded-xl p-4 flex gap-3 items-center">
                 <Shield className="w-5 h-5 text-indigo-500 shrink-0" />
-                <p className="text-xs font-semibold text-indigo-700 leading-relaxed">
-                  We only read public data. Your code is never stored.
+                <p className="text-xs font-semibold text-indigo-700 dark:text-indigo-300 leading-relaxed">
+                  {includePrivate
+                    ? "We read repository metadata (including private repos via your token). Your code is never read or stored."
+                    : "We only read public data. Your code is never stored."}
                 </p>
               </div>
               
