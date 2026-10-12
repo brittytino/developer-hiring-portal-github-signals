@@ -76,7 +76,13 @@ export default async function JobApplicationsPage({ params }: Props) {
           }
         },
       },
-      job: { select: { id: true, title: true, slug: true } }
+      job: { select: { id: true, title: true, slug: true } },
+      task: {
+        select: {
+          title: true, instructions: true, resourceUrl: true, dueAt: true, submissionUrl: true,
+          submissionNote: true, submittedAt: true, reviewStatus: true, reviewNote: true,
+        },
+      },
     },
     orderBy: { createdAt: "desc" },
   });

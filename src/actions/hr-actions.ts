@@ -9,10 +9,11 @@ import { z } from "zod";
 import type { JobDifficulty, WorkType, ApplicationStatus, JobStatus } from "@prisma/client";
 import { apiRatelimit } from "@/lib/rate-limit";
 import { getJobAccess } from "@/lib/job-access";
-import { notifyApplicationStatusChange } from "@/lib/application-updates";
+import { notifyApplicationStatusChange, notifyTaskAssigned } from "@/lib/application-updates";
+import { canTransition } from "@/lib/pipeline";
 import { after } from "next/server";
 
-const APPLICATION_STATUSES: ApplicationStatus[] = ["applied", "reviewing", "interview", "offer", "rejected"];
+const APPLICATION_STATUSES: ApplicationStatus[] = ["applied", "reviewing", "assessment", "interview", "offer", "rejected"];
 
 const jobSchema = z.object({
   title: z.string().min(3).max(120),
@@ -431,7 +432,7 @@ export async function updateApplicationStatus(formData: FormData) {
   // Verify the application belongs to a job this HR owns or manages (admins can update all)
   const app = await prisma.application.findUnique({
     where: { id: applicationId },
-    select: { jobId: true, status: true },
+    select: { jobId: true, status: true, task: { select: { reviewStatus: true, submittedAt: true, dueAt: true } } },
   });
 
   if (!app) {
@@ -447,6 +448,10 @@ export async function updateApplicationStatus(formData: FormData) {
   // No-op if nothing changed, so the candidate never gets a duplicate email.
   if (app.status === status) return;
 
+  // Enforce the hiring pipeline (e.g. interview requires a passed assessment task).
+  const check = canTransition(app.status, status, app.task);
+  if (!check.allowed) throw new Error(check.reason);
+
   await prisma.application.update({
     where: { id: applicationId },
     data: { status },
@@ -458,6 +463,125 @@ export async function updateApplicationStatus(formData: FormData) {
   revalidatePath("/hr/dashboard");
   revalidatePath("/applications");
   if (jobId) revalidatePath(`/hr/candidates`);
+}
+
+
+// ── Assessment tasks ────────────────────────────────────────────────────────
+// Pre-interview round: assigning a task moves the application to "assessment";
+// reviewing the submission moves it to "interview" (passed) or "rejected" (not passed).
+
+const assignTaskSchema = z.object({
+  applicationId: z.string().min(1),
+  title: z.string().trim().min(3, "Give the task a short title.").max(120),
+  instructions: z.string().trim().min(20, "Describe the task in at least 20 characters.").max(8000),
+  resourceUrl: z
+    .string()
+    .trim()
+    .url("Enter a valid link (https://…)")
+    .optional()
+    .or(z.literal("").transform(() => undefined)),
+  dueAt: z.string().min(1, "Choose a due date."),
+});
+
+export async function assignTask(input: z.input<typeof assignTaskSchema>) {
+  const session = await auth();
+  if (!session?.user?.id) return { error: "Unauthorized" };
+  if (session.user.role !== "hr" && session.user.role !== "admin") return { error: "Unauthorized" };
+
+  const parsed = assignTaskSchema.safeParse(input);
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Invalid task" };
+  const { applicationId, title, instructions, resourceUrl } = parsed.data;
+
+  const dueAt = new Date(parsed.data.dueAt);
+  if (Number.isNaN(dueAt.getTime())) return { error: "Invalid due date." };
+  if (dueAt.getTime() < Date.now() + 60 * 60 * 1000) return { error: "The due date must be at least an hour from now." };
+  if (dueAt.getTime() > Date.now() + 60 * 86_400_000) return { error: "The due date can be at most 60 days away." };
+
+  const app = await prisma.application.findUnique({
+    where: { id: applicationId },
+    select: { jobId: true, status: true, task: { select: { submittedAt: true, reviewStatus: true } } },
+  });
+  if (!app) return { error: "Application not found." };
+
+  const access = await getJobAccess(app.jobId, session.user);
+  if (!access.canManageApplicants) return { error: "Not authorized for this application." };
+
+  if (!["applied", "reviewing", "assessment"].includes(app.status)) {
+    return { error: "Tasks can only be assigned before the interview stage." };
+  }
+  // While in assessment, a task can be edited until the candidate submits. If the applicant
+  // was moved back to applied/reviewing (e.g. given another chance), a new task replaces the old one.
+  const replacing = app.status !== "assessment" && !!app.task;
+  if (!replacing && app.task?.submittedAt) return { error: "The candidate already submitted this task — review it instead." };
+
+  await prisma.$transaction([
+    prisma.applicationTask.upsert({
+      where: { applicationId },
+      create: { applicationId, title, instructions, resourceUrl, dueAt, assignedById: session.user.id },
+      update: {
+        title, instructions, resourceUrl: resourceUrl ?? null, dueAt, assignedById: session.user.id,
+        ...(replacing
+          ? { submissionUrl: null, submissionNote: null, submittedAt: null, reviewStatus: "pending" as const, reviewNote: null, reviewedAt: null, reviewedById: null }
+          : {}),
+      },
+    }),
+    prisma.application.update({ where: { id: applicationId }, data: { status: "assessment" } }),
+  ]);
+
+  after(() => notifyTaskAssigned(applicationId));
+
+  revalidatePath(`/hr/jobs/${app.jobId}`);
+  revalidatePath("/hr/dashboard");
+  revalidatePath("/applications");
+  return { success: true };
+}
+
+const reviewTaskSchema = z.object({
+  applicationId: z.string().min(1),
+  result: z.enum(["passed", "failed"]),
+  note: z.string().trim().max(2000).optional(),
+});
+
+export async function reviewTask(input: z.input<typeof reviewTaskSchema>) {
+  const session = await auth();
+  if (!session?.user?.id) return { error: "Unauthorized" };
+  if (session.user.role !== "hr" && session.user.role !== "admin") return { error: "Unauthorized" };
+
+  const parsed = reviewTaskSchema.safeParse(input);
+  if (!parsed.success) return { error: "Invalid review" };
+  const { applicationId, result, note } = parsed.data;
+
+  const app = await prisma.application.findUnique({
+    where: { id: applicationId },
+    select: { jobId: true, status: true, task: { select: { submittedAt: true, reviewStatus: true, dueAt: true } } },
+  });
+  if (!app?.task) return { error: "No task has been assigned to this applicant." };
+
+  const access = await getJobAccess(app.jobId, session.user);
+  if (!access.canManageApplicants) return { error: "Not authorized for this application." };
+
+  if (app.task.reviewStatus !== "pending") return { error: "This task has already been reviewed." };
+  if (result === "passed" && !app.task.submittedAt) return { error: "The candidate hasn't submitted the task yet." };
+  if (result === "failed" && !app.task.submittedAt && app.task.dueAt.getTime() > Date.now()) {
+    return { error: "Wait for the submission or the deadline before marking it as not passed." };
+  }
+
+  const nextStatus: ApplicationStatus = result === "passed" ? "interview" : "rejected";
+  await prisma.$transaction([
+    prisma.applicationTask.update({
+      where: { applicationId },
+      data: { reviewStatus: result, reviewNote: note || null, reviewedAt: new Date(), reviewedById: session.user.id },
+    }),
+    prisma.application.update({ where: { id: applicationId }, data: { status: nextStatus } }),
+  ]);
+
+  // Interview / rejection email + in-app notification.
+  after(() => notifyApplicationStatusChange(applicationId, nextStatus));
+
+  revalidatePath(`/hr/jobs/${app.jobId}`);
+  revalidatePath("/hr/dashboard");
+  revalidatePath("/applications");
+  return { success: true, status: nextStatus };
 }
 
 // ── Job managers ────────────────────────────────────────────────────────────

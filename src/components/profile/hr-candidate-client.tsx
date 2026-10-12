@@ -558,7 +558,7 @@ export function HRCandidateClient({
                         <p className="text-[12px] font-medium text-[var(--muted-2)] mt-0.5 capitalize">{app.status}</p>
                       </div>
                       <div className="text-right flex flex-col items-end gap-1 shrink-0">
-                        <ApplicationStatusChanger applicationId={app.id} jobId={app.job.id} currentStatus={app.status} />
+                        <ApplicationStatusChanger applicationId={app.id} jobId={app.job.id} currentStatus={app.status} task={app.task ?? null} candidateName={user.name} />
                       </div>
                     </div>
                   ))}
@@ -646,7 +646,7 @@ export function HRCandidateClient({
                   <p className="text-[13px] text-[var(--muted-2)]">Applied on {formatDate(app.createdAt)}</p>
                 </div>
                 <div className="flex items-center gap-4">
-                   <ApplicationStatusChanger applicationId={app.id} jobId={app.job.id} currentStatus={app.status} />
+                   <ApplicationStatusChanger applicationId={app.id} jobId={app.job.id} currentStatus={app.status} task={app.task ?? null} candidateName={user.name} />
                 </div>
               </div>
             ))}

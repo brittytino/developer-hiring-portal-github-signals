@@ -102,12 +102,14 @@ export default async function HRDashboardPage() {
               Application Pipeline
               <HelpTip title="Application pipeline" size={13}>
                 <p>Applicants across the jobs you posted and jobs shared with you, by stage.</p>
-                <p>Move applicants between stages from a job&apos;s <b>Applicants</b> page. Each change emails the candidate automatically.</p>
+                <p>Flow: Applied → Reviewing → <b>Assessment</b> (task) → Interview → Offer. Only candidates who pass the task reach the interview.</p>
+                <p>Manage stages from a job&apos;s <b>Applicants</b> page. Each change emails the candidate automatically.</p>
               </HelpTip>
             </h3>
             {[
               { label: "Applied", status: "applied", dot: "#3b82f6" },
               { label: "Reviewing", status: "reviewing", dot: "#eab308" },
+              { label: "Assessment", status: "assessment", dot: "#0ea5e9" },
               { label: "Interview", status: "interview", dot: "#a855f7" },
               { label: "Offer", status: "offer", dot: "#22c55e" },
               { label: "Rejected", status: "rejected", dot: "#ef4444" },

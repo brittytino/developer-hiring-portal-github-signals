@@ -61,6 +61,7 @@ export function statusColor(status: string): string {
   const map: Record<string, string> = {
     applied: "text-blue-400 bg-blue-400/10",
     reviewing: "text-yellow-400 bg-yellow-400/10",
+    assessment: "text-sky-400 bg-sky-400/10",
     interview: "text-purple-400 bg-purple-400/10",
     offer: "text-green-400 bg-green-400/10",
     rejected: "text-red-400 bg-red-400/10",

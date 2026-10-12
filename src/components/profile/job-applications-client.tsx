@@ -35,21 +35,23 @@ export function JobApplicationsClient({ job, applications }: JobApplicationsClie
   const stats = useMemo(() => {
     return {
       all: applications.length,
+      applied: applications.filter(a => a.status === "applied").length,
       reviewing: applications.filter(a => a.status === "reviewing").length,
+      assessment: applications.filter(a => a.status === "assessment").length,
       interview: applications.filter(a => a.status === "interview").length,
       offered: applications.filter(a => a.status === "offer").length,
       rejected: applications.filter(a => a.status === "rejected").length,
-      withdrawn: applications.filter(a => a.status === "withdrawn").length,
     };
   }, [applications]);
 
   const tabs = useMemo(() => [
     { name: "All Applicants", count: stats.all, filter: null },
+    { name: "Applied", count: stats.applied, filter: "applied" },
     { name: "Reviewing", count: stats.reviewing, filter: "reviewing" },
+    { name: "Assessment", count: stats.assessment, filter: "assessment" },
     { name: "Interview", count: stats.interview, filter: "interview" },
     { name: "Offered", count: stats.offered, filter: "offer" },
     { name: "Rejected", count: stats.rejected, filter: "rejected" },
-    { name: "Withdrawn", count: stats.withdrawn, filter: "withdrawn" }
   ], [stats]);
 
   const filteredApps = useMemo(() => {
@@ -90,9 +92,10 @@ export function JobApplicationsClient({ job, applications }: JobApplicationsClie
   const getStatusStyle = (status: string) => {
     switch (status) {
       case "reviewing": return "bg-amber-50 text-amber-600 border-amber-200 dark:bg-amber-500/10 dark:border-amber-500/20";
-      case "interviewing": return "bg-purple-50 text-purple-600 border-purple-200 dark:bg-purple-500/10 dark:border-purple-500/20";
+      case "assessment": return "bg-sky-50 text-sky-600 border-sky-200 dark:bg-sky-500/10 dark:border-sky-500/20";
+      case "interview": return "bg-purple-50 text-purple-600 border-purple-200 dark:bg-purple-500/10 dark:border-purple-500/20";
       case "applied": return "bg-blue-50 text-blue-600 border-blue-200 dark:bg-blue-500/10 dark:border-blue-500/20";
-      case "offered": return "bg-emerald-50 text-emerald-600 border-emerald-200 dark:bg-emerald-500/10 dark:border-emerald-500/20";
+      case "offer": return "bg-emerald-50 text-emerald-600 border-emerald-200 dark:bg-emerald-500/10 dark:border-emerald-500/20";
       case "rejected": return "bg-red-50 text-red-600 border-red-200 dark:bg-red-500/10 dark:border-red-500/20";
       case "withdrawn": return "bg-[var(--surface-3)] text-[var(--muted)] border-[var(--border)]";
       default: return "bg-[var(--surface-2)] text-[var(--text-2)] border-[var(--border)]";
@@ -102,6 +105,7 @@ export function JobApplicationsClient({ job, applications }: JobApplicationsClie
   const getStatusDotColor = (status: string) => {
     switch (status) {
       case "reviewing": return "bg-amber-500";
+      case "assessment": return "bg-sky-500";
       case "interview": return "bg-purple-500";
       case "applied": return "bg-blue-500";
       case "offer": return "bg-emerald-500";
@@ -236,6 +240,10 @@ export function JobApplicationsClient({ job, applications }: JobApplicationsClie
                 <div className="text-[11px] font-semibold text-blue-500 uppercase tracking-wide mt-1">Reviewing</div>
               </div>
               <div className="text-center px-3 border-r border-[var(--border)]">
+                <div className="text-2xl font-black text-[var(--text)]">{stats.assessment}</div>
+                <div className="text-[11px] font-semibold text-sky-500 uppercase tracking-wide mt-1">Assessment</div>
+              </div>
+              <div className="text-center px-3 border-r border-[var(--border)]">
                 <div className="text-2xl font-black text-[var(--text)]">{stats.interview}</div>
                 <div className="text-[11px] font-semibold text-amber-500 uppercase tracking-wide mt-1">Interview</div>
               </div>
@@ -346,7 +354,21 @@ export function JobApplicationsClient({ job, applications }: JobApplicationsClie
                   <th className="py-4 px-4 font-bold">Experience</th>
                   <th className="py-4 px-4 font-bold">Skills</th>
                   <th className="py-4 px-4 font-bold">Applied On</th>
-                  <th className="py-4 px-6 text-right font-bold">Actions</th>
+                  <th className="py-4 px-6 text-right font-bold">
+                    <span className="inline-flex items-center gap-1">
+                      Actions
+                      <HelpTip title="Hiring flow">
+                        <p><b>Applied → Reviewing → Assessment → Interview → Offer</b></p>
+                        <ul className="list-disc pl-4 space-y-0.5">
+                          <li><b>Assign task</b> sends the candidate a task with a deadline (email + notification).</li>
+                          <li>They submit a link; you get notified and the badge shows <b>Submitted</b>.</li>
+                          <li><b>Review task</b>: Passed moves them to <b>Interview</b>, Not passed rejects them.</li>
+                          <li>Interview is unlocked only after passing the task. Offers come after the interview.</li>
+                        </ul>
+                        <p className="text-[var(--muted)]">Every stage change emails the candidate. You can reject at any stage.</p>
+                      </HelpTip>
+                    </span>
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--border)]">
@@ -429,7 +451,7 @@ Missing: ${app.match.missingSkills.join(", ") || "none"}` : undefined}
                       {/* Actions */}
                       <td className="py-4 px-6 text-right">
                         <div className="flex items-center justify-end gap-2">
-                          <ApplicationStatusChanger applicationId={app.id} jobId={app.job.id} currentStatus={app.status} />
+                          <ApplicationStatusChanger applicationId={app.id} jobId={app.job.id} currentStatus={app.status} task={app.task ?? null} candidateName={app.user.name} />
                         </div>
                       </td>
                     </tr>

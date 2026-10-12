@@ -70,6 +70,18 @@ function statusCopy(status: ApplicationStatus, jobSlug: string): StatusCopy {
         label: "Applied",
         cta: { text: "View the job", href: `${APP_URL}/jobs/${jobSlug}` },
       };
+    case "assessment":
+      return {
+        subject: "Next step: a task for {job} at {company}",
+        heading: "You've moved to the assessment stage",
+        body: [
+          "The hiring team at <b>{company}</b> has assigned you a task for <b>{job}</b>. Passing it moves you to the interview.",
+          "Open your applications on Crew to see the details and submit before the deadline.",
+        ],
+        accent: "#0284C7",
+        label: "Assessment",
+        cta: { text: "View your task", href: `${APP_URL}/applications` },
+      };
     case "reviewing":
       return {
         subject: "Your application for {job} is under review",
@@ -174,6 +186,86 @@ export function applicationStatusEmail({
     ...copy.body.map(strip),
     "",
     `${copy.cta.text}: ${copy.cta.href}`,
+    "",
+    "— Crew",
+  ].join("\n");
+
+  return { subject, html, text };
+}
+
+/** "You've been assigned a task" — sent when a recruiter assigns a pre-interview assessment. */
+export function taskAssignedEmail({
+  candidateName,
+  jobTitle,
+  company,
+  taskTitle,
+  instructions,
+  dueAt,
+  resourceUrl,
+}: {
+  candidateName: string | null;
+  jobTitle: string;
+  company: string;
+  taskTitle: string;
+  instructions: string;
+  dueAt: Date;
+  resourceUrl?: string | null;
+}) {
+  const firstName = candidateName?.trim().split(/\s+/)[0];
+  const due = new Intl.DateTimeFormat("en-IN", {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone: "Asia/Kolkata",
+  }).format(dueAt);
+  const excerpt = instructions.length > 600 ? `${instructions.slice(0, 600)}…` : instructions;
+  const cta = `${APP_URL}/applications`;
+  const subject = `Task assigned: ${taskTitle} — ${jobTitle} at ${company}`;
+  const p = (s: string) => `<p style="margin:0 0 12px;font-size:15px;line-height:1.6;color:#363f52">${s}</p>`;
+
+  const html = `<!doctype html>
+<html><body style="margin:0;padding:0;background:#f4f5f8;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#0b1020">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f5f8;padding:32px 16px">
+    <tr><td align="center">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px">
+        <tr><td style="padding:0 4px 16px;font-size:20px;font-weight:800;letter-spacing:-0.5px;color:#0b1020">crew</td></tr>
+        <tr><td style="background:#ffffff;border:1px solid #e6e8ee;border-radius:16px;padding:32px">
+          <span style="display:inline-block;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:600;color:#0284C7;background:#0284C714;border:1px solid #0284C733">Assessment</span>
+          <h1 style="margin:16px 0 12px;font-size:22px;line-height:1.3;color:#0b1020">You've been assigned a task</h1>
+          ${p(firstName ? `Hi ${escapeHtml(firstName)},` : "Hi there,")}
+          ${p(`The hiring team at <b>${escapeHtml(company)}</b> would like you to complete a short task for <b>${escapeHtml(jobTitle)}</b>. Passing it moves you to the interview stage.`)}
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:8px 0 16px;border:1px solid #e6e8ee;border-radius:12px;background:#f7f8fa">
+            <tr><td style="padding:16px 18px">
+              <div style="font-size:16px;font-weight:700;color:#0b1020;margin-bottom:6px">${escapeHtml(taskTitle)}</div>
+              <div style="font-size:13px;color:#b45309;font-weight:600;margin-bottom:10px">Due ${escapeHtml(due)} IST</div>
+              <div style="font-size:14px;line-height:1.6;color:#363f52;white-space:pre-wrap">${escapeHtml(excerpt)}</div>
+              ${resourceUrl ? `<div style="margin-top:10px;font-size:14px"><a href="${escapeHtml(resourceUrl)}" style="color:#2563EB">Open the brief / resources</a></div>` : ""}
+            </td></tr>
+          </table>
+          ${p("Submit a link to your work (for example a GitHub repository) from your applications page before the deadline.")}
+          <table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:8px"><tr><td style="border-radius:10px;background:#2563EB">
+            <a href="${cta}" style="display:inline-block;padding:12px 20px;font-size:14px;font-weight:600;color:#ffffff;text-decoration:none">View & submit task</a>
+          </td></tr></table>
+        </td></tr>
+        <tr><td style="padding:16px 4px 0;font-size:12px;line-height:1.6;color:#98a2b3">
+          You're receiving this because you applied to a role on <a href="${APP_URL}" style="color:#667085">Crew</a> — code-first hiring.
+        </td></tr>
+      </table>
+    </td></tr>
+  </table>
+</body></html>`;
+
+  const text = [
+    firstName ? `Hi ${firstName},` : "Hi there,",
+    "",
+    `The hiring team at ${company} has assigned you a task for ${jobTitle}. Passing it moves you to the interview stage.`,
+    "",
+    `Task: ${taskTitle}`,
+    `Due: ${due} IST`,
+    "",
+    excerpt,
+    resourceUrl ? `\nBrief / resources: ${resourceUrl}` : "",
+    "",
+    `View & submit: ${cta}`,
     "",
     "— Crew",
   ].join("\n");

@@ -51,6 +51,12 @@ export default async function HRCandidatePage({ params }: Props) {
     },
     include: {
       job: { select: { id: true, title: true, slug: true, difficulty: true } },
+      task: {
+        select: {
+          title: true, instructions: true, resourceUrl: true, dueAt: true, submissionUrl: true,
+          submissionNote: true, submittedAt: true, reviewStatus: true, reviewNote: true,
+        },
+      },
     },
     orderBy: { createdAt: "desc" },
   });

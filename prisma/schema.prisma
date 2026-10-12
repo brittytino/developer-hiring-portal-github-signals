@@ -36,6 +36,7 @@ enum RemotePreference {
 enum ApplicationStatus {
   applied
   reviewing
+  assessment
   interview
   offer
   rejected
@@ -120,6 +121,8 @@ model User {
   jobAuditLogs                 JobAuditLog[]         @relation("JobAuditActor")
   managedJobs                  JobManager[]          @relation("JobManagerUser")
   jobManagersAdded             JobManager[]          @relation("JobManagerAddedBy")
+  tasksAssigned                ApplicationTask[]     @relation("TaskAssignedBy")
+  tasksReviewed                ApplicationTask[]     @relation("TaskReviewedBy")
   notifications                Notification[]
   userSubscription             UserSubscription?
 
@@ -247,6 +250,7 @@ model Application {
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
   job  Job  @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  task ApplicationTask?
 
   @@unique([userId, jobId])
   @@index([jobId])
@@ -335,4 +339,35 @@ model JobManager {
 
   @@unique([jobId, userId])
   @@index([userId])
+}
+
+enum TaskReviewStatus {
+  pending
+  passed
+  failed
+}
+
+// Pre-interview assessment for an application. Assigning one moves the application to
+// "assessment"; passing it moves the candidate to "interview", failing it to "rejected".
+model ApplicationTask {
+  id             String           @id @default(cuid())
+  applicationId  String           @unique
+  title          String
+  instructions   String           @db.Text
+  resourceUrl    String?
+  dueAt          DateTime
+  assignedById   String?
+  submissionUrl  String?
+  submissionNote String?          @db.Text
+  submittedAt    DateTime?
+  reviewStatus   TaskReviewStatus @default(pending)
+  reviewNote     String?          @db.Text
+  reviewedAt     DateTime?
+  reviewedById   String?
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+
+  application Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  assignedBy  User?       @relation("TaskAssignedBy", fields: [assignedById], references: [id], onDelete: SetNull)
+  reviewedBy  User?       @relation("TaskReviewedBy", fields: [reviewedById], references: [id], onDelete: SetNull)
 }

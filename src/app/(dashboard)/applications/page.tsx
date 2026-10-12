@@ -2,7 +2,7 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { redirect } from "next/navigation";
 import Link from "next/link";
-import { cn, statusColor } from "@/lib/utils";
+import { cn, formatDate } from "@/lib/utils";
 import {
   Briefcase,
   Clock,
@@ -13,17 +13,21 @@ import {
   MapPin,
   Building,
   Search,
-  Filter
+  Filter,
+  ClipboardList,
 } from "lucide-react";
 import type { Metadata } from "next";
 import { MotionDiv } from "@/components/dashboard/motion-wrapper";
 import { HelpTip } from "@/components/ui/help-tip";
+import { CandidateTaskCard } from "@/components/profile/candidate-task-card";
+import { isPastDue } from "@/lib/pipeline";
 
 export const metadata: Metadata = { title: "Applications | Crew" };
 
 const statusIcon: Record<string, React.ComponentType<{ className?: string }>> = {
   applied: Clock,
   reviewing: Activity,
+  assessment: ClipboardList,
   interview: Users,
   offer: CheckCircle,
   rejected: XCircle,
@@ -47,6 +51,12 @@ export default async function ApplicationsPage({
       job: {
         include: { _count: { select: { applications: true } } },
       },
+      task: {
+        select: {
+          title: true, instructions: true, resourceUrl: true, dueAt: true, submissionUrl: true,
+          submissionNote: true, submittedAt: true, reviewStatus: true,
+        },
+      },
     },
     orderBy: { updatedAt: "desc" },
   });
@@ -54,6 +64,7 @@ export default async function ApplicationsPage({
   const grouped = {
     applied: applications.filter((a) => a.status === "applied"),
     reviewing: applications.filter((a) => a.status === "reviewing"),
+    assessment: applications.filter((a) => a.status === "assessment"),
     interview: applications.filter((a) => a.status === "interview"),
     offer: applications.filter((a) => a.status === "offer"),
     rejected: applications.filter((a) => a.status === "rejected"),
@@ -62,9 +73,19 @@ export default async function ApplicationsPage({
   const statusColorMap: Record<string, string> = {
     blue: "text-blue-500 bg-blue-500/10 border-blue-500/20",
     yellow: "text-yellow-600 dark:text-yellow-400 bg-yellow-500/10 border-yellow-500/20",
+    sky: "text-sky-500 bg-sky-500/10 border-sky-500/20",
     purple: "text-purple-500 bg-purple-500/10 border-purple-500/20",
     green: "text-green-500 bg-green-500/10 border-green-500/20",
     red: "text-red-500 bg-red-500/10 border-red-500/20",
+  };
+
+  const stageColor: Record<string, string> = {
+    applied: statusColorMap.blue,
+    reviewing: statusColorMap.yellow,
+    assessment: statusColorMap.sky,
+    interview: statusColorMap.purple,
+    offer: statusColorMap.green,
+    rejected: statusColorMap.red,
   };
 
   const filteredApps = applications.filter(app => {
@@ -84,7 +105,8 @@ export default async function ApplicationsPage({
               <ul className="space-y-1">
                 <li><b>Applied</b> — the hiring team has your profile and GitHub work.</li>
                 <li><b>Reviewing</b> — they&apos;re actively looking at your application.</li>
-                <li><b>Interview</b> — you&apos;re shortlisted; expect scheduling details.</li>
+                <li><b>Assessment</b> — complete the assigned task before the deadline; passing it moves you to the interview.</li>
+                <li><b>Interview</b> — you passed the assessment; expect scheduling details.</li>
                 <li><b>Offer</b> — congratulations, an offer is coming your way.</li>
                 <li><b>Rejected</b> — not moving forward this time.</li>
               </ul>
@@ -101,11 +123,12 @@ export default async function ApplicationsPage({
       </MotionDiv>
 
       {/* Analytics Cards */}
-      <MotionDiv initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }} className="grid grid-cols-2 md:grid-cols-5 gap-4">
+      <MotionDiv initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }} className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-4">
         {(
           [
             { key: "applied", label: "Applied", color: "blue", icon: Clock },
             { key: "reviewing", label: "Reviewing", color: "yellow", icon: Activity },
+            { key: "assessment", label: "Assessment", color: "sky", icon: ClipboardList },
             { key: "interview", label: "Interview", color: "purple", icon: Users },
             { key: "offer", label: "Offer", color: "green", icon: CheckCircle },
             { key: "rejected", label: "Rejected", color: "red", icon: XCircle },
@@ -132,17 +155,22 @@ export default async function ApplicationsPage({
         {/* Toolbar */}
         <div className="p-4 border-b border-[var(--border)] bg-[var(--surface-2)] flex flex-col sm:flex-row items-center justify-between gap-4">
           {/* Static search UI for visual match. For fully dynamic, we'd wrap this in a Client Component */}
-          <div className="relative w-full sm:w-80">
+          <form method="get" className="relative w-full sm:w-80" role="search">
+            {filterStatus !== "all" && <input type="hidden" name="status" value={filterStatus} />}
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--muted)]" />
             <input 
-              type="text" 
+              type="search"
+              name="q"
+              defaultValue={resolvedParams.q ?? ""}
+              aria-label="Search applications" 
               placeholder="Search by role or company..." 
               className="w-full h-10 pl-9 pr-4 rounded-xl border border-[var(--border)] bg-[var(--surface)] text-[13px] text-[var(--text)] focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all"
             />
-          </div>
+          </form>
           <div className="flex items-center gap-2 w-full sm:w-auto overflow-x-auto pb-1 sm:pb-0">
             <Link href="?status=all" className={cn("px-4 py-2 rounded-lg text-[12px] font-bold whitespace-nowrap transition-colors", filterStatus === "all" ? "bg-[var(--text)] text-[var(--bg)]" : "bg-[var(--surface)] border border-[var(--border)] text-[var(--text-2)] hover:bg-[var(--surface-3)]")}>All</Link>
             <Link href="?status=reviewing" className={cn("px-4 py-2 rounded-lg text-[12px] font-bold whitespace-nowrap transition-colors", filterStatus === "reviewing" ? "bg-[var(--text)] text-[var(--bg)]" : "bg-[var(--surface)] border border-[var(--border)] text-[var(--text-2)] hover:bg-[var(--surface-3)]")}>Reviewing</Link>
+            <Link href="?status=assessment" className={cn("px-4 py-2 rounded-lg text-[12px] font-bold whitespace-nowrap transition-colors", filterStatus === "assessment" ? "bg-[var(--text)] text-[var(--bg)]" : "bg-[var(--surface)] border border-[var(--border)] text-[var(--text-2)] hover:bg-[var(--surface-3)]")}>Assessment</Link>
             <Link href="?status=interview" className={cn("px-4 py-2 rounded-lg text-[12px] font-bold whitespace-nowrap transition-colors", filterStatus === "interview" ? "bg-[var(--text)] text-[var(--bg)]" : "bg-[var(--surface)] border border-[var(--border)] text-[var(--text-2)] hover:bg-[var(--surface-3)]")}>Interview</Link>
             <Link href="?status=offer" className={cn("px-4 py-2 rounded-lg text-[12px] font-bold whitespace-nowrap transition-colors", filterStatus === "offer" ? "bg-[var(--text)] text-[var(--bg)]" : "bg-[var(--surface)] border border-[var(--border)] text-[var(--text-2)] hover:bg-[var(--surface-3)]")}>Offers</Link>
           </div>
@@ -162,7 +190,7 @@ export default async function ApplicationsPage({
             {filteredApps.map((app) => {
               const Icon = statusIcon[app.status] ?? Clock;
               return (
-                <div key={app.id} className="p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-5 hover:bg-[var(--surface-2)] transition-colors">
+                <div key={app.id} className={cn("p-5 flex flex-col lg:flex-row justify-between gap-5 hover:bg-[var(--surface-2)] transition-colors", app.task ? "lg:items-start" : "lg:items-center")}>
                   
                   {/* Job Details */}
                   <div className="flex gap-4 min-w-0 flex-1">
@@ -185,18 +213,29 @@ export default async function ApplicationsPage({
                           </span>
                         )}
                         <span className="flex items-center gap-1.5">
-                          <Clock className="h-3.5 w-3.5" /> Applied {new Date(app.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
+                          <Clock className="h-3.5 w-3.5" /> Applied {formatDate(app.createdAt)}
                         </span>
                         <span className="flex items-center gap-1.5 hidden sm:flex">
-                          <Activity className="h-3.5 w-3.5" /> Last updated {new Date(app.updatedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
+                          <Activity className="h-3.5 w-3.5" /> Last updated {formatDate(app.updatedAt)}
                         </span>
                       </div>
+                      {app.task && (
+                        <CandidateTaskCard
+                          applicationId={app.id}
+                          overdue={isPastDue(app.task.dueAt)}
+                          task={{
+                            ...app.task,
+                            dueAt: app.task.dueAt.toISOString(),
+                            submittedAt: app.task.submittedAt?.toISOString() ?? null,
+                          }}
+                        />
+                      )}
                     </div>
                   </div>
 
                   {/* Right Actions & Status */}
                   <div className="flex items-center justify-between lg:justify-end gap-6 pl-16 lg:pl-0">
-                    <div className={cn("inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider border", statusColorMap[app.status] ? statusColorMap[app.status] : "bg-[var(--surface-2)] text-[var(--text-2)] border-[var(--border)]")}>
+                    <div className={cn("inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider border", stageColor[app.status] ?? "bg-[var(--surface-2)] text-[var(--text-2)] border-[var(--border)]")}>
                       <Icon className="h-3.5 w-3.5" />
                       {app.status}
                     </div>

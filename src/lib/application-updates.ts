@@ -3,7 +3,7 @@
 // callers must do their own authorization first (see updateApplicationStatus / applyToJob).
 import type { ApplicationStatus } from "@prisma/client";
 import { prisma } from "@/lib/db";
-import { applicationStatusEmail, sendEmail } from "@/lib/email";
+import { applicationStatusEmail, sendEmail, taskAssignedEmail } from "@/lib/email";
 
 const IN_APP: Partial<Record<ApplicationStatus, { type: string; title: string; message: (job: string, company: string) => string }>> = {
   reviewing: {
@@ -95,5 +95,82 @@ export async function notifyApplicationReceived(applicationId: string) {
     if (app) await emailCandidate(app, "applied");
   } catch (error) {
     console.error("[application-updates] application-received email failed:", error);
+  }
+}
+
+/** Call after a task is assigned: in-app notification + task email to the candidate. */
+export async function notifyTaskAssigned(applicationId: string) {
+  try {
+    const app = await prisma.application.findUnique({
+      where: { id: applicationId },
+      select: {
+        userId: true,
+        jobId: true,
+        user: { select: { name: true, email: true } },
+        job: { select: { title: true, company: true } },
+        task: { select: { title: true, instructions: true, dueAt: true, resourceUrl: true } },
+      },
+    });
+    if (!app?.task) return;
+
+    await prisma.notification.create({
+      data: {
+        userId: app.userId,
+        type: "hiring_update",
+        title: "Task assigned",
+        message: `${app.job.company} assigned you "${app.task.title}" for ${app.job.title}. Submit it before the deadline to move to the interview.`,
+        jobId: app.jobId,
+        jobTitle: app.job.title,
+        company: app.job.company,
+        isRead: false,
+      },
+    });
+
+    if (app.user.email) {
+      const { subject, html, text } = taskAssignedEmail({
+        candidateName: app.user.name,
+        jobTitle: app.job.title,
+        company: app.job.company,
+        taskTitle: app.task.title,
+        instructions: app.task.instructions,
+        dueAt: app.task.dueAt,
+        resourceUrl: app.task.resourceUrl,
+      });
+      await sendEmail({ to: app.user.email, subject, html, text });
+    }
+  } catch (error) {
+    console.error("[application-updates] task-assigned notification failed:", error);
+  }
+}
+
+/** Call after a candidate submits a task: notifies the job owner and its managers in-app. */
+export async function notifyTaskSubmitted(applicationId: string) {
+  try {
+    const app = await prisma.application.findUnique({
+      where: { id: applicationId },
+      select: {
+        jobId: true,
+        user: { select: { name: true } },
+        job: { select: { title: true, company: true, postedById: true, managers: { select: { userId: true } } } },
+        task: { select: { title: true } },
+      },
+    });
+    if (!app?.task) return;
+
+    const recipients = new Set([app.job.postedById, ...app.job.managers.map((m) => m.userId)]);
+    await prisma.notification.createMany({
+      data: [...recipients].map((userId) => ({
+        userId,
+        type: "hiring_update",
+        title: "Task submitted",
+        message: `${app.user.name ?? "A candidate"} submitted "${app.task!.title}" for ${app.job.title}. Review it to move them forward.`,
+        jobId: app.jobId,
+        jobTitle: app.job.title,
+        company: app.job.company,
+        isRead: false,
+      })),
+    });
+  } catch (error) {
+    console.error("[application-updates] task-submitted notification failed:", error);
   }
 }

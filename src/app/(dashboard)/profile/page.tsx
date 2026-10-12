@@ -39,7 +39,7 @@ export default async function ProfilePage() {
     interview: allApps.filter(
       (a) => a.status === "interview" || a.status === "offer"
     ).length,
-    inReview: allApps.filter((a) => a.status === "reviewing").length,
+    inReview: allApps.filter((a) => a.status === "reviewing" || a.status === "assessment").length,
     rejected: allApps.filter((a) => a.status === "rejected").length,
   };
 
