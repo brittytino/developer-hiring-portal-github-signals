@@ -1,6 +1,7 @@
 "use client";
 
 import { useTheme } from "next-themes";
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Moon, Sun } from "lucide-react";
@@ -8,6 +9,7 @@ import styles from "./ThemeSwitch.module.css";
 
 export function ThemeSwitch() {
   const { resolvedTheme, setTheme } = useTheme();
+  const pathname = usePathname();
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
@@ -18,18 +20,48 @@ export function ThemeSwitch() {
     return <div className={styles.placeholder} aria-hidden />;
   }
 
-  const isDark = resolvedTheme === "dark";
+  // On the home screen root route ("/"), force dark appearance and prevent switching to light theme
+  const isHome = pathname === "/";
+  const isDark = isHome ? true : resolvedTheme === "dark";
 
   return (
     <button
       type="button"
       role="switch"
       aria-checked={isDark}
-      aria-label={isDark ? "Switch to light theme" : "Switch to dark theme"}
-      title={isDark ? "Light mode" : "Dark mode"}
-      onClick={() => setTheme(isDark ? "light" : "dark")}
+      aria-disabled={isHome}
+      aria-label={
+        isHome
+          ? "Dark theme active on Home screen"
+          : isDark
+          ? "Switch to light theme"
+          : "Switch to dark theme"
+      }
+      title={
+        isHome
+          ? "Dark theme active on Home screen"
+          : isDark
+          ? "Light mode"
+          : "Dark mode"
+      }
+      onClick={() => {
+        if (isHome) {
+          // On home screen root route, toggle switch cannot switch to light theme
+          return;
+        }
+        setTheme(isDark ? "light" : "dark");
+      }}
       className={styles.track}
       data-dark={isDark}
+      style={
+        isHome
+          ? {
+              cursor: "default",
+              background: "rgba(255, 255, 255, 0.08)",
+              borderColor: "rgba(255, 255, 255, 0.15)",
+            }
+          : undefined
+      }
     >
       {/* Faint track icons */}
       <Sun className={`${styles.trackIcon} ${styles.trackIconLeft}`} strokeWidth={2} />

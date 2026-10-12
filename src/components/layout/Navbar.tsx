@@ -105,6 +105,8 @@ function Avatar({ src, name, size }: { src?: string | null; name?: string | null
 
 export function Navbar({ session, onMenuClick, isDashboard }: { session: any, onMenuClick?: () => void, isDashboard?: boolean }) {
   const pathname = usePathname();
+  // Home page: navbar is always dark (ThemeSwitch locks itself to dark on "/").
+  const forceDark = pathname === "/";
   const [mobileOpen, setMobileOpen] = useState(false);
   const [logoutOpen, setLogoutOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
@@ -207,15 +209,16 @@ export function Navbar({ session, onMenuClick, isDashboard }: { session: any, on
     <>
       {logoutOpen && <LogoutDialog onClose={() => setLogoutOpen(false)} />}
 
-      {/* Floating Uniform Pill Header */}
-      <header className="fixed top-0 left-0 right-0 z-[60] pt-3 sm:pt-5 px-4 sm:px-6 pointer-events-none w-full">
+      {/* Floating Uniform Pill Header. On the home page it is always dark (the "dark"
+          class scopes dark tokens + dark: variants to this subtree); ThemeSwitch is locked there. */}
+      <header className={cn("fixed top-0 left-0 right-0 z-[60] pt-3 sm:pt-5 px-4 sm:px-6 pointer-events-none w-full", forceDark && "dark")}>
         <div className="max-w-5xl mx-auto w-full pointer-events-auto">
           <div className="liquid-glass-nav rounded-full px-4 sm:px-6 py-2 sm:py-2.5 flex items-center justify-between transition-all duration-300">
             {/* Left: Logo & Links */}
             <div className="flex items-center gap-5 sm:gap-8">
               <Link
                 href="/"
-                className="flex items-center gap-2.5 text-base sm:text-lg font-bold tracking-tight text-[var(--text)] hover:opacity-90 transition-opacity"
+                className="flex items-center gap-2.5 text-base sm:text-lg font-bold tracking-tight text-[var(--text)] dark:text-white hover:opacity-90 transition-opacity"
               >
                 <Image src="/logo.png" alt="Crew Logo" width={26} height={26} className="w-6 h-6 object-contain" />
                 <span className="font-semibold text-lg">Crew</span>
