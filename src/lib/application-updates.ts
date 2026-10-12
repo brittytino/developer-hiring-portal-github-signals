@@ -106,7 +106,7 @@ export async function notifyTaskAssigned(applicationId: string) {
       select: {
         userId: true,
         jobId: true,
-        user: { select: { name: true, email: true } },
+        user: { select: { name: true, email: true, profile: { select: { githubUsername: true } } } },
         job: { select: { title: true, company: true } },
         task: { select: { title: true, instructions: true, dueAt: true, resourceUrl: true } },
       },
@@ -135,6 +135,8 @@ export async function notifyTaskAssigned(applicationId: string) {
         instructions: app.task.instructions,
         dueAt: app.task.dueAt,
         resourceUrl: app.task.resourceUrl,
+        applicationId,
+        githubLogin: app.user.profile?.githubUsername,
       });
       await sendEmail({ to: app.user.email, subject, html, text });
     }

@@ -202,6 +202,8 @@ export function taskAssignedEmail({
   instructions,
   dueAt,
   resourceUrl,
+  applicationId,
+  githubLogin,
 }: {
   candidateName: string | null;
   jobTitle: string;
@@ -210,6 +212,10 @@ export function taskAssignedEmail({
   instructions: string;
   dueAt: Date;
   resourceUrl?: string | null;
+  /** Deep link target so "View & submit" opens this exact task. */
+  applicationId?: string;
+  /** GitHub login of the account the task belongs to — candidates must sign in with it. */
+  githubLogin?: string | null;
 }) {
   const firstName = candidateName?.trim().split(/\s+/)[0];
   const due = new Intl.DateTimeFormat("en-IN", {
@@ -217,8 +223,12 @@ export function taskAssignedEmail({
     timeStyle: "short",
     timeZone: "Asia/Kolkata",
   }).format(dueAt);
-  const excerpt = instructions.length > 600 ? `${instructions.slice(0, 600)}…` : instructions;
-  const cta = `${APP_URL}/applications`;
+  // Full brief — never truncated, so every requirement is visible in the email itself.
+  const excerpt = instructions;
+  const cta = applicationId ? `${APP_URL}/applications?task=${encodeURIComponent(applicationId)}#task-${applicationId}` : `${APP_URL}/applications`;
+  const signInHint = githubLogin
+    ? `To submit, sign in to Crew with the GitHub account <b>@${escapeHtml(githubLogin)}</b> — the one you applied with.`
+    : "To submit, sign in to Crew with the same GitHub account you applied with.";
   const subject = `Task assigned: ${taskTitle} — ${jobTitle} at ${company}`;
   const p = (s: string) => `<p style="margin:0 0 12px;font-size:15px;line-height:1.6;color:#363f52">${s}</p>`;
 
@@ -241,7 +251,8 @@ export function taskAssignedEmail({
               ${resourceUrl ? `<div style="margin-top:10px;font-size:14px"><a href="${escapeHtml(resourceUrl)}" style="color:#2563EB">Open the brief / resources</a></div>` : ""}
             </td></tr>
           </table>
-          ${p("Submit a link to your work (for example a GitHub repository) from your applications page before the deadline.")}
+          ${p("Submit a link to your work (for example a GitHub repository) before the deadline. The button below opens the task directly.")}
+          ${p(signInHint)}
           <table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:8px"><tr><td style="border-radius:10px;background:#2563EB">
             <a href="${cta}" style="display:inline-block;padding:12px 20px;font-size:14px;font-weight:600;color:#ffffff;text-decoration:none">View & submit task</a>
           </td></tr></table>
@@ -265,6 +276,7 @@ export function taskAssignedEmail({
     excerpt,
     resourceUrl ? `\nBrief / resources: ${resourceUrl}` : "",
     "",
+    githubLogin ? `Sign in with the GitHub account @${githubLogin} (the one you applied with).` : "Sign in with the same GitHub account you applied with.",
     `View & submit: ${cta}`,
     "",
     "— Crew",

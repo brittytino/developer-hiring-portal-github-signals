@@ -23,7 +23,7 @@ import {
   ChevronRight,
   ChevronDown
 } from "lucide-react";
-import { formatNumber, experienceLevelLabel, statusColor } from "@/lib/utils";
+import { formatNumber, experienceLevelLabel, statusColor, formatDateTime } from "@/lib/utils";
 import { cn } from "@/lib/utils";
 import type { Metadata } from "next";
 import { expireJobsIfNeeded } from "@/lib/jobs";
@@ -264,6 +264,12 @@ export default async function DevDashboardPage() {
     include: { _count: { select: { applications: true } } },
   });
   // Which of these jobs the candidate already bookmarked.
+  // Assessment tasks waiting on this candidate (shown as a banner so they are never missed).
+  const pendingTasks = await prisma.applicationTask.findMany({
+    where: { reviewStatus: "pending", submittedAt: null, application: { userId: session.user.id, status: "assessment" } },
+    select: { applicationId: true, title: true, dueAt: true, application: { select: { job: { select: { title: true, company: true } } } } },
+    orderBy: { dueAt: "asc" },
+  });
   const savedJobIds = new Set(
     (await prisma.savedJob.findMany({ where: { userId: session.user.id }, select: { jobId: true } })).map((s) => s.jobId)
   );
@@ -310,7 +316,22 @@ export default async function DevDashboardPage() {
   return (
     <div className="w-full font-sans space-y-6 pb-12">
       <div className="w-full mx-auto space-y-6">
-        
+        {pendingTasks.map((t) => (
+          <div key={t.applicationId} className="flex flex-col gap-3 rounded-2xl border border-sky-500/30 bg-sky-500/10 p-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="min-w-0">
+              <p className="text-[14px] font-semibold text-[var(--text)]">
+                Assessment waiting: {t.title}
+              </p>
+              <p className="text-[13px] text-[var(--text-2)]">
+                {t.application.job.title} at {t.application.job.company} · due {formatDateTime(t.dueAt)} IST
+              </p>
+            </div>
+            <Link href={`/applications?task=${t.applicationId}#task-${t.applicationId}`} className="btn btn-primary btn-sm shrink-0">
+              View &amp; submit
+            </Link>
+          </div>
+        ))}
+
         {/* ROW 1: Banner & Reputation */}
         <MotionDiv initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           
@@ -350,7 +371,7 @@ export default async function DevDashboardPage() {
                   <div className="flex items-center gap-1.5 text-[var(--muted)] font-medium text-sm mb-2">
                     GitHub Signal
                     <HelpTip title="GitHub Signal" className="text-[var(--muted)] hover:text-white">
-                      <p>Your 0–100 score from real GitHub work, refreshed daily. Hiring teams use it to rank candidates.</p>
+                      <p>Your 0–100 score from real GitHub work, refreshed every 6 hours. Hiring teams use it to rank candidates.</p>
                       <ul className="list-disc pl-4 space-y-0.5">
                         <li><b>Impact 30</b> — stars earned on your repos</li>
                         <li><b>Contributions 25</b> — merged pull requests</li>

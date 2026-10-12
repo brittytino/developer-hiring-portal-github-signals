@@ -14,7 +14,7 @@ const BAR: Record<string, string> = {
 export function SignalHelp() {
   return (
     <HelpTip title="GitHub Signal">
-      <p>A 0–100 score from the candidate&apos;s real GitHub work, refreshed daily.</p>
+      <p>A 0–100 score from the candidate&apos;s real GitHub work, refreshed every 6 hours.</p>
       <ul className="list-disc pl-4 space-y-0.5">
         <li><b>Impact 30</b> — stars earned on their own repos</li>
         <li><b>Contributions 25</b> — merged pull requests</li>

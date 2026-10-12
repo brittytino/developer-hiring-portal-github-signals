@@ -89,7 +89,7 @@ export function HrCandidatesListClient({ initialCandidates, isAdmin }: HrCandida
             Candidates
             <HelpTip title="How candidates are ranked">
               <p>Candidates are ordered by <b>GitHub Signal</b> (0–100), the score shown on each card.</p>
-              <p>It combines stars earned (30), merged PRs (25), recent activity (20), original repos and languages (15) and followers (10), each log-scaled so repo spam doesn&apos;t win. Data refreshes daily.</p>
+              <p>It combines stars earned (30), merged PRs (25), recent activity (20), original repos and languages (15) and followers (10), each log-scaled so repo spam doesn&apos;t win. Data refreshes every 6 hours.</p>
               <p className="text-[var(--muted)]">Recruiters see only candidates who applied to their jobs. For per-job fit, open a job&apos;s Applicants and sort by Match Score.</p>
             </HelpTip>
           </h1>

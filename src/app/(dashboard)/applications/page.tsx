@@ -1,4 +1,4 @@
-import { auth } from "@/lib/auth";
+import { auth, signOut } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { redirect } from "next/navigation";
 import Link from "next/link";
@@ -37,7 +37,7 @@ const statusIcon: Record<string, React.ComponentType<{ className?: string }>> = 
 export default async function ApplicationsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; status?: string }>;
+  searchParams: Promise<{ q?: string; status?: string; task?: string }>;
 }) {
   const session = await auth();
   if (!session?.user) redirect("/login");
@@ -45,6 +45,7 @@ export default async function ApplicationsPage({
   const resolvedParams = await searchParams;
   const q = resolvedParams.q?.toLowerCase() || "";
   const filterStatus = resolvedParams.status || "all";
+  const focusTaskId = resolvedParams.task || null;
 
   const applications = await prisma.application.findMany({
     where: { userId: session.user.id },
@@ -129,6 +130,10 @@ export default async function ApplicationsPage({
           Find More Jobs
         </Link>
       </MotionDiv>
+
+      {focusTaskId && !applications.some((a) => a.id === focusTaskId) && (
+        <WrongAccountTaskNotice applicationId={focusTaskId} />
+      )}
 
       {/* Analytics Cards */}
       <MotionDiv initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }} className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-4">
@@ -230,6 +235,7 @@ export default async function ApplicationsPage({
                       {app.task && (
                         <CandidateTaskCard
                           applicationId={app.id}
+                          focus={app.id === focusTaskId}
                           overdue={isPastDue(app.task.dueAt)}
                           task={{
                             ...app.task,
@@ -259,6 +265,42 @@ export default async function ApplicationsPage({
           </div>
         )}
       </MotionDiv>
+    </div>
+  );
+}
+
+/**
+ * Shown when a task link (from email) belongs to another Crew account — typically because the
+ * candidate signed in with a different GitHub account than the one they applied with.
+ */
+async function WrongAccountTaskNotice({ applicationId }: { applicationId: string }) {
+  const app = await prisma.application.findUnique({
+    where: { id: applicationId },
+    select: {
+      job: { select: { title: true, company: true } },
+      user: { select: { profile: { select: { githubUsername: true } } } },
+      task: { select: { id: true } },
+    },
+  });
+  if (!app?.task) return null;
+  const login = app.user.profile?.githubUsername;
+  return (
+    <div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-5">
+      <p className="text-[15px] font-semibold text-[var(--text)]">This task belongs to a different Crew account</p>
+      <p className="mt-1 text-[13px] leading-relaxed text-[var(--text-2)]">
+        The <b>{app.job.title}</b> assessment from {app.job.company} was sent to the account you applied with
+        {login ? <> — GitHub <b>@{login}</b></> : null}. You&apos;re signed in with a different GitHub account, so it
+        doesn&apos;t appear here. Sign out, then sign in with {login ? <>GitHub <b>@{login}</b></> : "that GitHub account"} to view and submit it.
+      </p>
+      <form
+        className="mt-3"
+        action={async () => {
+          "use server";
+          await signOut({ redirectTo: `/login?next=${encodeURIComponent(`/applications?task=${applicationId}`)}` });
+        }}
+      >
+        <button type="submit" className="btn btn-primary btn-sm">Sign out and switch account</button>
+      </form>
     </div>
   );
 }

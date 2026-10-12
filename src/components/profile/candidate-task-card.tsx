@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { ClipboardList, ExternalLink, Clock, CheckCircle2, XCircle, Loader2, Send } from "lucide-react";
@@ -37,14 +37,21 @@ export function CandidateTaskCard({
   applicationId,
   task,
   overdue,
+  focus = false,
 }: {
   applicationId: string;
   task: Task;
+  /** Opened from an email link: expand, highlight and scroll into view. */
+  focus?: boolean;
   /** Server-computed so server and client render the same thing. */
   overdue: boolean;
 }) {
   const router = useRouter();
-  const [open, setOpen] = useState(task.reviewStatus === "pending" && !task.submittedAt && !overdue);
+  const [open, setOpen] = useState(focus || (task.reviewStatus === "pending" && !task.submittedAt && !overdue));
+  const cardRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (focus) cardRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [focus]);
   const [editing, setEditing] = useState(false);
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState("");
@@ -75,7 +82,7 @@ export function CandidateTaskCard({
             : { icon: Clock, text: `Due ${fmt(task.dueAt)} IST`, cls: "text-amber-600 dark:text-amber-400" };
 
   return (
-    <div className={cn("mt-4 rounded-xl border p-4", tone)}>
+    <div ref={cardRef} id={`task-${applicationId}`} className={cn("mt-4 rounded-xl border p-4 scroll-mt-24", tone, focus && "ring-2 ring-[var(--blue)]")}>
       <button type="button" onClick={() => setOpen((o) => !o)} className="flex w-full items-start justify-between gap-3 text-left">
         <div className="flex items-start gap-3 min-w-0">
           <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--surface)] border border-[var(--border)]">

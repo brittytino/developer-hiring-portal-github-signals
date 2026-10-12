@@ -128,7 +128,7 @@ export function GitHubSyncClient({
             <h1 className="text-3xl font-bold mb-3 text-[var(--text)] flex items-center gap-2">
               GitHub Sync
               <HelpTip title="How GitHub sync works" size={16}>
-                <p>Your repos, stars, languages, merged PRs and commits are refreshed <b>automatically every day</b>. Use <b>Sync Now</b> to update immediately.</p>
+                <p>Your repos, stars, languages, merged PRs and commits are refreshed <b>automatically every 6 hours</b>. Use <b>Sync Now</b> to update immediately.</p>
                 <p>This data powers your <b>GitHub Signal</b> score, which hiring teams use to rank candidates.</p>
                 <p className="text-[var(--muted)]">Only public data is used unless you connect a read-only token for private repos.</p>
               </HelpTip>
@@ -387,7 +387,7 @@ export function GitHubSyncClient({
                     <RefreshCw className="w-4 h-4 text-[var(--muted)] mt-0.5" />
                     <div>
                       <div className="text-sm font-bold text-[var(--text)]">Automatic sync</div>
-                      <div className="text-xs text-[var(--muted-2)] mt-0.5 font-medium">Every day at 2:00 AM IST — no action needed</div>
+                      <div className="text-xs text-[var(--muted-2)] mt-0.5 font-medium">Every 6 hours — no action needed</div>
                     </div>
                   </div>
                   <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2 py-0.5 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 shrink-0">
@@ -472,7 +472,7 @@ export function GitHubSyncClient({
               <div className="text-sm text-[var(--text-2)] mb-6 leading-relaxed space-y-3">
                 <p>
                   Add a <strong>read-only</strong> fine-grained token so your private repositories
-                  count toward your stats. Your daily sync will use it automatically.
+                  count toward your stats. Automatic syncs (every 6 hours) will use it.
                 </p>
                 <ol className="list-decimal pl-5 space-y-1 text-[13px]">
                   <li>

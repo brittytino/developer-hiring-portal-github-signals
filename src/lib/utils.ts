@@ -31,6 +31,16 @@ export function formatDate(value: Date | string | number): string {
   return dateFormatter.format(new Date(value));
 }
 
+const dateTimeFormatter = new Intl.DateTimeFormat("en-IN", {
+  dateStyle: "medium",
+  timeStyle: "short",
+  timeZone: "Asia/Kolkata",
+});
+
+export function formatDateTime(value: Date | string | number): string {
+  return dateTimeFormatter.format(new Date(value));
+}
+
 export function formatNumber(n: number): string {
   if (n >= 1000) return `${(n / 1000).toFixed(1)}k`;
   return String(n);
