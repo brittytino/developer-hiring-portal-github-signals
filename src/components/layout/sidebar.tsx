@@ -16,6 +16,7 @@ import {
   LogOut,
   HelpCircle,
   ChevronRight,
+  ClipboardList,
   type LucideIcon,
 } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -37,6 +38,7 @@ const hrLinks = [
   { href: "/hr/dashboard", label: "Overview", icon: LayoutDashboard },
   { href: "/hr/candidates", label: "Candidates", icon: Users },
   { href: "/hr/jobs", label: "My Postings", icon: Briefcase },
+  { href: "/hr/assessments", label: "Assessments", icon: ClipboardList },
   { href: "/settings", label: "Settings", icon: Settings },
 ];
 
@@ -44,6 +46,7 @@ const adminLinks = [
   { href: "/hr/dashboard", label: "Overview", icon: LayoutDashboard },
   { href: "/hr/candidates", label: "Candidates", icon: Users },
   { href: "/hr/jobs", label: "My Postings", icon: Briefcase },
+  { href: "/hr/assessments", label: "Assessments", icon: ClipboardList },
   { href: "/admin/hiring-access", label: "Requests", icon: FileText },
   { href: "/admin/users", label: "Users", icon: ShieldCheck },
   { href: "/settings", label: "Settings", icon: Settings },

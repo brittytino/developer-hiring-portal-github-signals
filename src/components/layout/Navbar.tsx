@@ -18,6 +18,7 @@ import {
   FileText,
   Search,
   ChevronDown,
+  ClipboardList,
 } from "lucide-react";
 import { NotificationModal } from "@/components/navbar/NotificationModal";
 import { ThemeSwitch } from "@/components/navbar/ThemeSwitch";
@@ -33,12 +34,14 @@ const hrLinks = [
   { href: "/hr/dashboard", label: "Overview", icon: LayoutDashboard },
   { href: "/hr/candidates", label: "Candidates", icon: Users },
   { href: "/hr/jobs", label: "My Postings", icon: Briefcase },
+  { href: "/hr/assessments", label: "Assessments", icon: ClipboardList },
 ];
 
 const adminLinks = [
   { href: "/hr/dashboard", label: "Overview", icon: LayoutDashboard },
   { href: "/hr/candidates", label: "Candidates", icon: Users },
   { href: "/hr/jobs", label: "My Postings", icon: Briefcase },
+  { href: "/hr/assessments", label: "Assessments", icon: ClipboardList },
   { href: "/admin/hiring-access", label: "Requests", icon: FileText },
   { href: "/admin/users", label: "Users", icon: ShieldCheck },
 ];
