@@ -17,7 +17,6 @@ import {
   ArrowRight,
   Info,
   Edit2,
-  Bookmark,
   Zap,
   GitPullRequest,
   CheckCircle2,
@@ -31,6 +30,7 @@ import { expireJobsIfNeeded } from "@/lib/jobs";
 import { formatDistanceToNow } from "date-fns";
 import { HelpTip } from "@/components/ui/help-tip";
 import { signalLabel } from "@/lib/scoring";
+import { BookmarkButton } from "@/components/job/bookmark-button";
 
 export const metadata: Metadata = { title: "Developer Dashboard | Crew" };
 
@@ -43,24 +43,6 @@ interface PinnedRepo {
   primaryLanguage?: { name: string; color: string } | null;
 }
 
-// Sparkline Component tailored to match the screenshot's soft curves
-function Sparkline({ data, color }: { data: number[], color: string }) {
-  const max = Math.max(...data, 1);
-  const min = Math.min(...data, 0);
-  const range = max - min || 1;
-  const points = data.map((d, i) => `${(i / Math.max(data.length - 1, 1)) * 100},${100 - ((d - min) / range) * 100}`).join(" ");
-  return (
-    <svg viewBox="0 0 100 100" className="w-16 h-10 overflow-visible" preserveAspectRatio="none">
-      <defs>
-        <linearGradient id={`grad-${color.replace('#', '')}`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor={color} stopOpacity="0.2" />
-          <stop offset="100%" stopColor={color} stopOpacity="0" />
-        </linearGradient>
-      </defs>
-      <polyline points={points} fill="none" stroke={color} strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
 
 // Activity Chart Area matching the premium UI
 function ActivityChart({ data = [] }: { data?: { date: string, count: number }[] }) {
@@ -157,7 +139,7 @@ function CircularProgress({ score, percentage }: { score: number, percentage: nu
   );
 }
 
-function DashboardJobCard({ job }: { job: any; applied: boolean }) {
+function DashboardJobCard({ job, saved }: { job: any; applied: boolean; saved: boolean }) {
   // Custom tag styling logic for exact match
   let badgeText = "";
   let badgeClass = "";
@@ -198,9 +180,9 @@ function DashboardJobCard({ job }: { job: any; applied: boolean }) {
              <div className="text-[13px] font-bold text-[var(--text)] mt-1">{job.company}</div>
            </div>
         </div>
-        <button className="text-[var(--muted)] hover:text-[var(--text-2)] transition-colors relative z-20">
-          <Bookmark className="w-4 h-4" />
-        </button>
+        <div className="relative z-20">
+          <BookmarkButton jobId={job.id} initialSaved={saved} />
+        </div>
       </div>
 
       <div className="space-y-1 mb-3 relative z-10">
@@ -281,15 +263,18 @@ export default async function DevDashboardPage() {
     take: 4,
     include: { _count: { select: { applications: true } } },
   });
+  // Which of these jobs the candidate already bookmarked.
+  const savedJobIds = new Set(
+    (await prisma.savedJob.findMany({ where: { userId: session.user.id }, select: { jobId: true } })).map((s) => s.jobId)
+  );
 
   const appliedJobIds = new Set(user.applications.map((a) => a.jobId));
-  const makeSpark = (val: number) => Array.from({ length: 6 }, (_, i) => Math.round(((i + 1) / 6) * (val || 0)) );
 
   const statCards = [
-    { label: "Stars Earned", sub: "Keep contributing!", value: profile?.stars ?? 0, icon: Star, color: "#3b82f6", bg: "bg-blue-50", text: "text-blue-600", data: makeSpark(profile?.stars ?? 0) },
-    { label: "Repositories", sub: "Active this month", value: profile?.repoCount ?? 0, icon: GitBranch, color: "#22c55e", bg: "bg-green-50", text: "text-green-600", data: makeSpark(profile?.repoCount ?? 0) },
-    { label: "Followers", sub: "Grow your network", value: profile?.followers ?? 0, icon: Users, color: "#a855f7", bg: "bg-purple-50", text: "text-purple-600", data: makeSpark(profile?.followers ?? 0) },
-    { label: "Applications", sub: "Applied so far", value: user.applications.length, icon: Briefcase, color: "#f97316", bg: "bg-orange-50", text: "text-orange-600", data: makeSpark(user.applications.length) },
+    { label: "Stars Earned", sub: "Keep contributing!", value: profile?.stars ?? 0, icon: Star, color: "#3b82f6", bg: "bg-blue-50", text: "text-blue-600" },
+    { label: "Repositories", sub: "Active this month", value: profile?.repoCount ?? 0, icon: GitBranch, color: "#22c55e", bg: "bg-green-50", text: "text-green-600" },
+    { label: "Followers", sub: "Grow your network", value: profile?.followers ?? 0, icon: Users, color: "#a855f7", bg: "bg-purple-50", text: "text-purple-600" },
+    { label: "Applications", sub: "Applied so far", value: user.applications.length, icon: Briefcase, color: "#f97316", bg: "bg-orange-50", text: "text-orange-600" },
   ];
 
   const jobsToRender = recentJobs.length > 0 ? recentJobs.map(j => ({
@@ -409,9 +394,7 @@ export default async function DevDashboardPage() {
                 </div>
                 <p className="text-[11px] font-semibold text-[var(--muted)] mt-1">{stat.sub}</p>
               </div>
-              <div className="w-20 h-12 opacity-80">
-                <Sparkline data={stat.data} color={stat.color} />
-              </div>
+
             </MotionCard>
           ))}
         </MotionDiv>
@@ -663,7 +646,7 @@ export default async function DevDashboardPage() {
           
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 relative">
             {jobsToRender.length > 0 ? jobsToRender.map((job) => (
-               <DashboardJobCard key={job.id} job={job} applied={appliedJobIds.has(job.id)} />
+               <DashboardJobCard key={job.id} job={job} applied={appliedJobIds.has(job.id)} saved={savedJobIds.has(job.id)} />
             )) : (
                <div className="col-span-full text-center py-10 bg-[var(--surface)] rounded-2xl border border-[var(--border)] shadow-sm">
                   <p className="text-[var(--muted-2)] font-medium">No recommended jobs found. Check back later!</p>

@@ -43,7 +43,8 @@ export async function toggleSavedJob(jobId: string) {
   }
 
   revalidatePath("/jobs");
-  revalidatePath(`/jobs/${jobId}`);
+  const job = await prisma.job.findUnique({ where: { id: jobId }, select: { slug: true } });
+  if (job) revalidatePath(`/jobs/${job.slug}`);
   revalidatePath("/saved-jobs");
 
   return isSaved;

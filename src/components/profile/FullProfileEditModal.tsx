@@ -61,7 +61,6 @@ export function FullProfileEditModal({ user, profile, onClose, initialTab = "bas
         portfolioUrl: formData.portfolioUrl,
         linkedinUrl: formData.linkedinUrl,
         twitterUrl: formData.twitterUrl,
-        githubUsername: formData.githubUsername,
         company: formData.company,
         degree: formData.degree,
         graduationYear: formData.graduationYear,
@@ -310,7 +309,7 @@ export function FullProfileEditModal({ user, profile, onClose, initialTab = "bas
                   </div>
                   <div>
                     <label className="block text-sm font-bold text-[var(--text)] text-[var(--muted)] mb-2">GitHub Username</label>
-                    <input type="text" name="githubUsername" value={formData.githubUsername} onChange={handleChange} className="w-full px-4 py-2.5 rounded-xl border border-[var(--border)] bg-[var(--surface-2)] text-[var(--text)] focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition-all" placeholder="octocat" />
+                    <input type="text" name="githubUsername" value={formData.githubUsername} readOnly aria-readonly="true" title="Linked to the GitHub account you signed in with" className="w-full px-4 py-2.5 rounded-xl border border-[var(--border)] bg-[var(--surface-3)] text-[var(--muted)] cursor-not-allowed outline-none" placeholder="octocat" />
                     <p className="text-xs text-[var(--muted-2)] mt-2">Note: It's recommended to connect your GitHub directly via the GitHub Sync page.</p>
                   </div>
                 </div>

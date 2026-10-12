@@ -75,10 +75,12 @@ export async function PATCH(req: NextRequest) {
     }
 
     // Mark single notification as read
-    await prisma.notification.update({
-      where: { id: notificationId },
-      data: { isRead },
+    // Scope to the caller: updateMany with userId prevents touching other users' notifications.
+    const updated = await prisma.notification.updateMany({
+      where: { id: notificationId, userId: session.user.id },
+      data: { isRead: Boolean(isRead) },
     });
+    if (updated.count === 0) return NextResponse.json({ error: "Notification not found" }, { status: 404 });
 
     return NextResponse.json({ success: true });
   } catch (error: any) {
@@ -100,9 +102,10 @@ export async function DELETE(req: NextRequest) {
       return NextResponse.json({ error: "Missing notificationId" }, { status: 400 });
     }
 
-    await prisma.notification.delete({
-      where: { id: notificationId },
+    const deleted = await prisma.notification.deleteMany({
+      where: { id: notificationId, userId: session.user.id },
     });
+    if (deleted.count === 0) return NextResponse.json({ error: "Notification not found" }, { status: 404 });
 
     return NextResponse.json({ success: true });
   } catch (error: any) {

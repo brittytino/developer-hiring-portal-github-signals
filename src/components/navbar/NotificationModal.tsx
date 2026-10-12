@@ -22,10 +22,10 @@ export function NotificationModal() {
   const [unreadCount, setUnreadCount] = useState(0);
   const [loading, setLoading] = useState(false);
 
+  // Load on mount (so the unread badge is correct) and refresh whenever the panel opens.
   useEffect(() => {
-    if (isOpen) {
-      fetchNotifications();
-    }
+    fetchNotifications();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen]);
 
   const fetchNotifications = async () => {

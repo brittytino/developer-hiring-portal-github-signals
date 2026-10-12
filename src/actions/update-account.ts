@@ -23,24 +23,35 @@ export async function updateAccountEmail(formData: FormData) {
     throw new Error(parsed.error.issues[0]?.message || "Validation error");
   }
 
+  const email = parsed.data.email.toLowerCase();
+  const taken = await prisma.user.findFirst({ where: { email, NOT: { id: session.user.id } }, select: { id: true } });
+  if (taken) throw new Error("That email is already used by another account.");
+
   await prisma.user.update({
     where: { id: session.user.id },
-    data: { email: parsed.data.email },
+    data: { email },
   });
 
   revalidatePath("/profile");
 }
 
-export async function deleteAccount() {
+export async function deleteAccount(): Promise<{ error: string } | void> {
   const session = await auth();
   if (!session?.user?.id) redirect("/login");
 
   const { success } = await apiRatelimit.limit(session.user.id);
-  if (!success) throw new Error("Too many requests. Please try again later.");
+  if (!success) return { error: "Too many requests. Please try again later." };
 
+  // Job postings carry other candidates' applications, so they are never deleted implicitly.
+  const jobs = await prisma.job.count({ where: { postedById: session.user.id } });
+  if (jobs > 0) {
+    return { error: `You still own ${jobs} job posting${jobs === 1 ? "" : "s"}. Ask an admin to transfer or remove them before deleting your account.` };
+  }
+
+  // Deleting the user cascades to sessions, so the session cookie stops working immediately.
   await prisma.user.delete({
     where: { id: session.user.id },
   });
-  
+
   redirect("/");
 }

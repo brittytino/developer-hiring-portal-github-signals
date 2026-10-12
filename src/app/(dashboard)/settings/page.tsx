@@ -10,10 +10,6 @@ export default async function SettingsPage() {
   const session = await auth();
   if (!session?.user) redirect("/login");
 
-  if (session.user.role === "admin" || session.user.role === "hr") {
-    redirect("/hr/dashboard");
-  }
-
   const profile = await prisma.candidateProfile.findUnique({
     where: { userId: session.user.id },
   });

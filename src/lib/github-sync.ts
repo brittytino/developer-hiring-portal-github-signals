@@ -213,22 +213,25 @@ export async function syncCandidateGitHub(userId: string): Promise<GitHubSyncRes
     }
   }
 
-  // 3: public lookup with the server token.
+  // 3: public lookup with the server token. The numeric GitHub id from the OAuth account is
+  // authoritative; a stored username is only used for legacy users with no linked account,
+  // so a tampered username can never pull someone else's stats.
   if (!ghUser) {
     token = serverToken;
     let login = user.profile?.githubUsername ?? null;
-    if (login) {
+    if (githubId) {
+      const r = await fetchJson<GhUser>(`${API}/user/${githubId}`, token);
+      ghUser = r.data;
+      if (!ghUser && r.status !== 404) {
+        return { userId, status: "failed", username: login ?? undefined, token: tokenKind, error: `GitHub user lookup failed (${r.status})` };
+      }
+      login = ghUser?.login ?? login;
+    } else if (login) {
       const r = await fetchJson<GhUser>(`${API}/users/${encodeURIComponent(login)}`, token);
       ghUser = r.data;
       if (!ghUser && r.status !== 404) {
         return { userId, status: "failed", username: login, token: tokenKind, error: `GitHub user lookup failed (${r.status})` };
       }
-    }
-    // Username missing or renamed: resolve via the stable numeric GitHub id.
-    if (!ghUser && githubId) {
-      const r = await fetchJson<GhUser>(`${API}/user/${githubId}`, token);
-      ghUser = r.data;
-      login = ghUser?.login ?? login;
     }
     if (!ghUser) {
       return { userId, status: "skipped", username: login ?? undefined, token: tokenKind, error: "No GitHub account found" };

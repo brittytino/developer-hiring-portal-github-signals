@@ -135,7 +135,8 @@ export async function GET(req: Request) {
 
   try {
     const parsed = new URL(url);
-    const isCloudinary = parsed.hostname.endsWith(CLOUDINARY_HOST);
+    // Exact host + https only (endsWith would accept lookalikes such as evil-res.cloudinary.com).
+    const isCloudinary = parsed.protocol === "https:" && parsed.hostname === CLOUDINARY_HOST;
     if (!isCloudinary) {
       return NextResponse.json({ error: "Invalid resume url" }, { status: 400 });
     }

@@ -78,67 +78,19 @@ export async function refreshGitHubStats(
   _prevState: { success: boolean; error?: string } | null,
   _formData: FormData
 ): Promise<{ success: boolean; error?: string }> {
-  // Silence unused var warnings
   void _prevState;
   void _formData;
 
   const session = await auth();
   if (!session?.user?.id) redirect("/login");
 
-  const profile = await prisma.candidateProfile.findUnique({
-    where: { userId: session.user.id },
-    select: { githubUsername: true, mergedPRs: true },
-  });
-
-  if (!profile?.githubUsername) {
-    return {
-      success: false,
-      error: "No GitHub username set. Add your GitHub username in the Identity section first.",
-    };
+  // Same verified engine as the daily sync: identity comes from the signed-in GitHub account.
+  const { syncCandidateGitHub } = await import("@/lib/github-sync");
+  const result = await syncCandidateGitHub(session.user.id);
+  if (result.status !== "synced") {
+    return { success: false, error: result.error ?? "Could not sync GitHub data. Please try again." };
   }
-
-  try {
-    const { getGitHubStats } = await import("@/lib/github");
-    const ghStats = await getGitHubStats(profile.githubUsername);
-
-    const { score: reputationScore } = computeSignalScore({
-      stars: ghStats.stars,
-      repoCount: ghStats.repoCount,
-      followers: ghStats.followers,
-      mergedPRs: profile.mergedPRs ?? 0,
-      languageCount: ghStats.topLanguages.length,
-    });
-
-    await prisma.candidateProfile.update({
-      where: { userId: session.user.id },
-      data: {
-        repoCount: ghStats.repoCount,
-        stars: ghStats.stars,
-        followers: ghStats.followers,
-        following: ghStats.following,
-        topLanguages: ghStats.topLanguages,
-        languageBreakdown: ghStats.languageBreakdown as object,
-        topRepo: ghStats.topRepo,
-        topRepoUrl: ghStats.topRepoUrl,
-        topRepoStars: ghStats.topRepoStars,
-        pinnedRepos: ghStats.pinnedRepos as object[],
-        reputationScore,
-        bio: ghStats.bio ?? undefined,
-        company: ghStats.company ?? undefined,
-        githubBlog: ghStats.blog ?? undefined,
-        twitterUrl: ghStats.twitterUsername
-          ? `https://twitter.com/${ghStats.twitterUsername}`
-          : undefined,
-        githubCreatedAt: ghStats.createdAt ?? undefined,
-      },
-    });
-
-    revalidatePath("/dev");
-    revalidatePath("/profile");
-    return { success: true };
-  } catch (err) {
-    console.error("[refreshGitHubStats] failed:", err);
-    const message = err instanceof Error ? err.message : "Unknown error";
-    return { success: false, error: `GitHub sync failed: ${message}` };
-  }
+  revalidatePath("/profile");
+  revalidatePath("/dev");
+  return { success: true };
 }
