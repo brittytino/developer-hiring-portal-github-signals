@@ -15,13 +15,13 @@ export const metadata: Metadata = {
   openGraph: {
     title: "Browse Developer Jobs | Crew",
     description: "Explore developer jobs filtered by skill, seniority, and remote preference.",
-    url: "https://crew.tinobritty.me/jobs",
+    url: "https://crew.tinobritty.in/jobs",
   },
   twitter: {
     title: "Browse Developer Jobs | Crew",
     description: "Explore developer jobs filtered by skill, seniority, and remote preference.",
   },
-  alternates: { canonical: "https://crew.tinobritty.me/jobs" },
+  alternates: { canonical: "https://crew.tinobritty.in/jobs" },
 };
 export const revalidate = 60;
 

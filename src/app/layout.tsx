@@ -5,7 +5,7 @@ import { Providers } from "@/components/providers";
 import { Analytics } from "@vercel/analytics/next";
 import "./globals.css";
 
-const BASE_URL = "https://crew.tinobritty.me";
+const BASE_URL = "https://crew.tinobritty.in";
 
 export const viewport: Viewport = {
   themeColor: [

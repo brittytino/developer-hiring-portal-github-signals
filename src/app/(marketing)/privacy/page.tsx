@@ -95,7 +95,7 @@ export default function PrivacyPage() {
                 If you have any questions or concerns about this Privacy Policy or our data practices, please reach out to our privacy team.
               </p>
               <p className="font-medium text-[var(--text)]">
-                Email: <a href="mailto:privacy@crew.tinobritty.me" className="text-blue-500 hover:underline">privacy@crew.tinobritty.me</a>
+                Email: <a href="mailto:privacy@crew.tinobritty.in" className="text-blue-500 hover:underline">privacy@crew.tinobritty.in</a>
               </p>
             </div>
           </section>

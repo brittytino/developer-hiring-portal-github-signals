@@ -42,7 +42,7 @@ export async function generateMetadata(
   const langs = user.profile?.topLanguages?.slice(0, 3).join(", ") ?? "";
   const title = `${user.name} — ${role}`;
   const description = `${user.name} is a ${role} on Crew with ${stars.toLocaleString()} GitHub stars${langs ? `. Top languages: ${langs}` : ""}.`;
-  const url = `https://crew.tinobritty.me/dev/${slug}`;
+  const url = `https://crew.tinobritty.in/dev/${slug}`;
 
   const previousImages = (await parent).openGraph?.images || [];
   const images = user.image ? [{ url: user.image, width: 400, height: 400, alt: user.name ?? "Developer" }, ...previousImages] : previousImages;

@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 import { prisma } from "@/lib/db";
 
-const BASE_URL = "https://crew.tinobritty.me";
+const BASE_URL = "https://crew.tinobritty.in";
 
 export const revalidate = 3600; // Regenerate every hour
 

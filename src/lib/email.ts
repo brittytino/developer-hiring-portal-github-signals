@@ -1,8 +1,8 @@
 // Server-only email helpers (Resend). Never import this from client components.
 import type { ApplicationStatus } from "@prisma/client";
 
-const APP_URL = process.env.NEXT_PUBLIC_APP_URL || "https://crew.tinobritty.me";
-const FROM = process.env.EMAIL_FROM || "Crew <notifications@tinobritty.me>";
+const APP_URL = process.env.NEXT_PUBLIC_APP_URL || "https://crew.tinobritty.in";
+const FROM = process.env.EMAIL_FROM || "Crew <notifications@tinobritty.in>";
 
 type SendEmailInput = { to: string; subject: string; html: string; text: string };
 

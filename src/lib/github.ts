@@ -6,7 +6,7 @@ function authHeaders() {
   const headers: Record<string, string> = {
     Accept: "application/vnd.github+json",
     "X-GitHub-Api-Version": "2022-11-28",
-    "User-Agent": "Crew-App/1.0 (https://crew.tinobritty.me)",
+    "User-Agent": "Crew-App/1.0 (https://crew.tinobritty.in)",
   };
   if (env.GITHUB_TOKEN) {
     headers["Authorization"] = `Bearer ${env.GITHUB_TOKEN}`;
@@ -135,7 +135,7 @@ export async function fetchPinnedRepos(username: string, force = false): Promise
       headers: {
         Authorization: `Bearer ${env.GITHUB_TOKEN}`,
         "Content-Type": "application/json",
-        "User-Agent": "Crew-App/1.0 (https://crew.tinobritty.me)",
+        "User-Agent": "Crew-App/1.0 (https://crew.tinobritty.in)",
       },
       body: JSON.stringify({ query }),
       ...(force ? { cache: "no-store" } : { next: { revalidate: 3600 } }),
@@ -223,7 +223,7 @@ export async function fetchGitHubActivity(username: string): Promise<{ date: str
       headers: {
         Authorization: `Bearer ${env.GITHUB_TOKEN}`,
         "Content-Type": "application/json",
-        "User-Agent": "Crew-App/1.0 (https://crew.tinobritty.me)",
+        "User-Agent": "Crew-App/1.0 (https://crew.tinobritty.in)",
       },
       body: JSON.stringify({ query }),
       next: { revalidate: 3600 },

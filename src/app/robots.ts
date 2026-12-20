@@ -16,7 +16,7 @@ export default function robots(): MetadataRoute.Robots {
         ],
       },
     ],
-    sitemap: "https://crew.tinobritty.me/sitemap.xml",
-    host: "https://crew.tinobritty.me",
+    sitemap: "https://crew.tinobritty.in/sitemap.xml",
+    host: "https://crew.tinobritty.in",
   };
 }

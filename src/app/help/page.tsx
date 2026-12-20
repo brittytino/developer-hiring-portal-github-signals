@@ -286,10 +286,10 @@ export default function HelpCenterPage() {
                 Reach out to our support team for detailed assistance
               </p>
               <a
-                href="mailto:support@crew.tinobritty.me"
+                href="mailto:support@crew.tinobritty.in"
                 className="inline-flex items-center gap-2 text-blue-500 font-bold text-sm hover:text-blue-600 transition-colors"
               >
-                support@crew.tinobritty.me <ExternalLink className="w-3.5 h-3.5" />
+                support@crew.tinobritty.in <ExternalLink className="w-3.5 h-3.5" />
               </a>
             </MotionDiv>
 
@@ -331,12 +331,12 @@ export default function HelpCenterPage() {
                 Check the status of all Crew services
               </p>
               <a
-                href="https://status.crew.tinobritty.me"
+                href="https://status.crew.tinobritty.in"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-2 text-green-500 font-bold text-sm hover:text-green-600 transition-colors"
               >
-                status.crew.tinobritty.me <ExternalLink className="w-3.5 h-3.5" />
+                status.crew.tinobritty.in <ExternalLink className="w-3.5 h-3.5" />
               </a>
             </MotionDiv>
           </div>

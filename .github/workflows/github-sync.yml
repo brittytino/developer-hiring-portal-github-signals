@@ -2,7 +2,7 @@ name: GitHub sync
 
 # Refreshes every candidate's GitHub stats every 6 hours.
 # Requires repository secret CRON_SECRET (same value as the CRON_SECRET env var on Vercel).
-# Optional repository variable APP_URL (defaults to https://crew.tinobritty.me).
+# Optional repository variable APP_URL (defaults to https://crew.tinobritty.in).
 
 on:
   schedule:
@@ -21,7 +21,7 @@ jobs:
       - name: Sync candidates in batches
         env:
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
-          APP_URL: ${{ vars.APP_URL || 'https://crew.tinobritty.me' }}
+          APP_URL: ${{ vars.APP_URL || 'https://crew.tinobritty.in' }}
         run: |
           set -euo pipefail
           if [ -z "${CRON_SECRET}" ]; then

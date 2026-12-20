@@ -25,7 +25,7 @@ export async function POST(req: NextRequest) {
         Authorization: `Bearer ${token}`,
         Accept: "application/vnd.github+json",
         "X-GitHub-Api-Version": "2022-11-28",
-        "User-Agent": "Crew-App/1.0 (https://crew.tinobritty.me)",
+        "User-Agent": "Crew-App/1.0 (https://crew.tinobritty.in)",
       },
       cache: "no-store",
     });
