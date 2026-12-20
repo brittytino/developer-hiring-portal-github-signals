@@ -20,7 +20,7 @@ export const env = createEnv({
     ADMIN_GITHUB_USERNAMES: z.string().optional(),
   },
   client: {
-    NEXT_PUBLIC_APP_URL: z.string().url().optional().default("https://crew.tinobritty.me"),
+    NEXT_PUBLIC_APP_URL: z.string().url().optional().default("https://crew.tinobritty.in"),
   },
   runtimeEnv: {
     DATABASE_URL: process.env.DATABASE_URL,
@@ -46,9 +46,9 @@ export const env = createEnv({
       process.env.AUTH_URL ||
       process.env.NEXTAUTH_URL ||
       process.env.NEXT_PUBLIC_APP_URL ||
-      "https://crew.tinobritty.me",
+      "https://crew.tinobritty.in",
     ADMIN_GITHUB_USERNAMES: process.env.ADMIN_GITHUB_USERNAMES,
     NEXT_PUBLIC_APP_URL:
-      process.env.NEXT_PUBLIC_APP_URL || "https://crew.tinobritty.me",
+      process.env.NEXT_PUBLIC_APP_URL || "https://crew.tinobritty.in",
   },
 });

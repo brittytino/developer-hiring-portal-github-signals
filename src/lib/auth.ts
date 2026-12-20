@@ -9,9 +9,9 @@ import { generate as generateShortId } from "short-uuid";
 // Ensure canonical AUTH_URL is set so NextAuth constructs HTTPS callback URLs in production
 if (!process.env.AUTH_URL && !process.env.NEXTAUTH_URL) {
   process.env.AUTH_URL =
-    process.env.NEXT_PUBLIC_APP_URL || "https://crew.tinobritty.me";
+    process.env.NEXT_PUBLIC_APP_URL || "https://crew.tinobritty.in";
 } else if (
-  process.env.AUTH_URL?.startsWith("http://crew.tinobritty.me") ||
+  process.env.AUTH_URL?.startsWith("http://crew.tinobritty.in") ||
   (process.env.NODE_ENV === "production" &&
     process.env.AUTH_URL?.startsWith("http://") &&
     !process.env.AUTH_URL.includes("localhost"))

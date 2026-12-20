@@ -8,12 +8,12 @@ export const metadata: Metadata = {
   title: "Crew — Code-First Developer Hiring",
   description:
     "The hiring portal that surfaces GitHub signals before resumes. Developers get hired on code, not keywords.",
-  alternates: { canonical: "https://crew.tinobritty.me" },
+  alternates: { canonical: "https://crew.tinobritty.in" },
   openGraph: {
     title: "Crew — Code-First Developer Hiring",
     description:
       "The hiring portal that surfaces GitHub signals before resumes. Developers get hired on code, not keywords.",
-    url: "https://crew.tinobritty.me",
+    url: "https://crew.tinobritty.in",
     type: "website",
   },
 };
@@ -22,13 +22,13 @@ const jsonLd = {
   "@context": "https://schema.org",
   "@type": "WebSite",
   name: "Crew",
-  url: "https://crew.tinobritty.me",
+  url: "https://crew.tinobritty.in",
   description: "Code-first developer hiring portal. GitHub signals surface before resumes.",
   potentialAction: {
     "@type": "SearchAction",
     target: {
       "@type": "EntryPoint",
-      urlTemplate: "https://crew.tinobritty.me/jobs?q={search_term_string}",
+      urlTemplate: "https://crew.tinobritty.in/jobs?q={search_term_string}",
     },
     "query-input": "required name=search_term_string",
   },

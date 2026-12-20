@@ -50,7 +50,7 @@ export async function generateMetadata(
 
   const title = `${job.title} at ${job.company}`;
   const description = `${job.difficulty} ${job.workType.replace("_", "-")} role at ${job.company}${job.location ? ` in ${job.location}` : ""}. ${job.skills.slice(0, 4).join(", ")} and more.`;
-  const url = `https://crew.tinobritty.me/jobs/${slug}`;
+  const url = `https://crew.tinobritty.in/jobs/${slug}`;
 
   const previousImages = (await parent).openGraph?.images || [];
   const images = job.logoUrl ? [job.logoUrl, ...previousImages] : previousImages;
