@@ -318,20 +318,16 @@ export default async function LoginPage({
                 <div className="absolute -top-16 -right-16 w-36 h-36 bg-blue-500/15 rounded-full blur-2xl pointer-events-none" />
                 <div className="absolute -bottom-16 -left-16 w-36 h-36 bg-purple-500/15 rounded-full blur-2xl pointer-events-none" />
 
-                {/* 3D Crew Logo */}
+                {/* Crew logo */}
                 <div className="mb-5 flex justify-center">
-                  <div className="relative flex h-14 w-14 items-center justify-center rounded-2xl p-0.5 bg-gradient-to-tr from-blue-500 via-indigo-500 to-purple-500 shadow-lg shadow-blue-500/20">
-                    <div className="w-full h-full bg-[var(--surface)] dark:bg-[#0c1017] rounded-[14px] flex items-center justify-center">
-                      <Image
-                        src="/logo.png"
-                        alt="Crew logo"
-                        width={32}
-                        height={32}
-                        className="w-8 h-8 object-contain"
-                        priority
-                      />
-                    </div>
-                  </div>
+                  <Image
+                    src="/logo.png"
+                    alt="Crew logo"
+                    width={56}
+                    height={56}
+                    className="h-14 w-14 rounded-2xl shadow-lg shadow-blue-500/25"
+                    priority
+                  />
                 </div>
 
                 {/* Eyebrow */}
