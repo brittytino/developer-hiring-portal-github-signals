@@ -197,11 +197,6 @@ export default async function JobsPage({
             </div>
 
             {/* Floating Active Devs */}
-            <div className="absolute top-20 right-0 glass px-5 py-3 rounded-xl shadow-lg border border-[var(--border)] transform rotate-[-3deg]">
-              <p className="text-[9px] text-[var(--muted)] mb-1 uppercase tracking-wider">Active Developers</p>
-              <p className="text-xl font-bold text-[var(--text)]">12.5K+</p>
-              <p className="text-[9px] text-[var(--muted-2)] mt-1">Building Open Source</p>
-            </div>
 
             {/* Top Repository */}
             <div className="absolute bottom-10 right-4 glass p-4 rounded-xl shadow-lg border border-[var(--border)] transform rotate-[2deg] w-48">
