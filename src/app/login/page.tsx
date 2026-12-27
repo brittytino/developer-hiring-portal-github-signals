@@ -66,7 +66,6 @@ export default async function LoginPage({
   }
 
   const displayAvatars = recentAvatars.map(u => u.image).filter(Boolean) as string[];
-  const displayDevsCount = devsCount > 0 ? devsCount : 12500;
   const displayAvatarsList = displayAvatars.length > 0 ? displayAvatars : [
     "https://i.pravatar.cc/100?img=33",
     "https://i.pravatar.cc/100?img=47",
@@ -152,6 +151,7 @@ export default async function LoginPage({
                 ))}
 
                 {/* Social Proof Avatars Stack */}
+                {devsCount > 0 && (
                 <div className="flex items-center gap-3.5 p-2.5 px-4 rounded-full liquid-glass-nav border border-[var(--border)] dark:border-white/10 w-fit shadow-md shadow-black/5 dark:shadow-black/30">
                   <div className="flex -space-x-2">
                     {displayAvatarsList.map((url, i) => (
@@ -166,12 +166,13 @@ export default async function LoginPage({
                   </div>
                   <div className="text-xs">
                     <p className="font-bold text-[var(--text)] leading-tight flex items-center gap-1.5">
-                      <span>{displayDevsCount.toLocaleString()}+ developers</span>
+                      <span>Developers: {devsCount.toLocaleString()}</span>
                       <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
                     </p>
                     <p className="text-[var(--muted)] text-[10px] font-medium">already joined Crew</p>
                   </div>
                 </div>
+                )}
               </div>
 
               {/* 3D Cosmic Visual & Interactive Widgets */}

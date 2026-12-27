@@ -228,21 +228,12 @@ export function LandingHero({ jobsCount = 0, devsCount = 0, avatars = [] }: Land
                     className="w-6 h-6 rounded-full border border-white/20 object-cover"
                   />
                 ))
-              ) : (
-                <>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src="https://i.pravatar.cc/100?img=33" alt="Dev" className="w-6 h-6 rounded-full border border-white/20" />
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src="https://i.pravatar.cc/100?img=47" alt="Dev" className="w-6 h-6 rounded-full border border-white/20" />
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src="https://i.pravatar.cc/100?img=12" alt="Dev" className="w-6 h-6 rounded-full border border-white/20" />
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src="https://i.pravatar.cc/100?img=68" alt="Dev" className="w-6 h-6 rounded-full border border-white/20" />
-                </>
-              )}
+              ) : null}
             </div>
             <span>
-              Join {devsCount > 0 ? devsCount.toLocaleString() : "12,500+"}+ developers · {jobsCount > 0 ? jobsCount : "40+"} verified roles
+              {devsCount > 0
+                ? `Developers: ${devsCount.toLocaleString()} · Open roles: ${jobsCount.toLocaleString()}`
+                : "Free and open source"}
             </span>
           </div>
         </div>

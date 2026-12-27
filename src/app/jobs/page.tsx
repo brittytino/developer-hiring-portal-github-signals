@@ -50,7 +50,6 @@ export default async function JobsPage({
   const session = await auth();
   const params = await searchParams;
 
-  await expireJobsIfNeeded();
 
   const now = new Date();
   const where: Record<string, unknown> = {
@@ -96,6 +95,7 @@ export default async function JobsPage({
   const skip = (page - 1) * ITEMS_PER_PAGE;
 
   try {
+    await expireJobsIfNeeded();
     [totalJobs, jobs, appliedIds, savedJobIds] = await Promise.all([
       prisma.job.count({ where }),
       prisma.job.findMany({
