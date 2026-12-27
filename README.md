@@ -39,8 +39,8 @@ npm install -g bun
 ### 2. Clone and install dependencies
 
 ```bash
-git clone https://github.com/your-username/crew.git
-cd crew
+git clone https://github.com/brittytino/developer-hiring-portal-github-signals.git
+cd developer-hiring-portal-github-signals
 bun install
 ```
 
@@ -62,8 +62,13 @@ cp .env.example .env
 | `CLOUDINARY_CLOUD_NAME` | Cloudinary cloud name |
 | `CLOUDINARY_API_KEY` | Cloudinary API key |
 | `CLOUDINARY_API_SECRET` | Cloudinary API secret |
-| `UPSTASH_REDIS_REST_URL` | Upstash Redis REST URL |
-| `UPSTASH_REDIS_REST_TOKEN` | Upstash Redis REST token |
+| `ADMIN_GITHUB_USERNAMES` | GitHub usernames that become admins, separated by commas |
+| `GITHUB_TOKEN` | Optional. Token for reading public GitHub stats |
+| `CRON_SECRET` | Optional. Protects the scheduled GitHub sync; use the same value as the repository secret |
+| `RESEND_API_KEY`, `EMAIL_FROM` | Optional. Email through [Resend](https://resend.com) |
+| `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | Optional. Shared rate limits; without them limits are kept in memory |
+
+Without `DATABASE_URL` and `AUTH_SECRET` only the public pages work.
 
 ### 4. Set up the database
 

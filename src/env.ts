@@ -2,6 +2,8 @@ import { createEnv } from "@t3-oss/env-nextjs";
 import { z } from "zod";
 
 export const env = createEnv({
+  // Without a database only the public pages work, so there is nothing to validate yet.
+  skipValidation: !process.env.DATABASE_URL,
   server: {
     DATABASE_URL: z.string().url(),
     AUTH_SECRET: z.string().min(16),

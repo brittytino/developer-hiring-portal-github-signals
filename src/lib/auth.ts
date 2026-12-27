@@ -141,7 +141,7 @@ if (
   );
 }
 
-export const { handlers, auth, signIn, signOut } = NextAuth({
+const nextAuth = NextAuth({
   // Debug output includes access tokens and PKCE values — opt in explicitly only.
   debug: process.env.AUTH_DEBUG === "true",
   logger: {
@@ -327,3 +327,17 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     error: "/login",
   },
 });
+
+export const { handlers, signIn, signOut } = nextAuth;
+
+const isConfigured = Boolean(
+  process.env.DATABASE_URL && (process.env.AUTH_SECRET || process.env.NEXTAUTH_SECRET)
+);
+
+// Before the variables are set, treat everyone as signed out so the public pages still load.
+const signedOutAuth = (handler?: unknown) =>
+  typeof handler === "function"
+    ? (req: object, ctx: unknown) => handler(Object.assign(req, { auth: null }), ctx)
+    : Promise.resolve(null);
+
+export const auth = (isConfigured ? nextAuth.auth : signedOutAuth) as typeof nextAuth.auth;
