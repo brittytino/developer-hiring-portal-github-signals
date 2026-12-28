@@ -30,6 +30,7 @@ export function Footer() {
             ))}
           </div>
         </div>
+        <p className="mt-10 text-[var(--text-2)]">Made by <a href="https://tinobritty.in" className="underline underline-offset-4 hover:text-white">Tino Britty</a></p>
         <p aria-hidden className="display -mb-[0.2em] mt-10 select-none text-[34vw] leading-[0.85] text-[#1D2150] md:text-[17rem] lg:text-[21rem]">Crew</p>
       </div>
     </footer>
