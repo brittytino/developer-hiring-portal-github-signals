@@ -4,13 +4,15 @@
 // Token priority for each candidate:
 //   1. personal token they saved on the GitHub Sync page (can include private repos)
 //   2. their GitHub sign-in (OAuth) token — public data, per-user rate limit
-//   3. the server GITHUB_TOKEN — public data
+//   3. the server GITHUB_TOKEN, or the Crew OAuth app's credentials — public data
 // A token GitHub reports as revoked (401) is cleared so it isn't retried.
 // If GitHub fails mid-sync, nothing is overwritten with zeros: the sync fails and the
 // previous stats are kept.
 import { prisma } from "@/lib/db";
 import { type PinnedRepo } from "@/lib/github";
 import { computeSignalScore } from "@/lib/scoring";
+import { decryptToken } from "@/lib/token-crypto";
+import { githubAppAuth } from "@/lib/github-app-auth";
 
 const API = "https://api.github.com";
 const MAX_REPO_PAGES = 10; // up to 1,000 repos per candidate
@@ -58,7 +60,7 @@ function headers(token?: string): Record<string, string> {
     "X-GitHub-Api-Version": "2022-11-28",
     "User-Agent": "Crew-App/1.0 (https://crew.tinobritty.in)",
   };
-  if (token) h.Authorization = `Bearer ${token}`;
+  if (token) h.Authorization = token.startsWith("Basic ") ? token : `Bearer ${token}`;
   return h;
 }
 
@@ -128,7 +130,7 @@ async function fetchAllRepos(login: string, token: string | undefined, viaUserTo
 }
 
 async function fetchPinned(login: string, token?: string): Promise<PinnedRepo[] | null> {
-  if (!token) return null;
+  if (!token || token.startsWith("Basic ")) return null; // GraphQL needs a real token
   try {
     const res = await fetch(`${API}/graphql`, {
       method: "POST",
@@ -180,14 +182,14 @@ export async function syncCandidateGitHub(userId: string): Promise<GitHubSyncRes
 
   const account = user.accounts[0];
   const githubId = account ? Number(account.providerAccountId) : null;
-  const serverToken = process.env.GITHUB_TOKEN || undefined;
+  const serverToken = process.env.GITHUB_TOKEN || githubAppAuth();
 
   // 1–2: try the candidate's own tokens.
   const candidates: { kind: "personal" | "oauth"; token: string }[] = [];
-  if (user.profile?.githubToken) candidates.push({ kind: "personal", token: user.profile.githubToken });
-  if (account?.access_token && account.access_token !== user.profile?.githubToken) {
-    candidates.push({ kind: "oauth", token: account.access_token });
-  }
+  const personalToken = decryptToken(user.profile?.githubToken);
+  const oauthToken = decryptToken(account?.access_token);
+  if (personalToken) candidates.push({ kind: "personal", token: personalToken });
+  if (oauthToken && oauthToken !== personalToken) candidates.push({ kind: "oauth", token: oauthToken });
 
   let token: string | undefined;
   let tokenKind: TokenKind = serverToken ? "server" : "none";

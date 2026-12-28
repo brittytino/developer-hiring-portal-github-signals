@@ -8,7 +8,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "https://crew.tinobritty.in/help" },
 };
 
-const SUPPORT = "support@crew.tinobritty.in";
+const SUPPORT = "https://tinobritty.in/contact";
 
 /** Every answer describes what the code does today. Update them together. */
 const TOPICS: HelpTopic[] = [
@@ -84,8 +84,8 @@ export default function HelpPage() {
       <section className="tone-sun mt-12 flex items-end gap-4 overflow-hidden rounded-[26px] pl-6 sm:pl-10">
         <div className="min-w-0 flex-1 py-7 sm:py-10">
           <h2 className="display text-[1.75rem] text-[var(--text)] sm:text-4xl">Still stuck?</h2>
-          <p className="mt-2 max-w-[40ch] text-[1.0625rem] text-[var(--text-2)]">Email us with your GitHub username and what you were trying to do.</p>
-          <a href={`mailto:${SUPPORT}`} className="link mt-3 inline-block break-all text-[1.0625rem] font-bold">{SUPPORT}</a>
+          <p className="mt-2 max-w-[40ch] text-[1.0625rem] text-[var(--text-2)]">Send us a message with your GitHub username and what you were trying to do.</p>
+          <a href={SUPPORT} className="link mt-3 inline-block text-[1.0625rem] font-bold">Open the contact form</a>
         </div>
         <Pip pose="mail" shadow={false} className="w-[116px] sm:mr-10 sm:w-[190px]" />
       </section>

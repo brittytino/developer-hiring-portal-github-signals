@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { encryptToken } from "@/lib/token-crypto";
 
 // Personal GitHub token (optional) — lets the daily sync include the candidate's private repos.
 // A read-only fine-grained token is enough: Repository access "All repositories",
@@ -48,10 +49,16 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const encrypted = encryptToken(token);
+    if (!encrypted) {
+      console.error("TOKEN_ENCRYPTION_KEY is missing or invalid");
+      return NextResponse.json({ error: "Saving tokens is unavailable right now" }, { status: 503 });
+    }
+
     await prisma.candidateProfile.upsert({
       where: { userId: session.user.id },
-      create: { userId: session.user.id, githubToken: token, githubUsername: ghUser.login },
-      update: { githubToken: token },
+      create: { userId: session.user.id, githubToken: encrypted, githubUsername: ghUser.login },
+      update: { githubToken: encrypted },
     });
 
     return NextResponse.json({ success: true, message: "GitHub token saved" });

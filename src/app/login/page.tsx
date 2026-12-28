@@ -43,9 +43,12 @@ export default async function LoginPage({
     Default: "Something went wrong. Please try again.",
   };
 
-  const errorMessage = params.error
-    ? errorMap[params.error] ?? errorMap.Default
-    : null;
+  const codeAlreadyUsed = params.reason?.includes("bad_verification_code") ?? false;
+  const errorMessage = !params.error
+    ? null
+    : codeAlreadyUsed
+      ? "That sign-in was already used or took too long. Please continue with GitHub again."
+      : errorMap[params.error] ?? errorMap.Default;
 
   const redirectTo =
     params.next &&
@@ -76,7 +79,7 @@ export default async function LoginPage({
           {errorMessage && (
             <div role="alert" className="tone-coral mt-6 rounded-[20px] p-4 sm:p-5">
               <p className="font-bold">{errorMessage}</p>
-              {params.reason && <p className="mt-1 break-words font-mono text-[13px] text-[var(--text-2)]">{params.reason}</p>}
+              {params.reason && !codeAlreadyUsed && <p className="mt-1 break-words font-mono text-[13px] text-[var(--text-2)]">{params.reason}</p>}
               <p className="mt-2 text-[var(--text-2)]">
                 Still stuck? <Link href="/help#signing-in" className="link">Read about sign-in problems</Link>
               </p>

@@ -68,7 +68,8 @@ cp .env.example .env
 | `CLOUDINARY_API_KEY` | Cloudinary API key |
 | `CLOUDINARY_API_SECRET` | Cloudinary API secret |
 | `ADMIN_GITHUB_USERNAMES` | GitHub usernames that become admins, separated by commas |
-| `GITHUB_TOKEN` | Optional. Token for reading public GitHub stats |
+| `TOKEN_ENCRYPTION_KEY` | Encrypts saved GitHub tokens. Create it with `openssl rand -base64 32`; without it no token is saved |
+| `GITHUB_TOKEN` | Optional. Adds pinned repositories; other public stats use the GitHub OAuth app above |
 | `CRON_SECRET` | Optional. Protects the scheduled GitHub sync; use the same value as the repository secret |
 | `RESEND_API_KEY`, `EMAIL_FROM` | Optional. Email through [Resend](https://resend.com) |
 | `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | Optional. Shared rate limits; without them limits are kept in memory |

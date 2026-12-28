@@ -56,7 +56,7 @@ export default function PrivacyPage() {
         },
         {
           title: "Contact us",
-          body: <p>If you have questions or concerns about this policy or our data practices, email <a href="mailto:privacy@crew.tinobritty.in">privacy@crew.tinobritty.in</a>.</p>,
+          body: <p>If you have questions or concerns about this policy or our data practices, use the <a href="https://tinobritty.in/contact">contact form</a>.</p>,
         },
       ]}
     />

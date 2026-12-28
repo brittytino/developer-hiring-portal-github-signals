@@ -2,6 +2,7 @@ import NextAuth from "next-auth";
 import GitHub from "next-auth/providers/github";
 import { PrismaAdapter } from "@auth/prisma-adapter";
 import { prisma } from "@/lib/db";
+import { encryptToken } from "@/lib/token-crypto";
 import type { UserRole } from "@prisma/client";
 import slugify from "slugify";
 import { generate as generateShortId } from "short-uuid";
@@ -141,6 +142,19 @@ if (
   );
 }
 
+// Cast: the global `omit` on candidateProfile changes the client type; the adapter only
+// touches users/accounts/sessions, so this is safe.
+const baseAdapter = PrismaAdapter(prisma as unknown as Parameters<typeof PrismaAdapter>[0]);
+
+// Encrypt the GitHub sign-in token before a new account is saved.
+const adapter: typeof baseAdapter = {
+  ...baseAdapter,
+  async linkAccount(account) {
+    const access_token = account.access_token ? encryptToken(account.access_token) ?? undefined : undefined;
+    await baseAdapter.linkAccount!({ ...account, access_token });
+  },
+};
+
 const nextAuth = NextAuth({
   // Debug output includes access tokens and PKCE values — opt in explicitly only.
   debug: process.env.AUTH_DEBUG === "true",
@@ -152,9 +166,7 @@ const nextAuth = NextAuth({
       console.error(cause?.err ?? error);
     },
   },
-  // Cast: the global `omit` on candidateProfile changes the client type; the adapter only
-  // touches users/accounts/sessions, so this is safe.
-  adapter: PrismaAdapter(prisma as unknown as Parameters<typeof PrismaAdapter>[0]),
+  adapter,
   secret: process.env.AUTH_SECRET || process.env.NEXTAUTH_SECRET,
   trustHost: true,
   basePath: "/api/auth",
@@ -226,7 +238,7 @@ const nextAuth = NextAuth({
               await prisma.account.updateMany({
                 where: { provider: "github", providerAccountId: account.providerAccountId },
                 data: {
-                  access_token: account.access_token,
+                  access_token: encryptToken(account.access_token),
                   scope: account.scope ?? undefined,
                   token_type: account.token_type ?? undefined,
                 },

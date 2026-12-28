@@ -1,3 +1,4 @@
+import { githubAppAuth } from "@/lib/github-app-auth";
 import { env } from "@/env";
 
 const GITHUB_API = "https://api.github.com";
@@ -10,6 +11,9 @@ function authHeaders() {
   };
   if (env.GITHUB_TOKEN) {
     headers["Authorization"] = `Bearer ${env.GITHUB_TOKEN}`;
+  } else {
+    const app = githubAppAuth();
+    if (app) headers["Authorization"] = app;
   }
   return headers;
 }

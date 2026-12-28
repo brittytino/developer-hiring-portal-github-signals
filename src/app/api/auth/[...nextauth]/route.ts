@@ -1,5 +1,5 @@
-import { consumeAuthErrorReason, handlers } from "@/lib/auth";
-import { NextRequest } from "next/server";
+import { consumeAuthErrorReason, handlers, signIn } from "@/lib/auth";
+import { NextRequest, NextResponse } from "next/server";
 
 function reqWithHttps(req: NextRequest): NextRequest {
   const host =
@@ -36,10 +36,36 @@ function withErrorReason(res: Response, reason: string | null): Response {
   return new Response(res.body, { status: res.status, headers });
 }
 
+const RETRY_COOKIE = "crew-signin-retry";
+
+// GitHub's sign-in code works once. If the connection drops before our reply arrives, the
+// browser sends the same code again and GitHub rejects it. Start sign-in again, once: GitHub
+// sends people who already approved Crew straight back.
+async function restartSignIn(req: NextRequest): Promise<Response | null> {
+  if (req.cookies.has(RETRY_COOKIE)) return null;
+  const redirectTo =
+    req.cookies.get("__Secure-authjs.callback-url")?.value ?? req.cookies.get("authjs.callback-url")?.value ?? "/";
+  try {
+    const url: string = await signIn("github", { redirectTo, redirect: false });
+    if (!url.startsWith("https://github.com/")) return null;
+    const res = NextResponse.redirect(url);
+    res.cookies.set(RETRY_COOKIE, "1", { maxAge: 60, httpOnly: true, secure: true, sameSite: "lax", path: "/api/auth" });
+    return res;
+  } catch (error) {
+    console.error("[auth] could not restart sign-in:", error);
+    return null;
+  }
+}
+
 export async function GET(req: NextRequest) {
   consumeAuthErrorReason();
   const res = await handlers.GET(reqWithHttps(req));
-  return withErrorReason(res, consumeAuthErrorReason());
+  const reason = consumeAuthErrorReason();
+  if (reason?.includes("bad_verification_code") && res.headers.get("location")?.includes("error=Configuration")) {
+    const retry = await restartSignIn(req);
+    if (retry) return retry;
+  }
+  return withErrorReason(res, reason);
 }
 
 export async function POST(req: NextRequest) {
