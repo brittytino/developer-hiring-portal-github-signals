@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { Eye, LockKeyhole, Users } from "lucide-react";
 import { auth, signIn } from "@/lib/auth";
 import { GithubSubmit } from "@/components/marketing/github-submit";
+import { SceneGround } from "@/components/marketing/scene-ground";
+import { IconTile, type Tone } from "@/components/ui/stat-tile";
 
 export const metadata: Metadata = {
   title: "Sign in | Crew",
@@ -13,8 +15,14 @@ export const metadata: Metadata = {
 };
 
 interface LoginPageProps {
-  searchParams: Promise<{ error?: string; reason?: string; next?: string }>;
+  searchParams: Promise<{ error?: string; reason?: string; next?: string; username?: string | string[] }>;
 }
+
+const FACTS: { icon: typeof Eye; tone: Tone; title: string; text: string }[] = [
+  { icon: Eye, tone: "mint", title: "What Crew can read", text: "Your GitHub profile, your email address and your public activity." },
+  { icon: LockKeyhole, tone: "coral", title: "What it can't do", text: "Open your private repos, or post, push or change anything on GitHub." },
+  { icon: Users, tone: "violet", title: "If you're hiring", text: "Sign in the same way, then ask for hiring access from your account." },
+];
 
 export default async function LoginPage({
   searchParams,
@@ -46,54 +54,59 @@ export default async function LoginPage({
       ? params.next
       : "/";
 
-  return (
-    <div className="mx-auto w-full max-w-[27rem] px-5 pb-[calc(32px+var(--tabbar))] pt-10 sm:pt-20">
-      <Image src="/logo.png" alt="" width={52} height={52} priority />
-      <h1 className="mt-6 font-serif text-[2.75rem] font-normal leading-[1.05] tracking-tight sm:text-[3.25rem]">Sign in to Crew</h1>
-      <p className="mt-3 text-[1.0625rem] text-[var(--muted)]">
-        {redirectTo === "/"
-          ? "Use your GitHub account. If you're new, this also creates your profile."
-          : "Use your GitHub account, and we'll take you back to where you were."}
-      </p>
+  // Typed on the landing page. GitHub uses it to suggest the right account; it proves nothing.
+  const username = typeof params.username === "string" && /^[a-z\d](?:[a-z\d-]{0,38})$/i.test(params.username) ? params.username : null;
 
-      {errorMessage && (
-        <div role="alert" className="mt-6 rounded-xl border border-[var(--danger)] p-4">
-          <p className="font-semibold text-[var(--danger)]">{errorMessage}</p>
-          {params.reason && <p className="mt-1 break-words font-mono text-[13px] text-[var(--muted)]">{params.reason}</p>}
-          <p className="mt-2 text-sm text-[var(--text-2)]">
-            Still stuck? <Link href="/help#signing-in" className="link">Read about sign-in problems</Link>
+  return (
+    <div className="-mt-[calc(76px+env(safe-area-inset-top,0px))] grid min-h-dvh lg:grid-cols-2">
+      <div className="relative isolate h-[340px] overflow-hidden text-white sm:h-[400px] lg:order-2 lg:h-auto">
+        <SceneGround mood="day" pose="wave" className="lg:left-[-130%]" />
+        <p className="display hidden px-14 pt-36 text-[3.5rem] leading-[0.98] xl:text-[4.25rem] lg:block">Bring the work you&apos;ve already done.</p>
+      </div>
+
+      <div className="relative z-10 -mt-7 rounded-t-[28px] bg-[var(--bg)] px-5 pb-[calc(32px+var(--tabbar))] pt-8 sm:pt-12 lg:mt-0 lg:flex lg:items-center lg:rounded-none lg:pb-14 lg:pt-28">
+        <div className="mx-auto w-full max-w-[27rem]">
+          <h1 className="display text-[2.75rem] leading-[1] sm:text-[3.5rem]">{username ? <>Hi, <span className="[overflow-wrap:anywhere]">{username}</span></> : "Sign in to Crew"}</h1>
+          <p className="mt-3 text-lg text-[var(--text-2)]">
+            {redirectTo === "/"
+              ? "Use your GitHub account. If you're new, this also creates your profile."
+              : "Use your GitHub account, and we'll take you back to where you were."}
+          </p>
+
+          {errorMessage && (
+            <div role="alert" className="tone-coral mt-6 rounded-[20px] p-4 sm:p-5">
+              <p className="font-bold">{errorMessage}</p>
+              {params.reason && <p className="mt-1 break-words font-mono text-[13px] text-[var(--text-2)]">{params.reason}</p>}
+              <p className="mt-2 text-[var(--text-2)]">
+                Still stuck? <Link href="/help#signing-in" className="link">Read about sign-in problems</Link>
+              </p>
+            </div>
+          )}
+
+          <form
+            className="mt-7"
+            action={async () => {
+              "use server";
+              await signIn("github", { redirectTo }, username ? { login: username } : undefined);
+            }}
+          >
+            <GithubSubmit />
+          </form>
+
+          <dl className="mt-8 space-y-4">
+            {FACTS.map((f) => (
+              <div key={f.title} className="flex gap-4">
+                <IconTile icon={f.icon} tone={f.tone} />
+                <div className="min-w-0"><dt className="font-bold">{f.title}</dt><dd className="text-[var(--muted)]">{f.text}</dd></div>
+              </div>
+            ))}
+          </dl>
+
+          <p className="mt-7 text-sm text-[var(--muted)]">
+            By signing in you agree to the <Link href="/terms" className="link">terms</Link> and <Link href="/privacy" className="link">privacy policy</Link>.
           </p>
         </div>
-      )}
-
-      <form
-        className="mt-7"
-        action={async () => {
-          "use server";
-          await signIn("github", { redirectTo });
-        }}
-      >
-        <GithubSubmit />
-      </form>
-
-      <dl className="divide-theme mt-8 border-y border-[var(--border)]">
-        <div className="py-4">
-          <dt className="font-semibold">What Crew can read</dt>
-          <dd className="mt-0.5 text-[var(--muted)]">Your GitHub profile, your email address and your public activity.</dd>
-        </div>
-        <div className="py-4">
-          <dt className="font-semibold">What it can&apos;t do</dt>
-          <dd className="mt-0.5 text-[var(--muted)]">Open your private repos, or post, push or change anything on GitHub.</dd>
-        </div>
-        <div className="py-4">
-          <dt className="font-semibold">If you&apos;re hiring</dt>
-          <dd className="mt-0.5 text-[var(--muted)]">Sign in the same way, then ask for hiring access from your account.</dd>
-        </div>
-      </dl>
-
-      <p className="mt-5 text-sm text-[var(--muted)]">
-        By signing in you agree to the <Link href="/terms" className="link">terms</Link> and <Link href="/privacy" className="link">privacy policy</Link>.
-      </p>
+      </div>
     </div>
   );
 }

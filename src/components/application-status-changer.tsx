@@ -44,7 +44,7 @@ const EFFECT: Record<ApplicationStatus, string> = {
 };
 
 /** Where the task stands, in words. */
-function taskSummary(task: ApplicationTaskView) {
+export function taskSummary(task: ApplicationTaskView) {
   const score = typeof task.totalScore === "number" ? `, ${task.totalScore} of 100` : "";
   if (task.reviewStatus === "passed") return `Passed the task${score}`;
   if (task.reviewStatus === "failed") return `Didn't pass the task${score}`;
@@ -52,6 +52,11 @@ function taskSummary(task: ApplicationTaskView) {
   if (isPastDue(task.dueAt)) return "Deadline passed, nothing submitted";
   return `Task due ${formatDateTime(task.dueAt)} IST`;
 }
+
+/** A task can be set, or edited until it's submitted, before the interview stage. */
+export const canAssignTask = (status: ApplicationStatus, task: { submittedAt?: string | Date | null } | null | undefined) =>
+  status === "applied" || status === "reviewing" || (status === "assessment" && !task?.submittedAt);
+export const ASSIGN_REFUSED = "Tasks are set before the interview stage, and can't change once submitted.";
 
 /** Toast summary for a bulk action: how many succeeded and who was skipped (and why). */
 export function reportBulk(res: { updated: number; skipped: { name: string; reason: string }[] }, verb: string, suffix: string) {
@@ -90,7 +95,7 @@ export function ApplicationStatusChanger({
   const [target, setTarget] = useState<ApplicationStatus | null>(null);
 
   const next = nextAction(status, task);
-  const canAssign = status === "applied" || status === "reviewing" || (status === "assessment" && !task?.submittedAt);
+  const canAssign = canAssignTask(status, task);
 
   const openStage = (to: ApplicationStatus | null) => {
     setTarget(to);
@@ -163,7 +168,7 @@ export function ApplicationStatusChanger({
 }
 
 /** Pick a stage, then confirm it. Stages that aren't open yet say why. */
-function StageDialog({
+export function StageDialog({
   open, onOpenChange, target, setTarget, applicationId, jobId, status, task, canAssign, candidateName, onAssign, onDone,
 }: {
   open: boolean;
@@ -233,7 +238,7 @@ function StageDialog({
               {PIPELINE.filter((s) => s !== status).map((s) => {
                 const check = canTransition(status, s, task);
                 const allowed = s === "assessment" ? canAssign : check.allowed;
-                const reason = s === "assessment" ? "Tasks are set before the interview stage." : check.allowed ? "" : check.reason;
+                const reason = s === "assessment" ? ASSIGN_REFUSED : check.allowed ? "" : check.reason;
                 return (
                   <li key={s}>
                     <button
@@ -429,7 +434,7 @@ function OutLink({ href, children }: { href: string | null; children: string }) 
   return url ? <a href={url} target="_blank" rel="noopener noreferrer" className="link break-all">{children}</a> : <span className="break-all">{children}</span>;
 }
 
-function ReviewTaskDialog({
+export function ReviewTaskDialog({
   open, onOpenChange, applicationId, candidateName, task, onDone,
 }: {
   open: boolean;

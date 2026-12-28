@@ -38,17 +38,30 @@ export default async function AssessmentsPage() {
     orderBy: [{ isActive: "desc" }, { createdAt: "desc" }],
   });
 
+  // Results on the roles this person works on (admins: every role).
+  const results = await prisma.applicationTask.findMany({
+    where: { assessmentId: { in: rows.map((r) => r.id) }, application: { job: accessibleJobsWhere(session.user) } },
+    select: { assessmentId: true, reviewStatus: true, submittedAt: true },
+  });
+  const tally = (id: string) => {
+    const mine = results.filter((t) => t.assessmentId === id);
+    const passed = mine.filter((t) => t.reviewStatus === "passed").length;
+    const failed = mine.filter((t) => t.reviewStatus === "failed").length;
+    return { set: mine.length, submitted: mine.filter((t) => t.submittedAt).length, toScore: mine.filter((t) => t.submittedAt && t.reviewStatus === "pending").length, passed, scored: passed + failed };
+  };
+
   const assessments: ManagedAssessment[] = rows.map((r) => ({
     ...toAssessmentView(r, { includeInsight: true }),
     isActive: r.isActive,
     jobId: r.jobId,
     jobLabel: r.job ? `${r.job.title} at ${r.job.company}` : null,
     usedCount: r._count.tasks,
+    results: tally(r.id),
     canEdit: isAdmin || (!!r.jobId && r.job?.postedById === session.user.id),
   }));
 
   return (
-    <div className="page max-w-[52rem]">
+    <div className="page">
       <AssessmentsManager
         assessments={assessments}
         jobs={jobs.map((j) => ({ id: j.id, label: `${j.title}, ${j.company}${j.status !== "live" ? ` (${jobStatusLabel(j.status).toLowerCase()})` : ""}` }))}

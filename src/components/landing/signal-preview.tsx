@@ -2,7 +2,9 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { SignalBar } from "@/components/signal-bar";
+import { SignalParts } from "@/components/signal-bar";
+import { Pip } from "@/components/art/pip";
+import { Ring } from "@/components/ui/charts";
 import { Button } from "@/components/ui/button";
 import { biggestOpportunity, computeSignalScore, signalLabel, type SignalInput } from "@/lib/scoring";
 
@@ -86,47 +88,47 @@ export function SignalPreview() {
   };
 
   return (
-    <div className="grid gap-10 lg:grid-cols-2 lg:gap-16">
-      <div>
-        <form onSubmit={check} className="flex gap-2">
-          <input
-            value={username} onChange={(e) => setUsername(e.target.value)} aria-label="GitHub username" placeholder="GitHub username"
-            autoCapitalize="none" autoCorrect="off" spellCheck={false} autoComplete="off" className="field h-[50px] rounded-full px-5"
-          />
-          <Button type="submit" loading={loading} className="h-[50px]">{loading ? "Reading" : "Check"}</Button>
-        </form>
-        {error ? <p role="alert" className="form-error mt-3">{error}</p> : <p className="hint mt-3!">Reads public data from GitHub in your browser. Nothing is saved.</p>}
-        <div className="mt-6 grid gap-x-8 gap-y-4 sm:grid-cols-2">
-          {SLIDERS.map(({ key, label, max }) => (
-            <label key={key} className="block font-normal">
-              <span className="flex justify-between gap-3 text-sm">
-                <span className="text-[var(--muted)]">{label}</span>
-                <span className="tabular font-medium">{input[key].toLocaleString("en-IN")}</span>
-              </span>
-              <input
-                type="range" min={0} max={max} value={Math.min(input[key], max)}
-                onChange={(e) => { setLogin(null); setInput({ ...input, [key]: Number(e.target.value) }); }}
-                className="mt-1 h-7 w-full accent-[var(--blue)]"
-              />
-            </label>
-          ))}
+    <div className="relative">
+      <Pip pose={login ? "celebrate" : "code"} shadow={false} className="absolute -top-[104px] right-2 w-[124px] sm:-top-[172px] sm:right-[8%] sm:w-[206px]" />
+      <div className="panel relative grid overflow-hidden rounded-[28px] lg:grid-cols-[1.05fr_1fr]">
+        <div className="p-5 sm:p-9">
+          <form onSubmit={check} className="flex gap-2">
+            <input
+              value={username} onChange={(e) => setUsername(e.target.value)} aria-label="GitHub username" placeholder="GitHub username"
+              autoCapitalize="none" autoCorrect="off" spellCheck={false} autoComplete="off" className="field h-[52px] rounded-full px-5"
+            />
+            <Button type="submit" loading={loading} className="h-[52px] px-6">{loading ? "Reading" : "Check"}</Button>
+          </form>
+          {error ? <p role="alert" className="form-error mt-3">{error}</p> : <p className="hint mt-3!">Reads public data from GitHub in your browser. Nothing is saved.</p>}
+          <div className="mt-7 grid gap-x-8 gap-y-4 sm:grid-cols-2">
+            {SLIDERS.map(({ key, label, max }) => (
+              <label key={key} className="block font-normal">
+                <span className="flex justify-between gap-3 text-[0.9375rem]">
+                  <span className="text-[var(--text-2)]">{label}</span>
+                  <span className="tabular font-bold">{input[key].toLocaleString("en-IN")}</span>
+                </span>
+                <input
+                  type="range" min={0} max={max} value={Math.min(input[key], max)}
+                  onChange={(e) => { setLogin(null); setInput({ ...input, [key]: Number(e.target.value) }); }}
+                  className="mt-1 h-7 w-full accent-[var(--blue)]"
+                />
+              </label>
+            ))}
+          </div>
         </div>
-      </div>
 
-      <div aria-live="polite">
-        <p className="text-[var(--muted)]">{login ? `@${login}` : "Move the sliders, or enter a username"}</p>
-        <p className="mt-1 flex items-baseline gap-3">
-          <span className="figure text-[6rem] sm:text-[7.5rem]">{score}</span>
-          <span className="text-lg text-[var(--muted)]">of 100, {signalLabel(score).toLowerCase()}</span>
-        </p>
-        <SignalBar components={components} height={14} className="mt-6" />
-        <dl className="facts mt-3">
-          {components.map((c) => (
-            <div key={c.key}><dt>{c.label}</dt><dd className="tabular">{Math.round(c.points)} of {c.weight}</dd></div>
-          ))}
-        </dl>
-        {next && <p className="mt-3 text-[var(--text-2)]"><span className="font-semibold">Most room to grow: {next.label.toLowerCase()}.</span> {next.tip}</p>}
-        {login && <Link href={`/login?username=${encodeURIComponent(login)}`} className="btn btn-primary mt-6">Create your profile</Link>}
+        <div aria-live="polite" className="tone-blue flex flex-col justify-center p-5 text-[var(--text)] sm:p-9">
+          <div className="flex items-center gap-5 sm:gap-7">
+            <Ring value={score} size={148} stroke={17} label={`Signal ${score} of 100`}><span className="figure text-[3.25rem]">{score}</span></Ring>
+            <div className="min-w-0">
+              <p className="display text-2xl sm:text-3xl">{signalLabel(score)}</p>
+              <p className="mt-1.5 text-[var(--text-2)] [overflow-wrap:anywhere]">{login ? `@${login} on GitHub` : "Move the sliders, or enter a username"}</p>
+            </div>
+          </div>
+          <div className="mt-7"><SignalParts components={components} /></div>
+          {next && <p className="mt-6 rounded-2xl bg-[var(--surface)] p-4 text-[var(--text-2)]"><span className="font-bold text-[var(--text)]">Most room to grow: {next.label.toLowerCase()}.</span> {next.tip}</p>}
+          {login && <Link href={`/login?username=${encodeURIComponent(login)}`} className="btn btn-primary mt-5 self-start">Create your profile</Link>}
+        </div>
       </div>
     </div>
   );

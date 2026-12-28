@@ -4,8 +4,10 @@ import { useState, useTransition, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+import { CircleCheck, CircleX, Hourglass } from "lucide-react";
 import { submitHiringAccessRequest, type getMyHiringAccessRequest } from "@/actions/hiring-access-actions";
 import { Button } from "@/components/ui/button";
+import { IconTile } from "@/components/ui/stat-tile";
 import { webUrl, withProtocol } from "@/lib/profile-links";
 import { formatDate } from "@/lib/utils";
 
@@ -29,7 +31,8 @@ function RequestStatus({ request, editing, onEdit }: { request: Request; editing
   const linkedin = webUrl(request.linkedinUrl);
   return (
     <section className="panel p-5 sm:p-6">
-      <h2 className="text-lg font-semibold tracking-tight">
+      <IconTile icon={request.status === "pending" ? Hourglass : request.status === "approved" ? CircleCheck : CircleX} tone={request.status === "pending" ? "sun" : request.status === "approved" ? "mint" : "coral"} className="mb-4 h-14 w-14 rounded-[18px]" />
+      <h2 className="text-xl font-bold tracking-tight">
         {request.status === "pending" ? "Your request is waiting for review" : request.status === "approved" ? "Your request was approved" : "Your request wasn't approved"}
       </h2>
       <p className="mt-1 text-[var(--muted)]">
@@ -40,8 +43,8 @@ function RequestStatus({ request, editing, onEdit }: { request: Request; editing
             : `Reviewed${reviewed ?? ""}. You can change the details and send it again.`}
       </p>
       {request.adminNotes && (
-        <div className="mt-4 rounded-xl bg-[var(--surface-2)] p-4">
-          <p className="text-sm font-medium">Note from the reviewer</p>
+        <div className="tone-sun mt-4 rounded-2xl p-4">
+          <p className="text-sm font-bold">Note from the reviewer</p>
           <p className="mt-1 whitespace-pre-line break-words text-[var(--text-2)]">{request.adminNotes}</p>
         </div>
       )}
@@ -91,7 +94,8 @@ function RequestForm({ request, onCancel }: { request: Request | null; onCancel?
   };
 
   return (
-    <form onSubmit={submit} className="panel space-y-5 p-5 sm:p-6">
+    <form onSubmit={submit} className="panel space-y-5 p-5 sm:p-7">
+      <h2 className="text-xl font-bold tracking-tight">{request ? "Change your request" : "Who are you hiring for?"}</h2>
       <div className="grid gap-5 sm:grid-cols-2">
         <div>
           <label htmlFor="ha-company" className="label">Company</label>

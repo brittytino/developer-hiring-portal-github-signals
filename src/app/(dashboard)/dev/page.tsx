@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ChevronRight } from "lucide-react";
+import { CalendarDays, ChevronRight, ClipboardList, GitPullRequest, Send, Star, TrendingUp } from "lucide-react";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { contributionStreak, fetchContributionYear } from "@/lib/github";
@@ -10,12 +10,16 @@ import { expireJobsIfNeeded, liveJobsWhere } from "@/lib/jobs";
 import { STAGE_LABEL } from "@/lib/pipeline";
 import { APPLY_MIN_COMPLETION, calculateProfileCompletion, PROFILE_STEPS } from "@/lib/profile";
 import { biggestOpportunity, matchProfileToJob, signalFromProfile, signalLabel } from "@/lib/scoring";
-import { cn, formatDateTime, formatNumber, statusColor, timeAgo } from "@/lib/utils";
+import { cn, formatDate, formatDateTime, formatNumber, statusColor, timeAgo } from "@/lib/utils";
 import { ContributionGrid } from "@/components/dashboard/contribution-grid";
 import { HowItWorks } from "@/components/how-it-works";
 import { JobCard } from "@/components/job/job-card";
-import { SignalBar } from "@/components/signal-bar";
-import { PageHeader } from "@/components/ui/page-header";
+import { SignalParts } from "@/components/signal-bar";
+import { Avatar } from "@/components/ui/avatar";
+import { languageColor, Ring, ShareBar } from "@/components/ui/charts";
+import { EmptyState } from "@/components/ui/empty-state";
+import { PageHero } from "@/components/ui/page-hero";
+import { IconTile, StatTile } from "@/components/ui/stat-tile";
 
 export const metadata: Metadata = { title: "Home | Crew" };
 
@@ -25,12 +29,12 @@ export default async function DevDashboardPage() {
   const userId = session.user.id;
   await expireJobsIfNeeded();
 
-  const [profile, applications, tasks, saved, openJobs] = await Promise.all([
+  const [profile, applications, tasks, saved, openJobs, interviews] = await Promise.all([
     prisma.candidateProfile.findUnique({ where: { userId } }),
     prisma.application.findMany({
       where: { userId },
       orderBy: { updatedAt: "desc" },
-      select: { id: true, jobId: true, status: true, updatedAt: true, job: { select: { title: true, company: true } } },
+      select: { id: true, jobId: true, status: true, updatedAt: true, job: { select: { title: true, company: true, logoUrl: true } } },
     }),
     // Tasks waiting on this person, whose deadline hasn't gone.
     prisma.applicationTask.findMany({
@@ -48,6 +52,11 @@ export default async function DevDashboardPage() {
         difficulty: true, workType: true, isRemote: true, skills: true, createdAt: true,
       },
     }),
+    prisma.interview.findMany({
+      where: { application: { userId }, status: { in: ["proposed", "confirmed"] }, startsAt: { gt: new Date() } },
+      orderBy: { startsAt: "asc" },
+      select: { id: true, title: true, startsAt: true, status: true, application: { select: { job: { select: { company: true } } } } },
+    }),
   ]);
   if (!profile) redirect("/profile");
 
@@ -63,22 +72,39 @@ export default async function DevDashboardPage() {
   const active = applications.filter((a) => a.status !== "rejected");
   const github = (profile.contributionData ?? {}) as { commits?: number };
 
+  const offers = applications.filter((a) => a.status === "offer").length;
+  const languages = Object.entries((profile.languageBreakdown ?? {}) as Record<string, number>).filter(([, n]) => Number(n) > 0).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  const need = tasks.length + interviews.filter((i) => i.status === "proposed").length;
+
   return (
     <div className="page">
-      <PageHeader title={firstName ? `Hello, ${firstName}` : "Hello"} how="dashboard" />
+      <PageHero
+        title={firstName ? `Hello, ${firstName}` : "Hello"}
+        sub={offers ? "You have an offer waiting. Have a look." : need ? `${need} ${need === 1 ? "thing needs" : "things need"} you today.` : recommended[0] ? `${recommended[0].job.title} at ${recommended[0].job.company} is your closest match right now.` : "You're all caught up."}
+        how="dashboard"
+        pose={offers ? "celebrate" : tasks.length ? "code" : "wave"}
+      >
+        <Link href="/jobs?sort=match" className="btn btn-scene">Find roles</Link>
+      </PageHero>
 
-      {tasks.length > 0 && (
+      {need > 0 && (
         <section className="mb-6">
-          <h2 className="sr-only">Tasks due</h2>
-          <ul className="rows">
+          <h2 className="section-title mb-3">Needs you</h2>
+          <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
             {tasks.map((t) => (
-              <li key={t.applicationId}>
-                <Link href={`/applications?task=${t.applicationId}#task-${t.applicationId}`} className="row-link flex items-center gap-4 p-4 sm:px-5">
-                  <div className="min-w-0 flex-1">
-                    <p className="font-semibold">{t.title}</p>
-                    <p className="text-[var(--muted)]">Task for {t.application.job.title} at {t.application.job.company}</p>
-                    <p className="mt-0.5 text-sm font-medium">Due {formatDateTime(t.dueAt)} IST</p>
-                  </div>
+              <li key={t.applicationId} className="min-w-0">
+                <Link href={`/applications?task=${t.applicationId}#task-${t.applicationId}`} className="panel card-link flex items-center gap-4 p-4">
+                  <IconTile icon={ClipboardList} tone="sun" />
+                  <span className="min-w-0 flex-1"><span className="block font-bold">{t.title}</span><span className="block truncate text-sm text-[var(--muted)]">{t.application.job.title}, {t.application.job.company}</span><span className="block text-sm font-semibold">Due {formatDateTime(t.dueAt)} IST</span></span>
+                  <ChevronRight className="h-5 w-5 shrink-0 text-[var(--muted-2)]" />
+                </Link>
+              </li>
+            ))}
+            {interviews.filter((i) => i.status === "proposed").map((i) => (
+              <li key={i.id} className="min-w-0">
+                <Link href="/interviews" className="panel card-link flex items-center gap-4 p-4">
+                  <IconTile icon={CalendarDays} tone="violet" />
+                  <span className="min-w-0 flex-1"><span className="block font-bold">Confirm your interview</span><span className="block truncate text-sm text-[var(--muted)]">{i.title}, {i.application.job.company}</span><span className="block text-sm font-semibold">{formatDateTime(i.startsAt)} IST</span></span>
                   <ChevronRight className="h-5 w-5 shrink-0 text-[var(--muted-2)]" />
                 </Link>
               </li>
@@ -87,30 +113,31 @@ export default async function DevDashboardPage() {
         </section>
       )}
 
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+      <section aria-label="At a glance" className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <StatTile icon={Send} label="In progress" value={active.length} note={`${applications.length} sent in total`} tone="blue" href="/applications" />
+        <StatTile icon={CalendarDays} label="Interviews" value={interviews.length} note={interviews[0] ? `Next ${formatDate(interviews[0].startsAt)}` : "None booked"} tone="violet" href="/interviews" />
+        <StatTile icon={Star} label="GitHub stars" value={formatNumber(profile.stars ?? 0)} note={`${formatNumber(profile.repoCount ?? 0)} original repos`} tone="sun" href="/github-sync" />
+        <StatTile icon={GitPullRequest} label="Merged PRs" value={formatNumber(profile.mergedPRs ?? 0)} note={`${formatNumber(github.commits ?? 0)} commits`} tone="mint" href="/github-sync" />
+      </section>
+
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <div className="min-w-0 space-y-6">
           <section className="panel p-5 sm:p-6">
             <div className="flex items-start justify-between gap-3">
               <h2 className="section-title">Your GitHub Signal</h2>
               <HowItWorks topic="signal" />
             </div>
-            <p className="mt-1 flex items-baseline gap-2.5">
-              <span className="figure text-[4.5rem]">{score}</span>
-              <span className="text-[var(--muted)]">of 100, {signalLabel(score).toLowerCase()}</span>
-            </p>
-            <SignalBar components={components} height={12} className="mt-5" />
-            <ul className="mt-3 grid grid-cols-2 gap-x-5 gap-y-1 text-sm sm:grid-cols-3">
-              {components.map((c) => (
-                <li key={c.key} className="flex justify-between gap-2">
-                  <span className="text-[var(--muted)]">{c.label}</span>
-                  <span className="tabular font-medium">{Math.round(c.points)}/{c.weight}</span>
-                </li>
-              ))}
-            </ul>
+            <div className="mt-4 grid items-center gap-6 sm:grid-cols-[auto_minmax(0,1fr)] sm:gap-8">
+              <Ring value={score} size={168} stroke={18} label={`Signal ${score} of 100`}>
+                <span className="figure block text-[3.5rem]">{score}</span>
+                <span className="text-sm font-semibold text-[var(--muted)]">{signalLabel(score)}</span>
+              </Ring>
+              <SignalParts components={components} />
+            </div>
             {next && (
-              <div className="mt-5 border-t border-[var(--border)] pt-4">
-                <p className="font-medium">Most room to grow: {next.label.toLowerCase()}, {Math.round(next.weight - next.points)} points left</p>
-                <p className="mt-0.5 text-[var(--muted)]">{next.tip}</p>
+              <div className="tone-blue mt-6 flex items-center gap-4 rounded-2xl p-4">
+                <IconTile icon={TrendingUp} className="bg-[var(--surface)]" />
+                <p className="min-w-0 text-[var(--text-2)]"><span className="block font-bold text-[var(--text)]">{Math.round(next.weight - next.points)} points waiting in {next.label.toLowerCase()}</span>{next.tip}</p>
               </div>
             )}
           </section>
@@ -121,13 +148,13 @@ export default async function DevDashboardPage() {
               <Link href="/jobs?sort=match" className="link">All roles</Link>
             </div>
             {recommended.length > 0 ? (
-              <div className="rows">
+              <div className="job-grid">
                 {recommended.map(({ job, match }) => <JobCard key={job.id} job={job} match={match} isSaved={savedIds.has(job.id)} isLoggedIn />)}
               </div>
             ) : (
-              <p className="panel p-6 text-[var(--muted)]">
-                {applications.length > 0 ? "You've applied to every open role. New ones appear here once they're approved." : "No open roles right now. New ones appear here once they're approved."}
-              </p>
+              <EmptyState title={applications.length > 0 ? "You've applied to every open role" : "No open roles right now"} action={<Link href="/alerts" className="btn btn-primary">Set a job alert</Link>}>
+                We can tell you the moment a new one opens.
+              </EmptyState>
             )}
           </section>
         </div>
@@ -135,15 +162,19 @@ export default async function DevDashboardPage() {
         <div className="min-w-0 space-y-6">
           {completion.missing.length > 0 && (
             <section className="panel p-5 sm:p-6">
-              <h2 className="section-title">Your profile is {completion.score}% complete</h2>
-              <div className="progress-bar mt-3"><div className="progress-fill" style={{ width: `${completion.score}%` }} /></div>
-              <p className="mt-3 text-sm text-[var(--muted)]">
-                {completion.score < APPLY_MIN_COMPLETION ? `You need ${APPLY_MIN_COMPLETION}% to apply. Each item adds 10%.` : "You can apply. The rest helps teams decide faster."}
-              </p>
-              <ul className="divide-theme mt-2">
+              <div className="flex items-center gap-4">
+                <Ring value={completion.score} size={76} stroke={9} color="var(--mint)" label={`Profile ${completion.score}% complete`}><span className="tabular text-lg font-extrabold tracking-tight">{completion.score}%</span></Ring>
+                <div className="min-w-0">
+                  <h2 className="section-title">Finish your profile</h2>
+                  <p className="mt-0.5 text-sm text-[var(--muted)]">
+                    {completion.score < APPLY_MIN_COMPLETION ? `You need ${APPLY_MIN_COMPLETION}% to apply. Each item adds 10%.` : "You can apply. The rest helps teams decide faster."}
+                  </p>
+                </div>
+              </div>
+              <ul className="divide-theme mt-3">
                 {completion.missing.slice(0, 4).map((key) => (
                   <li key={key}>
-                    <Link href={PROFILE_STEPS[key].href} className="flex items-center justify-between gap-3 py-3 font-medium hover:text-[var(--blue)]">
+                    <Link href={PROFILE_STEPS[key].href} className="flex items-center justify-between gap-3 py-3 font-semibold hover:text-[var(--blue)]">
                       {PROFILE_STEPS[key].label}
                       <ChevronRight className="h-4 w-4 shrink-0 text-[var(--muted-2)]" />
                     </Link>
@@ -159,19 +190,16 @@ export default async function DevDashboardPage() {
               {applications.length > 0 && <Link href="/applications" className="link">See all {applications.length}</Link>}
             </div>
             {applications.length === 0 ? (
-              <p className="mt-2 text-[var(--muted)]">You haven&apos;t applied anywhere yet. Start with a role above.</p>
+              <EmptyState bare pose="mail" title="Nothing sent yet">Your first application takes one tap.</EmptyState>
             ) : (
-              <ul className="divide-theme mt-2">
+              <ul className="mt-3 space-y-1">
                 {(active.length ? active : applications).slice(0, 4).map((a) => (
-                  <li key={a.id} className="flex items-baseline justify-between gap-3 py-3">
-                    <div className="min-w-0">
-                      <p className="truncate font-medium">{a.job.title}</p>
-                      <p className="truncate text-sm text-[var(--muted)]">{a.job.company}</p>
-                    </div>
-                    <div className="shrink-0 text-right text-sm">
-                      <p className={cn("font-medium", statusColor(a.status))}>{STAGE_LABEL[a.status]}</p>
-                      <p className="text-[var(--muted)]">{timeAgo(a.updatedAt)}</p>
-                    </div>
+                  <li key={a.id}>
+                    <Link href={`/applications#app-${a.id}`} className="row-link -mx-2 flex items-center gap-3 rounded-2xl p-2">
+                      <Avatar square src={a.job.logoUrl} name={a.job.company} size={42} />
+                      <span className="min-w-0 flex-1"><span className="block truncate font-semibold">{a.job.title}</span><span className="block truncate text-sm text-[var(--muted)]">{a.job.company}, {timeAgo(a.updatedAt).toLowerCase()}</span></span>
+                      <span className={cn("shrink-0 text-sm font-bold", statusColor(a.status))}>{STAGE_LABEL[a.status]}</span>
+                    </Link>
                   </li>
                 ))}
               </ul>
@@ -180,20 +208,15 @@ export default async function DevDashboardPage() {
 
           <section className="panel p-5 sm:p-6">
             <div className="flex items-baseline justify-between gap-3">
-              <h2 className="section-title">GitHub</h2>
-              <Link href="/github-sync" className="link">Sync</Link>
+              <h2 className="section-title">Your code</h2>
+              <Link href="/github-sync" className="link">Sync GitHub</Link>
             </div>
+            {languages.length > 0 && <div className="mt-4"><ShareBar data={languages.map(([label, value]) => ({ label, value: Number(value), color: languageColor(label) }))} /></div>}
             {profile.githubUsername && (
               <Suspense fallback={<div className="skeleton mt-4 h-24" />}>
                 <Contributions username={profile.githubUsername} />
               </Suspense>
             )}
-            <dl className="facts mt-3">
-              <div><dt>Stars</dt><dd className="tabular">{formatNumber(profile.stars ?? 0)}</dd></div>
-              <div><dt>Merged pull requests</dt><dd className="tabular">{formatNumber(profile.mergedPRs ?? 0)}</dd></div>
-              <div><dt>Commits</dt><dd className="tabular">{formatNumber(github.commits ?? 0)}</dd></div>
-              <div><dt>Original repos</dt><dd className="tabular">{formatNumber(profile.repoCount ?? 0)}</dd></div>
-            </dl>
           </section>
         </div>
       </div>

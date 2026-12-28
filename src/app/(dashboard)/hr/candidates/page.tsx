@@ -12,7 +12,8 @@ import { ListFilters } from "@/components/hr/list-filters";
 import { SignalBar } from "@/components/signal-bar";
 import { Avatar } from "@/components/ui/avatar";
 import { EmptyState } from "@/components/ui/empty-state";
-import { PageHeader } from "@/components/ui/page-header";
+import { Ring } from "@/components/ui/charts";
+import { PageHero } from "@/components/ui/page-hero";
 import { Pagination } from "@/components/ui/pagination";
 
 export const metadata: Metadata = {
@@ -96,11 +97,11 @@ export default async function HRCandidatesPage({ searchParams }: { searchParams:
   const filtered = !!(text || params.language || params.active === "1" || level || stars || stage);
 
   return (
-    <div className="page max-w-[60rem]">
-      <PageHeader title="Candidates" sub={isAdmin ? "Every developer on Crew, strongest Signal first." : "People who applied to your roles, strongest Signal first."} how="candidates" />
+    <div className="page">
+      <PageHero title="Candidates" sub={isAdmin ? "Every developer on Crew, strongest Signal first." : "People who applied to your roles, strongest Signal first."} how="candidates" pose="search" mood="dusk" />
 
       {matches.length === 0 && !filtered ? (
-        <EmptyState title="No candidates yet" action={!isAdmin && <Link href="/hr/jobs" className="btn btn-primary">See your postings</Link>}>
+        <EmptyState pose="mail" title="No candidates yet" action={!isAdmin && <Link href="/hr/jobs" className="btn btn-primary">See your postings</Link>}>
           {isAdmin ? "Developers appear here once they sign up." : "People appear here once they apply to one of your roles."}
         </EmptyState>
       ) : (
@@ -119,41 +120,36 @@ export default async function HRCandidatesPage({ searchParams }: { searchParams:
             {matches.length.toLocaleString("en-IN")} {matches.length === 1 ? "person" : "people"}{filtered && " match"}{filtered && matches.length === 1 && "es"}
           </p>
           {shown.length === 0 ? (
-            <EmptyState title="No one matches" action={<Link href="/hr/candidates" className="btn btn-primary">Clear filters</Link>}>Try fewer filters, or a broader search.</EmptyState>
+            <EmptyState pose="search" title="No one matches" action={<Link href="/hr/candidates" className="btn btn-primary">Clear filters</Link>}>Try fewer filters, or a broader search.</EmptyState>
           ) : (
-            <ul className="rows">
+            <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
               {shown.map((c) => {
                 const p = c.profile;
                 const app = byUser.get(c.id);
                 const facts = [p?.experienceLevel && experienceLevelLabel(p.experienceLevel), p?.location].filter(Boolean).join(", ");
                 return (
-                  <li key={c.id} className="row-link relative grid gap-x-8 gap-y-3 p-4 sm:grid-cols-[minmax(0,1fr)_13rem] sm:p-5">
-                    <div className="flex min-w-0 gap-3.5">
-                      <Avatar src={c.image} name={c.name} size={46} />
+                  <li key={c.id} className="panel card-link relative flex min-w-0 flex-col p-5">
+                    <div className="flex items-start gap-3.5">
+                      <Avatar src={c.image} name={c.name} size={52} />
                       <div className="min-w-0 flex-1">
-                        <h2 className="text-[1.0625rem] font-semibold leading-snug">
-                          <Link href={`/hr/candidates/${c.slug}`} className="after:absolute after:inset-0">{c.name ?? "Unnamed"}</Link>
+                        <h2 className="text-[1.0625rem] font-bold leading-snug">
+                          <Link href={`/hr/candidates/${c.slug}`} className="after:absolute after:inset-0 after:rounded-[22px]">{c.name ?? "Unnamed"}</Link>
                         </h2>
                         <p className="text-[var(--text-2)]">{p?.primaryRole ?? "Developer"}</p>
                         {facts && <p className="text-sm text-[var(--muted)]">{facts}</p>}
-                        {app && (
-                          <p className="mt-1.5 text-sm">
-                            <span className={cn("font-medium", statusColor(app.status))}>{STAGE_LABEL[app.status]}</span>
-                            <span className="text-[var(--muted)]"> for {app.title}{app.more > 0 && ` and ${app.more} more`}</span>
-                          </p>
-                        )}
                       </div>
+                      <Ring value={c.signal.score} size={60} stroke={7} label={`Signal ${c.signal.score} of 100`}><span className="figure text-lg">{c.signal.score}</span></Ring>
                     </div>
-                    <div className="max-sm:pl-[60px]">
-                      <p className="flex items-baseline justify-between gap-3">
-                        <span className="text-sm text-[var(--muted)]">Signal</span>
-                        <span className="figure text-xl">{c.signal.score}</span>
+                    <SignalBar components={c.signal.components} className="mt-4" height={9} />
+                    <p className="mt-2.5 text-sm text-[var(--muted)]">
+                      {[...(p?.topLanguages ?? []).slice(0, 3), ...(p?.stars ? [`${formatNumber(p.stars)} ${p.stars === 1 ? "star" : "stars"}`] : [])].join(", ") || "No public code yet"}
+                    </p>
+                    {app && (
+                      <p className="mt-auto pt-3.5 text-sm">
+                        <span className={cn("font-bold", statusColor(app.status))}>{STAGE_LABEL[app.status]}</span>
+                        <span className="text-[var(--muted)]"> for {app.title}{app.more > 0 && ` and ${app.more} more`}</span>
                       </p>
-                      <SignalBar components={c.signal.components} className="mt-1.5" />
-                      <p className="mt-2 text-sm text-[var(--muted)]">
-                        {[...(p?.topLanguages ?? []).slice(0, 3), ...(p?.stars ? [`${formatNumber(p.stars)} ${p.stars === 1 ? "star" : "stars"}`] : [])].join(", ")}
-                      </p>
-                    </div>
+                    )}
                   </li>
                 );
               })}

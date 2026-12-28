@@ -1,15 +1,17 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Bell, Building2, ChevronRight } from "lucide-react";
 import type { ApplicationStatus, JobDifficulty, Prisma, WorkType } from "@prisma/client";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { expireJobsIfNeeded, liveJobsWhere } from "@/lib/jobs";
 import { matchProfileToJob, matchSelect, normalizeSkill, signalFromProfile, type JobMatch } from "@/lib/scoring";
 import { JobCard } from "@/components/job/job-card";
-import { JobsFilterClient } from "@/components/job/jobs-filter-client";
+import { JobFilters, JobSearch } from "@/components/job/jobs-filter-client";
 import { EmptyState } from "@/components/ui/empty-state";
-import { PageHeader } from "@/components/ui/page-header";
+import { PageHero } from "@/components/ui/page-hero";
 import { Pagination } from "@/components/ui/pagination";
+import { IconTile } from "@/components/ui/stat-tile";
 
 export const metadata: Metadata = {
   title: "Browse Developer Jobs",
@@ -34,8 +36,10 @@ const TYPES = ["full_time", "contract", "freelance", "open_source"];
 
 type Params = { q?: string; skill?: string; type?: string; diff?: string; remote?: string; sort?: string; page?: string };
 
-export default async function JobsPage({ searchParams }: { searchParams: Promise<Params> }) {
-  const [session, params] = await Promise.all([auth(), searchParams]);
+export default async function JobsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const [session, raw] = await Promise.all([auth(), searchParams]);
+  // A repeated parameter arrives as a list; the first one counts.
+  const params: Params = Object.fromEntries(Object.entries(raw).map(([key, value]) => [key, [value].flat()[0]]));
   const userId = session?.user?.id;
   const isCandidate = session?.user?.role === "candidate";
 
@@ -104,19 +108,32 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
 
   const filtered = and.length > 0;
 
+  // The same filters, in the names the alert form reads.
+  const alert = new URLSearchParams({ new: "1" });
+  if (q) alert.set("q", q);
+  if (params.skill) alert.set("skills", params.skill);
+  if (params.diff && LEVELS.includes(params.diff)) alert.set("difficulty", params.diff);
+  if (params.type && TYPES.includes(params.type)) alert.set("workType", params.type);
+  if (params.remote === "true") alert.set("remote", "1");
+
   return (
-    <div className="page max-w-[52rem]">
-      <PageHeader
+    <div className="page">
+      <PageHero search
         title="Open roles"
-        sub={isCandidate ? "Ranked against your skills, Signal and level." : "Teams here read your code before your resume."}
-        how="jobs"
-      />
-      <JobsFilterClient skills={popularSkills} canSort={!!profile} />
-      <p className="mb-3 text-sm text-[var(--muted)]" aria-live="polite">
-        {total === 0 ? "No roles" : `${total.toLocaleString("en-IN")} ${total === 1 ? "role" : "roles"}`}{filtered ? " match your filters" : " open now"}
-      </p>
+        sub={isCandidate ? "Each one shows how well it fits your skills, Signal and level." : "Teams here read your code before your resume."}
+        how="jobs" pose="search" mood="day"
+      >
+        <JobSearch />
+      </PageHero>
+      <JobFilters skills={popularSkills} canSort={!!profile} />
+      <div className="mb-3 mt-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <p className="section-title" aria-live="polite">
+          {total === 0 ? "No roles" : `${total.toLocaleString("en-IN")} ${total === 1 ? "role" : "roles"}`}{filtered ? (total === 1 ? " matches" : " match") : " open now"}
+        </p>
+        <Link href="/companies" className="link inline-flex items-center gap-1.5"><Building2 className="h-4 w-4" /> Browse by company</Link>
+      </div>
       {jobs.length > 0 ? (
-        <div className="rows">
+        <div className="job-grid">
           {jobs.map(({ job, match }) => (
             <JobCard
               key={job.id}
@@ -130,11 +147,24 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
           ))}
         </div>
       ) : filtered ? (
-        <EmptyState title="Nothing matches yet" action={<Link href="/jobs" className="btn btn-primary">Show all roles</Link>}>
+        <EmptyState
+          pose="search" title="Nothing matches yet"
+          action={<>{isCandidate && <Link href={`/alerts?${alert}`} className="btn btn-primary">Alert me when one opens</Link>}<Link href="/jobs" className={isCandidate ? "btn btn-ghost" : "btn btn-primary"}>Show all roles</Link></>}
+        >
           Try fewer filters, or a broader search.
         </EmptyState>
       ) : (
         <EmptyState title="No open roles right now">New roles appear here as soon as they are approved.</EmptyState>
+      )}
+      {isCandidate && jobs.length > 0 && (
+        <Link href={`/alerts?${alert}`} className="tone-sun card-link mt-5 flex items-center gap-4 rounded-[22px] border border-transparent p-4 sm:p-5">
+          <IconTile icon={Bell} tone="sun" className="bg-[var(--surface)]" />
+          <span className="min-w-0 flex-1">
+            <span className="block text-lg font-bold leading-snug text-[var(--text)]">Alert me about roles like this</span>
+            <span className="block text-[var(--text-2)]">{filtered ? "We'll start with the filters you've set, and tell you when a match goes live." : "Choose your skills and level once, and we'll tell you when a match goes live."}</span>
+          </span>
+          <ChevronRight className="h-5 w-5 shrink-0" />
+        </Link>
       )}
       <Pagination page={page} totalPages={totalPages} path="/jobs" params={params} />
     </div>

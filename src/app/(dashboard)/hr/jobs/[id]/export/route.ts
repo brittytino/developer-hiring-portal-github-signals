@@ -26,11 +26,11 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   });
 
   const csv = toCsv([
-    ["Name", "Email", "Stage", "Match", "GitHub Signal", "Skills they have", "Close skills", "Missing skills", "Location", "Task score", "Applied"],
-    ...list.map(({ user, status, match, task, createdAt }) => [
+    ["Name", "Email", "Stage", "Match", "GitHub Signal", "Skills they have", "Close skills", "Missing skills", "Location", "Task score", "Team rating", "Applied"],
+    ...list.map(({ user, status, match, task, rating, createdAt }) => [
       user.name ?? "Unnamed", user.email, STAGE_LABEL[status], match.score, match.signal,
       match.matchedSkills.join("; "), match.relatedSkills.join("; "), match.missingSkills.join("; "),
-      user.profile?.location, task?.totalScore, formatDate(createdAt),
+      user.profile?.location, task?.totalScore, rating, formatDate(createdAt),
     ]),
   ]);
 

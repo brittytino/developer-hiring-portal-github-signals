@@ -9,6 +9,7 @@ import { z } from "zod";
 import type { JobDifficulty, WorkType, ApplicationStatus, JobStatus } from "@prisma/client";
 import { apiRatelimit } from "@/lib/rate-limit";
 import { getJobAccess } from "@/lib/job-access";
+import { notifyJobAlerts } from "@/lib/job-alerts";
 import { notifyApplicationStatusChange, notifyTaskAssigned } from "@/lib/application-updates";
 import { canTransition } from "@/lib/pipeline";
 import { parseRubric, rubricTotal, type RubricScore } from "@/lib/assessments";
@@ -160,6 +161,7 @@ export async function createJob(formData: FormData) {
     toStatus: status,
     note: status === "review" ? "Submitted for review" : status === "draft" ? "Saved as draft" : "Published",
   });
+  if (status === "live") after(() => notifyJobAlerts(createdJob.id));
 
   revalidatePath("/jobs");
   revalidatePath("/hr/jobs");
@@ -355,6 +357,8 @@ export async function updateJobStatus(formData: FormData) {
     fromStatus: job.status,
     toStatus: nextStatus,
   });
+  // Only the first time a role goes live, so reopening it never notifies people twice.
+  if (nextStatus === "live" && !job.publishedAt) after(() => notifyJobAlerts(jobId));
 
   revalidatePath("/jobs");
   revalidatePath("/hr/jobs");
@@ -376,7 +380,7 @@ export async function updateJobWorkflow(formData: FormData) {
 
   const job = await prisma.job.findUnique({
     where: { id: jobId },
-    select: { id: true, postedById: true, slug: true, status: true, publishedAt: true },
+    select: { id: true, title: true, company: true, postedById: true, slug: true, status: true, publishedAt: true },
   });
 
   if (!job) return { error: "Job not found" };
@@ -411,6 +415,18 @@ export async function updateJobWorkflow(formData: FormData) {
     fromStatus: job.status,
     toStatus: nextStatus,
   });
+  // Only the first time a role goes live, so reopening it never notifies people twice.
+  if (nextStatus === "live" && !job.publishedAt) after(() => notifyJobAlerts(jobId));
+  // An admin decided on someone else's role: tell the owner.
+  if (job.postedById !== session.user.id && job.status === "review" && (nextStatus === "live" || nextStatus === "draft")) {
+    await prisma.notification.create({
+      data: {
+        userId: job.postedById, type: "hiring_update", jobId, jobTitle: job.title, company: job.company,
+        title: nextStatus === "live" ? `${job.title} is live` : `${job.title} was returned to you`,
+        message: nextStatus === "live" ? "Developers can see it and apply." : "It's back in your drafts. Check the details, then send it for review again.",
+      },
+    });
+  }
 
   revalidatePath("/jobs");
   revalidatePath("/hr/jobs");
@@ -457,7 +473,7 @@ export async function updateApplicationStatus(formData: FormData): Promise<{ ok:
 
   await prisma.application.update({
     where: { id: applicationId },
-    data: { status },
+    data: { status, events: { create: { type: "status", toStatus: status, actorId: session.user.id } } },
   });
 
   // Notify the candidate (in-app + email) after the response is sent.
@@ -556,7 +572,7 @@ async function assignTaskToApplication(
           : {}),
       },
     }),
-    prisma.application.update({ where: { id: applicationId }, data: { status: "assessment" } }),
+    prisma.application.update({ where: { id: applicationId }, data: { status: "assessment", events: { create: { type: "task_assigned", toStatus: "assessment", actorId: viewer.id } } } }),
   ]);
   return { ok: true, jobId: app.jobId };
 }
@@ -642,7 +658,7 @@ export async function bulkStartReview(input: { applicationIds: string[] }): Prom
     const check = canTransition(app.status, "reviewing", app.task);
     if (!check.allowed) { result.skipped.push({ applicationId, name, reason: check.reason }); continue; }
 
-    await prisma.application.update({ where: { id: applicationId }, data: { status: "reviewing" } });
+    await prisma.application.update({ where: { id: applicationId }, data: { status: "reviewing", events: { create: { type: "status", toStatus: "reviewing", actorId: session.user.id } } } });
     moved.push(applicationId);
     jobIds.add(app.jobId);
     result.updated++;
@@ -773,7 +789,7 @@ export async function reviewTask(input: z.input<typeof reviewTaskSchema>) {
         reviewedById: session.user.id,
       },
     }),
-    prisma.application.update({ where: { id: applicationId }, data: { status: nextStatus } }),
+    prisma.application.update({ where: { id: applicationId }, data: { status: nextStatus, events: { create: { type: "status", toStatus: nextStatus, actorId: session.user.id } } } }),
   ]);
 
   // Interview / rejection email + in-app notification.

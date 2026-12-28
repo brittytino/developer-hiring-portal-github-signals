@@ -5,8 +5,10 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import type { JobStatus } from "@prisma/client";
 import { deleteJob, updateJobStatus, updateJobWorkflow } from "@/actions/hr-actions";
+import { CalendarX2, CircleCheckBig, Hourglass, Lock, PenLine, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { IconTile, type Tone } from "@/components/ui/stat-tile";
 import { jobStatusLabel } from "@/lib/utils";
 
 const MEANS: Record<JobStatus, string> = {
@@ -16,6 +18,8 @@ const MEANS: Record<JobStatus, string> = {
   closed: "Off the job board. You can still work with the people who applied.",
   expired: "Its end date passed, so it's off the job board. You can still work with the people who applied.",
 };
+
+const LOOK: Record<JobStatus, [LucideIcon, Tone]> = { draft: [PenLine, "violet"], review: [Hourglass, "sun"], live: [CircleCheckBig, "mint"], closed: [Lock, "coral"], expired: [CalendarX2, "coral"] };
 
 /** Where a role stands, and the one thing that moves it on. */
 export function JobStatusPanel({ jobId, status, isAdmin, detail, needsNewDate }: { jobId: string; status: JobStatus; isAdmin: boolean; detail: string; /** The end date has passed. */ needsNewDate: boolean }) {
@@ -37,11 +41,16 @@ export function JobStatusPanel({ jobId, status, isAdmin, detail, needsNewDate }:
 
   const ended = status === "closed" || status === "expired";
   return (
-    <section className="panel mb-8 p-5">
-      <h2 className="section-title">{jobStatusLabel(status)}</h2>
-      <p className="mt-1 text-[var(--muted)]">{MEANS[status]}{detail && ` ${detail}.`}</p>
-      {ended && needsNewDate && <p className="mt-1">To reopen it, first save a new end date below. A reopen button then appears here.</p>}
-      <div className="mt-4 flex flex-wrap gap-2">
+    <section className="panel mb-6 flex flex-col gap-4 p-5 sm:p-6 lg:flex-row lg:items-center">
+      <div className="flex min-w-0 flex-1 items-start gap-4">
+        <IconTile icon={LOOK[status][0]} tone={LOOK[status][1]} className="h-12 w-12" />
+        <div className="min-w-0">
+          <h2 className="section-title">{jobStatusLabel(status)}</h2>
+          <p className="mt-0.5 max-w-[65ch] text-[var(--muted)]">{MEANS[status]}{detail && ` ${detail}.`}</p>
+          {ended && needsNewDate && <p className="mt-1">To reopen it, first save a new end date below. A reopen button then appears here.</p>}
+        </div>
+      </div>
+      <div className="flex shrink-0 flex-wrap gap-2">
         {status === "draft" && !isAdmin && (
           <Button size="sm" loading={pending} onClick={() => run(updateJobWorkflow, { status: "review" }, "Sent to an admin for review.", refresh)}>Submit for review</Button>
         )}

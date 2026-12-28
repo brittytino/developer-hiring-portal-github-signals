@@ -71,7 +71,8 @@ export async function getUsers({ q, role, page = 1 }: { q?: string; role?: strin
       role: true,
       slug: true,
       createdAt: true,
-      profile: { select: { githubUsername: true } },
+      profile: { select: { githubUsername: true, location: true, primaryRole: true } },
+      _count: { select: { applications: true, postedJobs: true, managedJobs: true } },
     },
   });
   return { users, counts, total, page: current, totalPages };

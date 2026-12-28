@@ -1,7 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { computeSignalScore } from "@/lib/scoring";
-import { SignalBar } from "@/components/signal-bar";
+import { CalendarCheck, ClipboardList, FileText, Github, PartyPopper, Send, UserRoundPen, type LucideIcon } from "lucide-react";
+import { computeSignalScore, MATCH_WEIGHTS } from "@/lib/scoring";
+import { SIGNAL_COLORS, SignalBar } from "@/components/signal-bar";
+import { Pip } from "@/components/art/pip";
+import { SceneHero } from "@/components/marketing/scene-hero";
+import { ShareBar } from "@/components/ui/charts";
 
 export const metadata: Metadata = {
   title: "How it works | Crew",
@@ -15,8 +19,13 @@ const STAGES = [
   { name: "Apply", dev: "Pick a role, see how well you match, and send your profile in one tap.", team: "Applicants arrive ranked by skills, Signal and level." },
   { name: "Review", dev: "You're told when the team starts reading.", team: "Look through their repos, languages and resume." },
   { name: "Assessment", dev: "You get a brief, a deadline and any scoring criteria. Submit a link to your work.", team: "Assign a task, then score it against your rubric." },
-  { name: "Interview", dev: "Passing the task moves you here. The team emails you to agree a time.", team: "You only interview people whose task you've already passed." },
+  { name: "Interview", dev: "Passing the task moves you here. The team proposes a time, and you confirm it or suggest another.", team: "You only interview people whose task you've already passed. Propose a time and message them in Crew." },
   { name: "Offer", dev: "You're notified, and the team sends you the details.", team: "Mark the offer in Crew. The terms are between you and the candidate." },
+];
+
+const STAGE_LOOK: { icon: LucideIcon; tone: string }[] = [
+  { icon: Github, tone: "tone-blue" }, { icon: UserRoundPen, tone: "tone-violet" }, { icon: Send, tone: "tone-sun" }, { icon: FileText, tone: "tone-coral" },
+  { icon: ClipboardList, tone: "tone-violet" }, { icon: CalendarCheck, tone: "tone-mint" }, { icon: PartyPopper, tone: "tone-sun" },
 ];
 
 const PARTS: Record<string, { what: string; full: string }> = {
@@ -32,79 +41,98 @@ export default function HowItWorksPage() {
 
   return (
     <>
-      <section className="band pb-14 pt-12 sm:pb-20 sm:pt-20">
-        <div className="mx-auto max-w-[44rem]">
-          <h1 className="font-serif text-[3.25rem] font-normal leading-[0.98] tracking-tight sm:text-7xl">Start with the code.</h1>
-          <div className="mt-8 space-y-5 text-lg text-[var(--text-2)] sm:text-xl sm:leading-relaxed">
-            <p>Most hiring starts with a document about the work. For developers, a lot of the work itself is already public. You can read it, run it and see whether other people use it.</p>
-            <p>So Crew puts that first. Developers apply with what they&apos;ve built. Teams see that work alongside the resume, and test it with a task before they ask for an interview.</p>
-            <p>We also think you should know how you&apos;re being judged. Everything that affects your score is on this page.</p>
-          </div>
+      <SceneHero mood="dusk" pose="read" title="Start with the code." sub="Most hiring starts with a document about the work. For developers, a lot of the work itself is already public. You can read it, run it and see whether other people use it." />
+
+      <section className="band py-16 sm:py-28">
+        <div className="inner grid gap-x-16 gap-y-6 lg:grid-cols-2">
+          <p className="display text-[1.75rem] leading-[1.15] tracking-[-0.025em] sm:text-4xl sm:leading-[1.12]">So Crew puts that first. Developers apply with what they&apos;ve built. Teams see that work alongside the resume, and test it with a task before they ask for an interview.</p>
+          <p className="text-lg text-[var(--text-2)] sm:text-xl sm:leading-relaxed lg:self-end">We also think you should know how you&apos;re being judged. Everything that affects your score is on this page.</p>
         </div>
       </section>
 
-      <section className="band border-t border-[var(--border)] py-16 sm:py-24">
+      <section className="band pb-16 sm:pb-28">
         <div className="inner">
-          <h2 className="font-serif text-4xl font-normal leading-[1.05] tracking-tight sm:text-5xl">Both sides, stage by stage</h2>
-          <div className="mt-8 hidden grid-cols-[9rem_1fr_1fr] gap-x-10 pb-3 font-semibold md:grid" aria-hidden>
-            <span /><span>If you&apos;re a developer</span><span>If you&apos;re hiring</span>
-          </div>
-          <ol className="mt-8 md:mt-0">
-            {STAGES.map((s) => (
-              <li key={s.name} className="grid gap-x-10 gap-y-3 border-t border-[var(--border)] py-6 md:grid-cols-[9rem_1fr_1fr]">
-                <h3 className="font-serif text-2xl font-normal leading-tight">{s.name}</h3>
-                <p className="text-[var(--text-2)]"><strong className="block font-semibold text-[var(--text)] md:sr-only">Developer </strong>{s.dev}</p>
-                <p className="text-[var(--text-2)]"><strong className="block font-semibold text-[var(--text)] md:sr-only">Hiring team </strong>{s.team}</p>
-              </li>
-            ))}
+          <h2 className="display text-[2.5rem] leading-[1] sm:text-6xl">Both sides, stage by stage</h2>
+          <ol className="mt-10 space-y-3">
+            {STAGES.map((s, i) => {
+              const { icon: Icon, tone } = STAGE_LOOK[i]!;
+              return (
+                <li key={s.name} className="panel grid overflow-hidden rounded-[26px] md:grid-cols-[15rem_1fr_1fr]">
+                  <div className={`${tone} flex items-center gap-4 p-5 md:p-6`}>
+                    <Icon aria-hidden className="h-8 w-8 shrink-0" strokeWidth={2} />
+                    <h3 className="display text-2xl text-[var(--text)]">{s.name}</h3>
+                  </div>
+                  <p className="px-5 pt-5 text-[1.0625rem] text-[var(--text-2)] md:p-6"><strong className="block font-bold text-[var(--text)]">If you&apos;re a developer</strong>{s.dev}</p>
+                  <p className="p-5 text-[1.0625rem] text-[var(--text-2)] md:border-l md:border-[var(--border)] md:p-6"><strong className="block font-bold text-[var(--text)]">If you&apos;re hiring</strong>{s.team}</p>
+                </li>
+              );
+            })}
           </ol>
-          <p className="border-t border-[var(--border)] pt-6 text-[var(--muted)]">A team can close an application at any stage. The candidate is always told.</p>
+          <p className="mt-5 text-[1.0625rem] text-[var(--muted)]">A team can close an application at any stage. The candidate is always told.</p>
         </div>
       </section>
 
-      <section className="band bg-[var(--surface-2)] py-16 sm:py-24">
-        <div className="mx-auto max-w-[52rem]">
-          <h2 className="font-serif text-4xl font-normal leading-[1.05] tracking-tight sm:text-5xl">How the Signal is scored</h2>
-          <p className="mt-5 max-w-[60ch] text-[1.0625rem] text-[var(--text-2)]">
-            Five parts add up to 100. Each one flattens out as it grows, so a few very large numbers can&apos;t carry a profile and dozens of empty repos won&apos;t lift one. It refreshes about every six hours.
-          </p>
-
-          <figure className="mt-10">
-            <SignalBar components={example.components} height={16} />
-            <figcaption className="mt-3 text-sm text-[var(--muted)]">
+      <section className="band bg-[#1D2050] py-16 text-white sm:py-28">
+        <div className="inner">
+          <div className="flex items-end justify-between gap-8">
+            <div>
+              <h2 className="display text-[2.5rem] leading-[1] text-white sm:text-6xl">How the Signal is scored</h2>
+              <p className="mt-5 max-w-[54ch] pb-10 text-lg text-white/85">
+                Five parts add up to 100. Each one flattens out as it grows, so a few very large numbers can&apos;t carry a profile and dozens of empty repos won&apos;t lift one. It refreshes about every six hours.
+              </p>
+            </div>
+            <Pip pose="trophy" shadow={false} className="hidden w-[230px] md:block" />
+          </div>
+          <figure className="rounded-[28px] bg-[var(--surface)] p-6 text-[var(--text)] sm:p-9">
+            <SignalBar components={example.components} height={26} />
+            <figcaption className="mt-3 text-[var(--muted)]">
               Example, not a real person: a score of {example.score}. Each segment is one part of the score, filled by the points earned.
             </figcaption>
           </figure>
-
-          <dl className="mt-8">
-            {example.components.map((c) => (
-              <div key={c.key} className="grid grid-cols-[1fr_auto] gap-x-6 gap-y-1 border-t border-[var(--border-2)] py-5">
-                <dt className="text-lg font-semibold">{c.label}</dt>
-                <dd className="tabular text-lg font-semibold">{c.weight} points</dd>
-                <dd className="col-span-2 max-w-[58ch] text-[var(--text-2)]">{PARTS[c.key].what} <span className="text-[var(--muted)]">Full marks at {PARTS[c.key].full}.</span></dd>
+          <dl className="mt-3.5 grid gap-3.5 sm:grid-cols-2 lg:grid-cols-6">
+            {example.components.map((c, i) => (
+              <div key={c.key} className={`flex flex-col rounded-[26px] bg-[var(--surface)] p-6 text-[var(--text)] ${i < 2 ? "lg:col-span-3" : "lg:col-span-2"}`}>
+                <dt className="flex items-center justify-between gap-3">
+                  <span className="display text-2xl">{c.label}</span>
+                  <span className="figure rounded-xl px-3 py-1.5 text-2xl" style={{ background: SIGNAL_COLORS[c.key], color: c.key === "contributions" || c.key === "impact" ? "#fff" : "#14163A" }}><span className="sr-only">worth </span>{c.weight}<span className="sr-only"> points</span></span>
+                </dt>
+                <dd className="mt-4 text-[1.0625rem] text-[var(--text-2)]">{PARTS[c.key].what}</dd>
+                <dd className="mt-auto pt-3 font-semibold">Full marks at {PARTS[c.key].full}.</dd>
               </div>
             ))}
           </dl>
-          <p className="border-t border-[var(--border-2)] pt-5 text-[var(--text-2)]">
-            Signal is 30% of a match with a role. Skills are 55% and level is 15%. No score rejects anyone. People decide.
-          </p>
         </div>
       </section>
 
-      <section className="band py-16 sm:py-24">
-        <div className="inner grid gap-x-16 gap-y-12 md:grid-cols-2">
+      <section className="band py-16 sm:py-28">
+        <div className="inner grid items-center gap-x-16 gap-y-8 lg:grid-cols-2">
           <div>
-            <h2 className="font-serif text-3xl font-normal leading-tight sm:text-4xl">Looking for work?</h2>
-            <p className="mt-3 max-w-[40ch] text-[var(--text-2)]">Sign in to see your own Signal and how you match each open role.</p>
-            <Link href="/login" className="btn btn-primary mt-6">Sign in with GitHub</Link>
+            <h2 className="display text-[2.5rem] leading-[1] sm:text-6xl">And how it counts in a match</h2>
+            <p className="mt-4 max-w-[44ch] text-lg text-[var(--text-2)]">No score rejects anyone. People decide.</p>
           </div>
-          <div>
-            <h2 className="font-serif text-3xl font-normal leading-tight sm:text-4xl">Hiring?</h2>
-            <p className="mt-3 max-w-[40ch] text-[var(--text-2)]">See how posting, ranking and assessments work for teams.</p>
-            <Link href="/hiring-teams" className="btn btn-ghost mt-6">Read about hiring on Crew</Link>
+          <div className="panel rounded-[28px] p-6 sm:p-9">
+            <ShareBar height={34} data={[
+              { label: "Skills", value: MATCH_WEIGHTS.skills, color: "var(--mint)" }, { label: "Signal", value: MATCH_WEIGHTS.signal, color: "#3A55FF" }, { label: "Level", value: MATCH_WEIGHTS.experience, color: "var(--violet)" },
+            ]} />
           </div>
         </div>
       </section>
+
+      <section className="grid text-[#14163A] md:grid-cols-2">
+        <Side color="#FFC94A" pose="code" title="Looking for work?" text="Sign in to see your own Signal and how you match each open role." href="/login" label="Sign in with GitHub" />
+        <Side color="#8FE3C6" pose="search" title="Hiring?" text="See how posting, ranking and assessments work for teams." href="/hiring-teams" label="Read about hiring on Crew" />
+      </section>
     </>
+  );
+}
+
+function Side({ color, pose, title, text, href, label }: { color: string; pose: "code" | "search"; title: string; text: string; href: string; label: string }) {
+  return (
+    <div className="flex flex-col items-start px-5 pt-14 sm:px-10 lg:px-16" style={{ background: color }}>
+      <h2 className="display text-[2.5rem] text-[#14163A] sm:text-5xl">{title}</h2>
+      <p className="mt-3 max-w-[36ch] text-lg">{text}</p>
+      <Link href={href} className="btn btn-lg mt-6 bg-[#14163A] text-white hover:bg-[#2A2D5C]">{label}</Link>
+      <Pip pose={pose} shadow={false} className="ml-auto mt-4 w-[210px] sm:w-[260px]" />
+    </div>
   );
 }

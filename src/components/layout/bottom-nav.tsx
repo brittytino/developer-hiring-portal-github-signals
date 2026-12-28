@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 import { activeHref, type NavLink } from "./nav-config";
 
 /** Floating glass tab bar for phones and tablets. The capsule slides to the current tab. */
-export function BottomNav({ tabs, dark }: { tabs: NavLink[]; dark?: boolean }) {
+export function BottomNav({ tabs, dark, unread = 0 }: { tabs: NavLink[]; dark?: boolean; unread?: number }) {
   const pathname = usePathname();
   const current = activeHref(pathname, tabs);
   const index = tabs.findIndex((t) => t.href === current);
@@ -35,14 +35,17 @@ export function BottomNav({ tabs, dark }: { tabs: NavLink[]; dark?: boolean }) {
                 <Link
                   href={href}
                   aria-current={active ? "page" : undefined}
-                  aria-label={label}
+                  aria-label={href === "/messages" && unread ? `${label}, ${unread} unread` : label}
                   className={cn(
                     "flex h-[52px] flex-col items-center justify-center gap-[3px] rounded-[20px] transition-[color,transform] duration-150 active:scale-95",
-                    active ? "text-[var(--text)]" : "text-[var(--text-2)]"
+                    active ? "text-[var(--blue-ink)]" : "text-[var(--text-2)]"
                   )}
                 >
-                  <Icon className="h-[22px] w-[22px]" strokeWidth={active ? 2.3 : 1.8} />
-                  <span className={cn("max-w-full truncate text-[0.6875rem] leading-none", active ? "font-semibold" : "font-medium")}>{short ?? label}</span>
+                  <span className="relative">
+                    <Icon className="h-[22px] w-[22px]" strokeWidth={active ? 2.3 : 1.8} />
+                    {href === "/messages" && unread > 0 && <span aria-hidden className="tabular absolute -right-2.5 -top-1.5 min-w-[17px] rounded-full bg-[var(--coral-ink)] px-1 text-center text-[0.6875rem] font-bold leading-[17px] text-[var(--surface)]">{unread > 9 ? "9+" : unread}</span>}
+                  </span>
+                  <span className={cn("max-w-full truncate text-[0.6875rem] leading-none", active ? "font-bold" : "font-medium")}>{short ?? label}</span>
                 </Link>
               </li>
             );

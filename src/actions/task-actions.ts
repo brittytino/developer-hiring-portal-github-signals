@@ -65,6 +65,7 @@ export async function submitTask(input: z.input<typeof submitSchema>) {
     },
   });
 
+  if (isFirstSubmission) await prisma.applicationEvent.create({ data: { applicationId, actorId: session.user.id, type: "task_submitted" } });
   if (isFirstSubmission) after(() => notifyTaskSubmitted(applicationId));
 
   revalidatePath("/applications");

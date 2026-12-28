@@ -9,7 +9,8 @@ import { timeAgo } from "@/lib/utils";
 import { JobCard } from "@/components/job/job-card";
 import { BookmarkButton } from "@/components/job/bookmark-button";
 import { EmptyState } from "@/components/ui/empty-state";
-import { PageHeader } from "@/components/ui/page-header";
+import { PageHero } from "@/components/ui/page-hero";
+import { Avatar } from "@/components/ui/avatar";
 
 export const metadata: Metadata = { title: "Saved jobs | Crew" };
 
@@ -31,16 +32,21 @@ export default async function SavedJobsPage() {
   const closed = saved.filter((s) => !isOpen(s.job));
 
   return (
-    <div className="page max-w-[52rem]">
-      <PageHeader title="Saved jobs" sub="Your shortlist. Only you can see it." how="saved" />
+    <div className="page">
+      <PageHero
+        title="Saved jobs" how="saved" mood="aurora" pose="read"
+        sub={open.length ? `${open.length} open ${open.length === 1 ? "role" : "roles"} on your shortlist. Only you can see it.` : "Your shortlist. Only you can see it."}
+      >
+        <Link href="/jobs" className="btn btn-scene">Browse roles</Link>
+      </PageHero>
       {saved.length === 0 ? (
-        <EmptyState title="Nothing saved yet" action={<Link href="/jobs" className="btn btn-primary">Browse roles</Link>}>
+        <EmptyState pose="search" title="Nothing saved yet" action={<Link href="/jobs" className="btn btn-primary">Browse roles</Link>}>
           Tap the bookmark on a role to keep it here while you decide.
         </EmptyState>
       ) : (
         <>
           {open.length > 0 && (
-            <div className="rows">
+            <div className="job-grid">
               {open.map(({ job, createdAt }) => (
                 <JobCard
                   key={job.id} job={job} isSaved isLoggedIn
@@ -56,9 +62,10 @@ export default async function SavedJobsPage() {
               <h2 className="section-title mb-3">No longer open</h2>
               <ul className="rows">
                 {closed.map(({ job }) => (
-                  <li key={job.id} className="flex items-center gap-3 py-2 pl-5 pr-2">
+                  <li key={job.id} className="flex items-center gap-3.5 py-2.5 pl-4 pr-2">
+                    <Avatar square src={job.logoUrl} name={job.company} size={42} className="opacity-60" />
                     <div className="min-w-0 flex-1">
-                      <p className="truncate font-medium text-[var(--text-2)]">{job.title}</p>
+                      <p className="truncate font-semibold text-[var(--text-2)]">{job.title}</p>
                       <p className="truncate text-sm text-[var(--muted)]">{job.company}</p>
                     </div>
                     <BookmarkButton jobId={job.id} initialSaved />

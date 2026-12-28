@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { liveJobsWhere } from "@/lib/jobs";
 
 export async function GET(req: NextRequest) {
   const session = await auth();
@@ -16,11 +17,16 @@ export async function GET(req: NextRequest) {
       take: limit,
     });
 
+    // Alerts open the public page, which goes by slug. A role that has left the board has none.
+    const alertJobs = notifications.flatMap((n) => (n.type === "job_alert" && n.jobId ? [n.jobId] : []));
+    const jobs = alertJobs.length ? await prisma.job.findMany({ where: { id: { in: alertJobs }, ...liveJobsWhere() }, select: { id: true, slug: true } }) : [];
+    const slugs = new Map(jobs.map((j) => [j.id, j.slug]));
+
     const unreadCount = await prisma.notification.count({
       where: { userId: session.user.id, isRead: false },
     });
 
-    return NextResponse.json({ notifications, unreadCount });
+    return NextResponse.json({ notifications: notifications.map((n) => ({ ...n, jobSlug: (n.type === "job_alert" && n.jobId && slugs.get(n.jobId)) || null })), unreadCount });
   } catch (error: any) {
     console.error("Fetch notifications error:", error);
     return NextResponse.json({ error: "Failed to fetch notifications" }, { status: 500 });

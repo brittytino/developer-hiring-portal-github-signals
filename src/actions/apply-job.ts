@@ -7,7 +7,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { APPLY_MIN_COMPLETION, calculateProfileCompletion } from "@/lib/profile";
-import { notifyApplicationReceived } from "@/lib/application-updates";
+import { notifyApplicationReceived, notifyNewApplicant } from "@/lib/application-updates";
 import { after } from "next/server";
 
 const applySchema = z.object({
@@ -94,7 +94,7 @@ export async function applyToJob(formData: FormData): Promise<ApplyResult> {
   let application: { id: string };
   try {
     application = await prisma.application.create({
-      data: { userId: session.user.id, jobId },
+      data: { userId: session.user.id, jobId, events: { create: { type: "applied", toStatus: "applied", actorId: session.user.id } } },
       select: { id: true },
     });
   } catch (error) {
@@ -104,8 +104,8 @@ export async function applyToJob(formData: FormData): Promise<ApplyResult> {
     return { error: "Could not send your application. Please try again." };
   }
 
-  // "Application received" email, sent after the response.
-  after(() => notifyApplicationReceived(application.id));
+  // Email to the candidate and a notification to the team, after the response.
+  after(() => Promise.all([notifyApplicationReceived(application.id), notifyNewApplicant(application.id)]));
 
   revalidatePath(`/jobs/${job.slug}`);
   revalidatePath("/applications");

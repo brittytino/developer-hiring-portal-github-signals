@@ -21,9 +21,12 @@ export async function GET(req: Request) {
         profile: true,
         applications: {
           include: {
-            job: { select: { title: true, company: true } }
+            job: { select: { title: true, company: true } },
+            interviews: { select: { title: true, startsAt: true, durationMinutes: true, location: true, note: true, status: true, responseNote: true } },
+            events: { select: { type: true, toStatus: true, createdAt: true }, orderBy: { createdAt: "asc" } },
           }
         },
+        jobAlerts: true,
         savedJobs: {
           include: {
             job: { select: { title: true, company: true } }
@@ -33,11 +36,18 @@ export async function GET(req: Request) {
       },
     });
 
+    // Whole conversations the person took part in as a candidate, plus everything they wrote as a team member.
+    const messages = await prisma.message.findMany({
+      where: { OR: [{ senderId: session.user.id }, { application: { userId: session.user.id } }] },
+      orderBy: { createdAt: "asc" },
+      select: { applicationId: true, body: true, createdAt: true, sender: { select: { name: true } } },
+    });
+
     if (!userData) {
       return new NextResponse("User not found", { status: 404 });
     }
 
-    const json = JSON.stringify(userData, null, 2);
+    const json = JSON.stringify({ ...userData, messages }, null, 2);
     
     return new NextResponse(json, {
       headers: {

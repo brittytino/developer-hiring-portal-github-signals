@@ -4,9 +4,11 @@ import { useRef, useState, useTransition, type FormEvent, type ReactNode } from 
 import { useRouter, useSearchParams } from "next/navigation";
 import type { CandidateProfile } from "@prisma/client";
 import { toast } from "sonner";
+import { Briefcase, Link2, ListChecks, UserRound, type LucideIcon } from "lucide-react";
 import { updateProfileMultiple, updateUserField } from "@/actions/profile-actions";
 import { SkillsInput } from "@/components/profile/skills-input";
 import { Button } from "@/components/ui/button";
+import { IconTile, type Tone } from "@/components/ui/stat-tile";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { skillNames } from "@/lib/scoring";
 import { withProtocol } from "@/lib/profile-links";
@@ -145,7 +147,7 @@ function EditForm({ name, profile, onDirty, onDone }: { name: string; profile: E
   return (
     <form onSubmit={submit} className="flex min-h-0 flex-1 flex-col">
       <div className="min-h-0 flex-1 space-y-9 overflow-y-auto overscroll-contain px-5 py-6 sm:px-7">
-        <Group title="About you">
+        <Group title="About you" icon={UserRound} tone="blue">
           <Field id="name" label="Name"><input className="field" required maxLength={100} autoComplete="name" {...bind("name")} /></Field>
           <Field id="location" label="Location"><input className="field" maxLength={120} placeholder="Bengaluru, India" {...bind("location")} /></Field>
           <Field id="bio" label="Bio" wide hint="What you build, what you're good at, and what you want next.">
@@ -153,7 +155,7 @@ function EditForm({ name, profile, onDirty, onDone }: { name: string; profile: E
           </Field>
         </Group>
 
-        <Group title="Work">
+        <Group title="Work" icon={Briefcase} tone="violet">
           <Field id="primaryRole" label="Role you want"><input className="field" maxLength={120} placeholder="Backend engineer" {...bind("primaryRole")} /></Field>
           <Field id="availability" label="Availability">
             <select className="field" {...bind("availability")}>
@@ -181,13 +183,13 @@ function EditForm({ name, profile, onDirty, onDone }: { name: string; profile: E
           <Field id="graduationYear" label="Graduation year"><input className="field" inputMode="numeric" maxLength={10} {...bind("graduationYear")} /></Field>
         </Group>
 
-        <Group title="Skills">
+        <Group title="Skills" icon={ListChecks} tone="mint">
           <Field id="skills" label="Your skills" wide hint="Skills are matched against what each role asks for. Add at least three.">
             <SkillsInput id="edit-skills" value={skills} onChange={(s) => { onDirty(); setSkills(s); }} suggestions={profile?.topLanguages} />
           </Field>
         </Group>
 
-        <Group title="Links">
+        <Group title="Links" icon={Link2} tone="sun">
           {LINKS.map(([key, label, placeholder]) => (
             <Field key={key} id={key} label={label}>
               <input className="field" inputMode="url" autoCapitalize="none" autoCorrect="off" spellCheck={false} maxLength={290} placeholder={placeholder} {...bind(key)} />
@@ -210,10 +212,10 @@ function EditForm({ name, profile, onDirty, onDone }: { name: string; profile: E
   );
 }
 
-function Group({ title, children }: { title: string; children: ReactNode }) {
+function Group({ title, icon, tone, children }: { title: string; icon: LucideIcon; tone: Tone; children: ReactNode }) {
   return (
     <section>
-      <h3 className="section-title mb-4">{title}</h3>
+      <div className="mb-4 flex items-center gap-3"><IconTile icon={icon} tone={tone} className="h-10 w-10 rounded-[13px]" /><h3 className="section-title">{title}</h3></div>
       <div className="grid gap-4 sm:grid-cols-2">{children}</div>
     </section>
   );

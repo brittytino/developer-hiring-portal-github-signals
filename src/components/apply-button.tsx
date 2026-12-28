@@ -8,6 +8,7 @@ import {
   Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { Pip } from "@/components/art/pip";
 
 type Outcome = { kind: "sent" } | { kind: "email" } | { kind: "profile" } | null;
 
@@ -56,6 +57,7 @@ export function ApplyButton({ jobId, isLoggedIn, jobTitle, companyName, classNam
       <DialogContent className="sm:max-w-md">
         {outcome?.kind === "sent" ? (
           <>
+            <Pip pose="celebrate" size={168} className="mx-auto" />
             <DialogHeader>
               <DialogTitle>Application sent</DialogTitle>
               <DialogDescription>{companyName} has your profile. You&apos;ll hear by email and in notifications when they start reviewing it.</DialogDescription>
@@ -67,6 +69,7 @@ export function ApplyButton({ jobId, isLoggedIn, jobTitle, companyName, classNam
           </>
         ) : outcome ? (
           <>
+            <Pip pose={outcome.kind === "email" ? "mail" : "point"} size={136} className="mx-auto" />
             <DialogHeader>
               <DialogTitle>{outcome.kind === "email" ? "Add a contact email" : "Finish your profile first"}</DialogTitle>
               <DialogDescription>
@@ -84,6 +87,7 @@ export function ApplyButton({ jobId, isLoggedIn, jobTitle, companyName, classNam
           </>
         ) : (
           <>
+            <Pip pose="mail" size={136} className="mx-auto" />
             <DialogHeader>
               <DialogTitle>Apply for {jobTitle}</DialogTitle>
               <DialogDescription>

@@ -5,55 +5,60 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme inline {
-  --font-sans: var(--font-instrument-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-figtree), ui-sans-serif, system-ui, sans-serif;
   --font-serif: var(--font-instrument-serif), Georgia, serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
 }
 
 /* ─── Tokens ──────────────────────────────────────────────────────
-   Black and white, plus one cobalt taken from the logo. Cobalt marks things you can
-   follow (links, focus, selection) and the Signal score; nothing else is coloured,
-   except success/danger text where the meaning needs it. */
+   Cobalt from the logo leads. Sun, coral, mint and violet come from Pip's world (beak,
+   scarf, sea, night sky) and are used as whole surfaces or icon tiles, never as dots.
+   Each has: a strong fill, a pale tint for grounds, and an ink that reads on the tint. */
 @layer base {
   :root {
-    --bg:        #FFFFFF;
+    --bg:        #F3F5FC;
     --surface:   #FFFFFF;
-    --surface-2: #F5F5F6;
-    --surface-3: #ECECEF;
-    --surface-4: #E0E0E4;
-    --border:    #E8E8EB;
-    --border-2:  #D5D5DA;
-    --text:      #0E0F12;
-    --text-2:    #383A41;
-    --muted:     #63666F;
-    --muted-2:   #70737C;
-    --blue:      #2F47F5;
+    --surface-2: #F1F3FA;
+    --surface-3: #E6E9F5;
+    --surface-4: #D9DDEE;
+    --border:    #E4E7F3;
+    --border-2:  #CDD2E6;
+    --text:      #14163A;
+    --text-2:    #3B3F66;
+    --muted:     #5C6186;
+    --muted-2:   #6C7196;
+    --blue:      #3148F2;
     --blue-mid:  #2438CC;
-    --blue-dim:  #EEF0FF;
-    --blue-glow: #C9D0FF;
-    --blue-light:#2F47F5;
+    --blue-dim:  #E6EAFF;
+    --blue-glow: #C3CCFF;
+    --blue-light:#3148F2;
     --on-blue:   #FFFFFF;
     --accent:    var(--blue);
-    --success:   #13713E;
-    --danger:    #C2261C;
+    --sun:       #FFC94A;  --sun-dim:    #FFF1CC;  --sun-ink:    #7A4E00;
+    --coral:     #FF6D5A;  --coral-dim:  #FFE4DF;  --coral-ink:  #A8301F;
+    --mint:      #2CC592;  --mint-dim:   #D6F5E9;  --mint-ink:   #0B6B49;
+    --violet:    #8A6BFF;  --violet-dim: #ECE6FF;  --violet-ink: #5334C4;
+    --blue-ink:  #2438CC;
+    --success:   #0B7A53;
+    --danger:    #C7332B;
     --yellow:    #8A5A00;
     --green:     var(--success);
     --red:       var(--danger);
-    --purple:    var(--blue);
+    --purple:    var(--violet-ink);
     --background: var(--bg);
-    --ring:      rgba(47, 71, 245, 0.24);
-    --radius:    8px;
-    --radius-lg: 10px;
-    --radius-xl: 12px;
-    --radius-2xl: 16px;
-    --radius-3xl: 22px;
+    --ring:      rgba(49, 72, 242, 0.24);
+    --radius:    10px;
+    --radius-lg: 12px;
+    --radius-xl: 14px;
+    --radius-2xl: 22px;
+    --radius-3xl: 30px;
     --shadow-sm: none;
-    --shadow:    0 1px 2px rgba(14, 15, 18, 0.05);
+    --shadow:    0 1px 2px rgba(32, 38, 94, 0.05), 0 8px 24px -14px rgba(32, 38, 94, 0.18);
     --shadow-lg: 0 24px 60px -16px rgba(14, 15, 18, 0.24), 0 2px 8px rgba(14, 15, 18, 0.06);
     --glass:     rgba(255, 255, 255, 0.66);
     --glass-edge: rgba(255, 255, 255, 0.85);
-    --glass-line: rgba(14, 15, 18, 0.09);
-    --glass-active: rgba(14, 15, 18, 0.075);
+    --glass-line: rgba(20, 22, 58, 0.08);
+    --glass-active: rgba(49, 72, 242, 0.13);
     color-scheme: light;
 
     /* Space the floating bottom bar needs on phones. */
@@ -62,33 +67,38 @@
   }
 
   .dark {
-    --bg:        #0B0B0D;
-    --surface:   #121215;
-    --surface-2: #1A1A1E;
-    --surface-3: #25252A;
-    --surface-4: #303036;
-    --border:    #232328;
-    --border-2:  #37373E;
-    --text:      #F4F4F6;
-    --text-2:    #CDCDD3;
-    --muted:     #A0A0AA;
-    --muted-2:   #92929C;
-    --blue:      #8C9BFF;
-    --blue-mid:  #A9B4FF;
-    --blue-dim:  #1A1E3A;
-    --blue-glow: #343D78;
+    --bg:        #0D0F1C;
+    --surface:   #161929;
+    --surface-2: #1E2237;
+    --surface-3: #292E48;
+    --surface-4: #363C5A;
+    --border:    #252A42;
+    --border-2:  #3A4062;
+    --text:      #F3F4FC;
+    --text-2:    #CBCFE6;
+    --muted:     #A0A5C6;
+    --muted-2:   #8F95B8;
+    --blue:      #93A2FF;
+    --blue-mid:  #AEB9FF;
+    --blue-dim:  #232A5C;
+    --blue-glow: #3A4590;
     --blue-light:#A9B4FF;
-    --on-blue:   #0B0B0D;
+    --on-blue:   #0D0F1C;
+    --sun-dim:    #3A2F14;  --sun-ink:    #FFD67A;
+    --coral-dim:  #43221F;  --coral-ink:  #FFA193;
+    --mint-dim:   #12362B;  --mint-ink:   #6FE0B8;
+    --violet-dim: #2D2555;  --violet-ink: #BBA8FF;
+    --blue-ink:   #AEB9FF;
     --success:   #6FCF97;
     --danger:    #FF8A80;
     --yellow:    #E8BE6A;
     --ring:      rgba(140, 155, 255, 0.4);
     --shadow:    none;
     --shadow-lg: 0 24px 60px -12px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(255, 255, 255, 0.04);
-    --glass:     rgba(28, 28, 32, 0.62);
+    --glass:     rgba(28, 32, 54, 0.66);
     --glass-edge: rgba(255, 255, 255, 0.12);
     --glass-line: rgba(255, 255, 255, 0.1);
-    --glass-active: rgba(255, 255, 255, 0.13);
+    --glass-active: rgba(147, 162, 255, 0.2);
     color-scheme: dark;
   }
 
@@ -110,7 +120,7 @@
   body {
     background-color: var(--bg);
     color: var(--text);
-    font-family: var(--font-instrument-sans), ui-sans-serif, system-ui, sans-serif;
+    font-family: var(--font-figtree), ui-sans-serif, system-ui, sans-serif;
     font-size: 15px;
     line-height: 1.55;
     min-height: 100dvh;
@@ -141,7 +151,7 @@
 
   select option, select optgroup { background-color: var(--surface); color: var(--text); }
 
-  input[type="checkbox"], input[type="radio"] { accent-color: var(--text); }
+  input[type="checkbox"], input[type="radio"] { accent-color: var(--blue); }
 
   code, pre, kbd { font-family: var(--font-geist-mono), ui-monospace, monospace; font-size: 0.9em; }
 
@@ -159,12 +169,14 @@
    In the components layer so Tailwind utilities on the element always win. */
 @layer components {
   .font-serif { font-weight: 400; letter-spacing: -0.015em; }
+  .display { font-weight: 800; letter-spacing: -0.035em; line-height: 1.04; }
 
   /* ── Surfaces ── */
   .panel, .panel-sm {
     background: var(--surface);
     border: 1px solid var(--border);
     border-radius: var(--radius-2xl);
+    box-shadow: var(--shadow);
   }
 
   /* A bordered list whose rows are split by hairlines. */
@@ -172,6 +184,7 @@
     background: var(--surface);
     border: 1px solid var(--border);
     border-radius: var(--radius-2xl);
+    box-shadow: var(--shadow);
     overflow: hidden;
   }
   .rows > * + * { border-top: 1px solid var(--border); }
@@ -180,15 +193,15 @@
   .row-link:hover { background: var(--surface-2); }
 
   /* ── Page layout ── */
-  .page { width: 100%; max-width: 72rem; margin-inline: auto; padding: 20px 16px 40px; }
+  .page { width: 100%; max-width: 78rem; margin-inline: auto; padding: 20px 16px 40px; }
   .page-narrow { max-width: 46rem; }
   .page-header { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 24px; }
-  .page-title { font-size: 1.625rem; font-weight: 600; letter-spacing: -0.025em; line-height: 1.15; }
+  .page-title { font-size: 1.75rem; font-weight: 800; letter-spacing: -0.035em; line-height: 1.1; }
   .page-sub { color: var(--muted); margin-top: 6px; max-width: 60ch; }
-  .section-title { font-size: 1.0625rem; font-weight: 600; letter-spacing: -0.012em; color: var(--text); }
+  .section-title { font-size: 1.1875rem; font-weight: 700; letter-spacing: -0.02em; color: var(--text); }
   @media (min-width: 1024px) {
-    .page { padding: 36px 40px 72px; }
-    .page-title { font-size: 2rem; }
+    .page { padding: 28px 40px 72px; }
+    .page-title { font-size: 2.25rem; }
   }
 
   /* Full-width band for public pages. */
@@ -253,10 +266,17 @@
   .btn:active:not(:disabled) { transform: scale(0.975); }
   .btn:disabled, .btn[aria-disabled="true"] { opacity: 0.45; pointer-events: none; }
   .btn svg { flex-shrink: 0; }
-  .btn-primary { background: var(--text); color: var(--bg); }
-  .btn-primary:hover:not(:disabled) { background: color-mix(in srgb, var(--text) 86%, var(--bg)); }
+  .btn-primary { background: var(--blue); color: var(--on-blue); }
+  .btn-primary:hover:not(:disabled) { background: var(--blue-mid); }
+  .dark .btn-primary { background: #4A5FFF; color: #fff; }
+  .dark .btn-primary:hover:not(:disabled) { background: #5E71FF; }
   .btn-ghost { background: var(--surface); color: var(--text); border-color: var(--border-2); }
   .btn-ghost:hover:not(:disabled) { background: var(--surface-2); }
+  /* On coloured scenes: white pill, or an outline that shows the scene through. */
+  .btn-scene { background: #fff; color: #14163A; }
+  .btn-scene:hover:not(:disabled) { background: #E8ECFF; }
+  .btn-scene-line { background: rgba(255, 255, 255, 0.14); color: #fff; border-color: rgba(255, 255, 255, 0.4); }
+  .btn-scene-line:hover:not(:disabled) { background: rgba(255, 255, 255, 0.24); }
   .btn-plain { background: transparent; color: var(--text-2); padding-inline: 12px; }
   .btn-plain:hover:not(:disabled) { background: var(--surface-2); color: var(--text); }
   .btn-danger { background: transparent; color: var(--danger); border-color: color-mix(in srgb, var(--danger) 35%, transparent); }
@@ -292,7 +312,7 @@
   }
   .chip:hover { background: var(--surface-2); color: var(--text); }
   .chip[data-active="true"], .chip[aria-pressed="true"], .chip[aria-current="page"], .chip[aria-selected="true"] {
-    background: var(--text); color: var(--bg); border-color: var(--text);
+    background: var(--blue); color: var(--on-blue); border-color: var(--blue);
   }
 
   /* ── Key/value facts ── */
@@ -302,10 +322,10 @@
   .facts dd { font-weight: 500; text-align: right; min-width: 0; overflow-wrap: anywhere; }
 
   /* ── Figures ── */
-  .figure { font-variant-numeric: tabular-nums; font-weight: 600; letter-spacing: -0.03em; line-height: 1; }
+  .figure { font-variant-numeric: tabular-nums; font-weight: 800; letter-spacing: -0.045em; line-height: 1; }
 
   /* ── Meter ── */
-  .progress-bar { height: 6px; background: var(--surface-3); border-radius: 99px; overflow: hidden; }
+  .progress-bar { height: 10px; background: var(--surface-3); border-radius: 99px; overflow: hidden; }
   .progress-fill { height: 100%; background: var(--blue); border-radius: 99px; transition: width 0.5s cubic-bezier(0.16, 1, 0.3, 1); }
 
   /* ── Glass: used only for the floating mobile bar and the public top bar ── */
@@ -336,7 +356,27 @@
     transition: background-color 0.15s ease, color 0.15s ease;
   }
   .nav-item:hover { background: var(--surface-2); color: var(--text); }
-  .nav-item[data-active="true"] { background: var(--surface-2); color: var(--text); font-weight: 600; }
+  .nav-item[data-active="true"] { background: var(--blue-dim); color: var(--blue-ink); font-weight: 700; }
+
+  /* ── Colour: put one of these on any surface or icon tile ── */
+  .tone-blue   { background: var(--blue-dim);   color: var(--blue-ink); }
+  .tone-sun    { background: var(--sun-dim);    color: var(--sun-ink); }
+  .tone-coral  { background: var(--coral-dim);  color: var(--coral-ink); }
+  .tone-mint   { background: var(--mint-dim);   color: var(--mint-ink); }
+  .tone-violet { background: var(--violet-dim); color: var(--violet-ink); }
+  .icon-tile { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 44px; height: 44px; border-radius: 14px; }
+  .icon-tile > svg { width: 22px; height: 22px; }
+
+  .job-grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); }
+
+  /* A card you can press. */
+  .card-link { transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s ease, border-color 0.2s ease; }
+  .card-link:hover { transform: translateY(-3px); border-color: var(--blue-glow); box-shadow: 0 2px 4px rgba(32, 38, 94, 0.05), 0 22px 40px -22px rgba(32, 38, 94, 0.38); }
+
+  /* ── Pip ── only transforms move, so phones stay smooth ── */
+  .pip-wave { transform-origin: 160px 144px; animation: pipWave 2.4s ease-in-out 3; }
+  .pip-zzz { animation: pipFloat 3s ease-in-out infinite alternate; }
+  .pip-confetti { animation: pipFloat 1.8s ease-in-out infinite alternate; }
 
   /* ── Rendered markdown ── */
   .prose-crew { color: var(--text-2); font-size: 1rem; line-height: 1.7; overflow-wrap: anywhere; }
@@ -388,3 +428,6 @@
 @keyframes sheetOut { from { transform: none; } to { transform: translateY(100%); } }
 @keyframes popIn { from { opacity: 0; transform: scale(0.97); } to { opacity: 1; transform: none; } }
 @keyframes skeleton { from { opacity: 1; } to { opacity: 0.45; } }
+
+@keyframes pipWave { 0%, 60%, 100% { transform: rotate(0); } 15%, 45% { transform: rotate(9deg); } 30% { transform: rotate(-7deg); } }
+@keyframes pipFloat { from { transform: translateY(3px); } to { transform: translateY(-5px); } }

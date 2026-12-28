@@ -2,12 +2,15 @@ import { cache, Suspense } from "react";
 import type { Metadata, ResolvingMetadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { BookMarked, GitMerge, Star, Users } from "lucide-react";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { skillNames } from "@/lib/scoring";
-import { Contributions, profileFacts, ProfileIdentity, SkillTags } from "@/components/profile/profile-parts";
+import { Contributions, hasLanguages, LanguageShare, profileFacts, ProfileHeader, SkillTags } from "@/components/profile/profile-parts";
 import { parseRepos, RepoList } from "@/components/profile/repo-list";
 import { SignalBreakdown } from "@/components/profile/signal-breakdown";
+import { StatTile } from "@/components/ui/stat-tile";
+import { formatNumber } from "@/lib/utils";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -50,50 +53,41 @@ export default async function DeveloperPage({ params }: Props) {
   return (
     <div className="page">
       {isOwner && (
-        <div className="mb-6 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-          <p className="text-[var(--muted)]">This is what other developers see. Your resume and email are left out.</p>
-          <Link href="/profile" className="btn btn-ghost">Back to your profile</Link>
+        <div className="tone-sun mb-5 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-[22px] p-4 sm:px-6">
+          <p className="font-medium text-[var(--text)]">This is what other developers see. Your resume and email are left out.</p>
+          <Link href="/profile" className="btn btn-ghost btn-sm">Back to your profile</Link>
         </div>
       )}
+      <ProfileHeader name={user.name || "Developer"} image={user.image} profile={profile} mood="aurora" pose="code" />
+      <section aria-label="On GitHub" className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <StatTile icon={Star} tone="sun" label="Stars" value={formatNumber(profile.stars ?? 0)} note="On original repos" />
+        <StatTile icon={GitMerge} tone="violet" label="Merged PRs" value={formatNumber(profile.mergedPRs ?? 0)} note="Across GitHub" />
+        <StatTile icon={BookMarked} tone="mint" label="Repos" value={formatNumber(profile.repoCount ?? 0)} note="Forks not counted" />
+        <StatTile icon={Users} tone="coral" label="Followers" value={formatNumber(profile.followers ?? 0)} note="On GitHub" />
+      </section>
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <div className="min-w-0 space-y-6">
-          <section className="panel p-5 sm:p-6">
-            <ProfileIdentity name={user.name} image={user.image} profile={profile} heading />
-            {profile.bio && <p className="mt-5 whitespace-pre-line break-words text-[var(--text-2)]">{profile.bio}</p>}
-          </section>
-
           {repos.length > 0 && (
             <section className="panel p-5 sm:p-6">
-              <h2 className="section-title">Repositories</h2>
-              <div className="mt-1"><RepoList repos={repos} /></div>
+              <h2 className="section-title mb-4">Repositories</h2>
+              <RepoList repos={repos} />
             </section>
           )}
-
+          {(hasLanguages(profile) || skillNames(profile.skills).length > 0) && (
+            <section className="panel p-5 sm:p-6">
+              {skillNames(profile.skills).length > 0 && <><h2 className="section-title mb-4">Skills</h2><SkillTags profile={profile} /></>}
+              {hasLanguages(profile) && <div className={skillNames(profile.skills).length > 0 ? "mt-6 border-t border-[var(--border)] pt-5" : undefined}><h2 className="section-title mb-4">Languages</h2><LanguageShare profile={profile} /></div>}
+            </section>
+          )}
           {profile.githubUsername && (
             <section className="panel p-5 sm:p-6">
-              <div className="flex items-baseline justify-between gap-3">
-                <h2 className="section-title">Contributions</h2>
-                <a href={`https://github.com/${profile.githubUsername}`} target="_blank" rel="noopener noreferrer" className="link">GitHub</a>
-              </div>
+              <h2 className="section-title">Contributions</h2>
               <Suspense fallback={<div className="skeleton mt-4 h-24" />}><Contributions username={profile.githubUsername} emptyText="The chart isn't available from GitHub right now." /></Suspense>
             </section>
           )}
         </div>
-
         <div className="min-w-0 space-y-6">
           <SignalBreakdown profile={profile} />
-          {skillNames(profile.skills).length > 0 && (
-            <section className="panel p-5 sm:p-6">
-              <h2 className="section-title mb-3">Skills</h2>
-              <SkillTags profile={profile} />
-            </section>
-          )}
-          {profile.topLanguages.length > 0 && (
-            <section className="panel p-5 sm:p-6">
-              <h2 className="section-title">Languages on GitHub</h2>
-              <p className="mt-1.5 text-[var(--text-2)]">{profile.topLanguages.join(", ")}</p>
-            </section>
-          )}
           {facts.length > 0 && (
             <section className="panel p-5 sm:p-6">
               <h2 className="section-title">Details</h2>

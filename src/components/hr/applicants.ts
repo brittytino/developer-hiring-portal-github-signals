@@ -6,6 +6,12 @@ import { matchProfileToJob, matchSelect, normalizeSkill, skillNames } from "@/li
 
 export type ApplicantFilters = { status?: string; q?: string; sort?: string };
 
+/** The team's average rating to one decimal, or null when no one has rated. */
+export function averageRating(notes: { rating: number | null }[]) {
+  const given = notes.map((n) => n.rating).filter((r): r is number => r !== null);
+  return given.length ? Math.round((given.reduce((a, b) => a + b, 0) / given.length) * 10) / 10 : null;
+}
+
 /** Everything about a task the hiring side can see. */
 export const taskSelect = {
   title: true, instructions: true, resourceUrl: true, dueAt: true, submissionUrl: true,
@@ -43,12 +49,20 @@ export async function loadApplicants(job: { id: string; skills: string[]; diffic
     where: { jobId: job.id },
     orderBy: { createdAt: "desc" },
     select: {
-      id: true, status: true, createdAt: true,
+      id: true, status: true, createdAt: true, offerResponse: true,
       user: { select: { name: true, email: true, image: true, slug: true, profile: { select: { ...matchSelect, location: true, primaryRole: true, githubUsername: true } } } },
       task: { select: { submittedAt: true, totalScore: true } },
+      teamNotes: { where: { rating: { not: null } }, select: { rating: true } },
+      // The latest change of stage: how long they've been where they are.
+      events: { where: { toStatus: { not: null } }, orderBy: { createdAt: "desc" }, take: 1, select: { createdAt: true } },
     },
   });
-  const all = rows.map((row) => ({ ...row, match: matchProfileToJob(row.user.profile, job) }));
+  const all = rows.map(({ teamNotes, events, ...row }) => ({
+    ...row,
+    match: matchProfileToJob(row.user.profile, job),
+    rating: averageRating(teamNotes),
+    inStageSince: events[0]?.createdAt ?? row.createdAt,
+  }));
 
   const counts = Object.fromEntries(PIPELINE.map((s) => [s, all.filter((a) => a.status === s).length])) as Record<ApplicationStatus, number>;
   const stage = PIPELINE.find((s) => s === status);

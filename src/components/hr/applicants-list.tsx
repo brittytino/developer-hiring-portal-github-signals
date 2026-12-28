@@ -8,8 +8,10 @@ import type { ApplicationStatus } from "@prisma/client";
 import { bulkStartReview } from "@/actions/hr-actions";
 import { ApplicationStatusChanger, AssignTaskDialog, reportBulk, type ApplicationTaskView, type TaskTemplate } from "@/components/application-status-changer";
 import { MatchSkills } from "@/components/hr/match-skills";
+import { RatingValue } from "@/components/hr/rating";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import { Ring } from "@/components/ui/charts";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import type { AssessmentView } from "@/lib/assessments";
@@ -27,12 +29,14 @@ type Applicant = {
   image: string | null;
   slug: string | null;
   location: string | null;
+  rating: number | null;
   task: ApplicationTaskView | null;
 };
 type Selectable = { id: string; status: ApplicationStatus; submitted: boolean };
 
 /** The server handles at most this many at once. */
 const MAX_BULK = 200;
+const MAX_COMPARE = 4;
 const people = (n: number) => `${n} applicant${n === 1 ? "" : "s"}`;
 
 export function ApplicantsList({
@@ -79,7 +83,7 @@ export function ApplicantsList({
       done();
     });
 
-  if (applicants.length === 0) return <EmptyState title="No one matches">Try a different search or stage.</EmptyState>;
+  if (applicants.length === 0) return <EmptyState pose="search" title="No one matches">Try a different search or stage.</EmptyState>;
 
   return (
     <>
@@ -102,7 +106,11 @@ export function ApplicantsList({
         <div className="panel sticky top-[calc(var(--topbar)+8px)] z-20 mb-3 flex flex-wrap items-center gap-2 p-3">
           <Button size="sm" disabled={toAssign.length === 0} onClick={() => setAssignOpen(true)}>Set a task for {toAssign.length}</Button>
           <Button size="sm" variant="ghost" disabled={toReview.length === 0} onClick={() => setReviewOpen(true)}>Start review for {toReview.length}</Button>
+          {chosen.length >= 2 && chosen.length <= MAX_COMPARE
+            ? <Link href={`/hr/compare?job=${jobId}&ids=${chosen.map((a) => a.id).join(",")}`} className="btn btn-ghost btn-sm">Compare {chosen.length}</Link>
+            : <Button size="sm" variant="ghost" disabled>Compare</Button>}
           <button type="button" className="btn btn-plain btn-sm" onClick={() => setSelected(new Set())}>Clear</button>
+          {(chosen.length < 2 || chosen.length > MAX_COMPARE) && <p className="w-full px-1 text-sm text-[var(--muted)]">Select 2 to {MAX_COMPARE} people to compare them side by side.</p>}
           {(toReview.length < chosen.length || toAssign.length < chosen.length) && (
             <p className="w-full px-1 text-sm text-[var(--muted)]">Review starts from Applied. Tasks can be set until the interview.</p>
           )}
@@ -113,19 +121,26 @@ export function ApplicantsList({
         {applicants.map((a) => (
           <li key={a.id} className={cn("flex gap-3 p-4 sm:gap-4 sm:p-5", selected.has(a.id) && "bg-[var(--surface-2)]")}>
             <input type="checkbox" className="mt-3 h-[18px] w-[18px] shrink-0" aria-label={`Select ${a.name ?? "applicant"}`} checked={selected.has(a.id)} onChange={() => toggle(a.id)} />
-            <Avatar src={a.image} name={a.name} size={42} className="max-sm:hidden" />
+            <Avatar src={a.image} name={a.name} size={48} className="max-sm:hidden" />
             <div className="min-w-0 flex-1">
-              <div className="flex items-baseline justify-between gap-3">
-                <h3 className="min-w-0 text-[1.0625rem] font-semibold leading-snug">
-                  {a.slug ? <Link href={`/hr/candidates/${a.slug}`} className="hover:underline">{a.name ?? "Unnamed"}</Link> : a.name ?? "Unnamed"}
-                </h3>
-                <p className={cn("shrink-0 font-semibold", statusColor(a.status))}>{STAGE_LABEL[a.status]}</p>
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <h3 className="text-[1.0625rem] font-bold leading-snug">
+                    {a.slug ? <Link href={`/hr/candidates/${a.slug}`} className="hover:underline">{a.name ?? "Unnamed"}</Link> : a.name ?? "Unnamed"}
+                  </h3>
+                  <p className="text-sm text-[var(--muted)] [overflow-wrap:anywhere]">{[a.email, a.location].filter(Boolean).join(", ")}</p>
+                  <p className="mt-1 flex flex-wrap items-center gap-x-3 text-sm">
+                    <span className={cn("font-bold", statusColor(a.status))}>{STAGE_LABEL[a.status]}</span>
+                    <span className="text-[var(--muted)]">Applied {timeAgo(a.createdAt).replace(/^(Today|Yesterday)$/, (d) => d.toLowerCase())}</span>
+                    {a.rating !== null && <RatingValue value={a.rating} />}
+                  </p>
+                </div>
+                <Ring value={a.match.score} size={64} stroke={7} label={`${matchLabel(a.match.score)}, ${a.match.score}%`}><span className="figure text-xl">{a.match.score}</span></Ring>
               </div>
-              <p className="text-sm text-[var(--muted)] [overflow-wrap:anywhere]">{[a.email, a.location].filter(Boolean).join(", ")}</p>
 
-              <p className="mt-3 font-medium">{matchLabel(a.match.score)}, {a.match.score}%</p>
-              <p className="mb-1.5 text-sm text-[var(--muted)]">
-                {[a.match.skillFit !== null && `Skills ${a.match.skillFit}`, `Signal ${a.match.signal}`, a.match.experienceFit !== null && `Level ${a.match.experienceFit}`].filter(Boolean).join(", ")}. Applied {timeAgo(a.createdAt).replace(/^(Today|Yesterday)$/, (d) => d.toLowerCase())}
+              <p className="mb-1.5 mt-3">
+                <span className="font-semibold">{matchLabel(a.match.score)}.</span>{" "}
+                <span className="text-sm text-[var(--muted)]">{[a.match.skillFit !== null && `Skills ${a.match.skillFit}`, `Signal ${a.match.signal}`, a.match.experienceFit !== null && `Level ${a.match.experienceFit}`].filter(Boolean).join(", ")}</span>
               </p>
               <MatchSkills match={a.match} />
 

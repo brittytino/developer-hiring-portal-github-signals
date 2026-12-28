@@ -64,7 +64,7 @@ export default async function LandingPage() {
       prisma.job.findMany({
         where: live,
         orderBy: { createdAt: "desc" },
-        take: 5,
+        take: 6,
         select: {
           id: true, slug: true, title: true, company: true, logoUrl: true, location: true, salary: true,
           difficulty: true, workType: true, isRemote: true, skills: true, createdAt: true,

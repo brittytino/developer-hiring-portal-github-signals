@@ -5,7 +5,7 @@ import { prisma } from "@/lib/db";
 import { localPath } from "@/lib/profile-links";
 import { formatDate } from "@/lib/utils";
 import { SettingsClient } from "@/components/profile/SettingsClient";
-import { PageHeader } from "@/components/ui/page-header";
+import { PageHero } from "@/components/ui/page-hero";
 
 export const metadata: Metadata = { title: "Settings | Crew" };
 
@@ -21,7 +21,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
 
   return (
     <div className="page page-narrow">
-      <PageHeader title="Settings" how="settings" />
+      <PageHero title="Settings" sub="Your account, your data, your call." how="settings" mood="dusk" pose="shield" />
       <SettingsClient
         name={account.name ?? ""}
         email={account.email ?? ""}

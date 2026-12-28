@@ -35,10 +35,10 @@ export function RoleSelector({ userId, name, currentRole, isSelf }: { userId: st
       router.refresh();
     });
 
-  if (isSelf) return <p className="font-medium max-sm:ml-[58px]">{ROLES[currentRole].label}</p>;
+  if (isSelf) return <p className="font-medium w-40 max-lg:ml-16">{ROLES[currentRole].label}</p>;
   return (
     <>
-      <select aria-label={`Role for ${name}`} value={currentRole} onChange={(e) => setNext(e.target.value as UserRole)} className="field w-40 max-sm:ml-[58px]">
+      <select aria-label={`Role for ${name}`} value={currentRole} onChange={(e) => setNext(e.target.value as UserRole)} className="field w-40 max-lg:ml-16">
         {Object.entries(ROLES).map(([value, { label }]) => <option key={value} value={value}>{label}</option>)}
       </select>
       <Dialog open={!!next} onOpenChange={(o) => !o && !pending && close()}>

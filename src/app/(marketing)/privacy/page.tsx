@@ -21,7 +21,9 @@ export default function PrivacyPage() {
               <ul>
                 <li><strong>GitHub profile data.</strong> Your repositories, languages, stars, followers, merged pull requests, commit counts and contribution graph. This is public data unless you add a personal token, which also lets us count private repositories you own.</li>
                 <li><strong>Account information.</strong> Your name, photo and email address from your GitHub account.</li>
-                <li><strong>What you add.</strong> Your profile details, resume, applications and task submissions, and a GitHub token if you choose to save one.</li>
+                <li><strong>What you add.</strong> Your profile details, resume, applications and task submissions, job alerts, and a GitHub token if you choose to save one.</li>
+                <li><strong>Conversations.</strong> Messages between you and hiring teams, interview times, and your answers to interviews and offers.</li>
+                <li><strong>Hiring notes.</strong> Notes and ratings that a hiring team writes about an application. Only that team and Crew admins can see them. They are not part of the data download in Settings; email us to ask about them.</li>
                 <li><strong>Usage data.</strong> Page visits, measured with Vercel Analytics, and the status of your applications.</li>
               </ul>
             </>
@@ -42,8 +44,8 @@ export default function PrivacyPage() {
           title: "Who can see your data",
           body: (
             <ul>
-              <li><strong>Hiring teams</strong> see your profile, resume and contact email when you apply to a role they own or help manage.</li>
-              <li><strong>Crew admins</strong> can see all candidate profiles.</li>
+              <li><strong>Hiring teams</strong> see your profile, resume and contact email when you apply to a role they own or help manage. Everyone managing that role shares the same conversation with you.</li>
+              <li><strong>Crew admins</strong> can see all candidate profiles, and the applications, conversations and notes on every role.</li>
               <li><strong>Other signed-in developers</strong> can open your Crew profile page if they have its link. It does not show your email address.</li>
             </ul>
           ),

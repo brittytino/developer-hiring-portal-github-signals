@@ -29,7 +29,7 @@ export function RequestReviewForm({ requestId, name }: { requestId: string; name
   };
 
   return (
-    <div className="mt-4 border-t border-[var(--border)] pt-4">
+    <div className="border-t border-[var(--border)] pt-5 lg:col-span-2">
       <label className="label" htmlFor={`note-${requestId}`}>Note to them (optional)</label>
       <textarea id={`note-${requestId}`} className="field-area min-h-[5rem]" maxLength={2000} value={note} onChange={(e) => setNote(e.target.value)} />
       <p className="hint">They&apos;ll see this next to your decision.</p>

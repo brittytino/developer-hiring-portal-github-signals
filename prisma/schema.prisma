@@ -125,6 +125,11 @@ model User {
   tasksReviewed                ApplicationTask[]     @relation("TaskReviewedBy")
   assessmentsCreated           Assessment[]          @relation("AssessmentCreatedBy")
   notifications                Notification[]
+  messagesSent                 Message[]
+  interviewsCreated            Interview[]
+  applicationNotes             ApplicationNote[]
+  applicationEvents            ApplicationEvent[]
+  jobAlerts                    JobAlert[]
   userSubscription             UserSubscription?
 
   @@index([role])
@@ -210,6 +215,7 @@ model Job {
   publishedAt  DateTime?
   closedAt     DateTime?
   expiresAt    DateTime?
+  viewCount    Int           @default(0)
   postedById   String
   createdAt    DateTime      @default(now())
   updatedAt    DateTime      @updatedAt
@@ -253,6 +259,15 @@ model Application {
   user User             @relation(fields: [userId], references: [id], onDelete: Cascade)
   job  Job              @relation(fields: [jobId], references: [id], onDelete: Cascade)
   task ApplicationTask?
+
+  /// The candidate's answer to an offer: "accepted" or "declined".
+  offerResponse    String?
+  offerRespondedAt DateTime?
+
+  messages   Message[]
+  interviews Interview[]
+  teamNotes  ApplicationNote[]
+  events     ApplicationEvent[]
 
   @@unique([userId, jobId])
   @@index([jobId])
@@ -410,4 +425,103 @@ model Assessment {
   tasks     ApplicationTask[]
 
   @@index([jobId])
+}
+
+// Conversation between a candidate and the hiring team of one application.
+model Message {
+  id            String    @id @default(cuid())
+  applicationId String
+  senderId      String
+  body          String    @db.Text
+  /// Set when the other side opens the conversation.
+  readAt        DateTime?
+  createdAt     DateTime  @default(now())
+
+  application Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  sender      User        @relation(fields: [senderId], references: [id], onDelete: Cascade)
+
+  @@index([applicationId, createdAt])
+}
+
+enum InterviewStatus {
+  proposed
+  confirmed
+  declined
+  cancelled
+}
+
+// A time proposed by the hiring team; the candidate confirms or declines it.
+model Interview {
+  id              String          @id @default(cuid())
+  applicationId   String
+  title           String
+  startsAt        DateTime
+  durationMinutes Int             @default(45)
+  /// Video link or address.
+  location        String?
+  note            String?         @db.Text
+  status          InterviewStatus @default(proposed)
+  /// The candidate's message when they decline.
+  responseNote    String?         @db.Text
+  createdById     String?
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  application Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  createdBy   User?       @relation(fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([applicationId])
+  @@index([startsAt])
+}
+
+// Private to the hiring team. Never shown to the candidate.
+model ApplicationNote {
+  id            String   @id @default(cuid())
+  applicationId String
+  authorId      String
+  body          String   @db.Text
+  /// 1 to 5, optional.
+  rating        Int?
+  createdAt     DateTime @default(now())
+
+  application Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  author      User        @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@index([applicationId, createdAt])
+}
+
+// What happened to an application and when: feeds the timeline and hiring analytics.
+model ApplicationEvent {
+  id            String             @id @default(cuid())
+  applicationId String
+  actorId       String?
+  /// "applied", "status", "task_assigned", "task_submitted", "interview_proposed",
+  /// "interview_confirmed", "interview_declined", "interview_cancelled", "offer_accepted", "offer_declined"
+  type          String             @db.VarChar(40)
+  toStatus      ApplicationStatus?
+  createdAt     DateTime           @default(now())
+
+  application Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  actor       User?       @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([applicationId, createdAt])
+  @@index([createdAt])
+}
+
+// A saved search. When a matching role goes live its owner gets a notification.
+model JobAlert {
+  id         String         @id @default(cuid())
+  userId     String
+  name       String
+  query      String?
+  skills     String[]
+  difficulty JobDifficulty?
+  workType   WorkType?
+  remoteOnly Boolean        @default(false)
+  isActive   Boolean        @default(true)
+  createdAt  DateTime       @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }

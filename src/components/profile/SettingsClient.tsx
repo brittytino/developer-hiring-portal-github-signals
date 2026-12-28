@@ -5,9 +5,11 @@ import Link from "next/link";
 import { unstable_rethrow, useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
 import { toast } from "sonner";
+import { Briefcase, Download, Moon, Palette, Sun, Trash2, UserRound, type LucideIcon } from "lucide-react";
 import { updateUserField } from "@/actions/profile-actions";
 import { deleteAccount, updateAccountEmail } from "@/actions/update-account";
 import { Button } from "@/components/ui/button";
+import { IconTile, type Tone } from "@/components/ui/stat-tile";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 
 type Role = "candidate" | "hr" | "admin";
@@ -26,7 +28,7 @@ export function SettingsClient({ name, email, role, githubUsername, memberSince,
   return (
     <div className="space-y-6">
       <section className="panel p-5 sm:p-6">
-        <h2 className="section-title mb-5">Account</h2>
+        <div className="mb-5 flex items-center gap-3.5"><IconTile icon={UserRound} tone="blue" /><h2 className="section-title">Account</h2></div>
         <div className="space-y-5">
           <SaveField
             key={`name-${name}`}
@@ -56,35 +58,38 @@ export function SettingsClient({ name, email, role, githubUsername, memberSince,
       </section>
 
       <section className="panel flex flex-wrap items-center justify-between gap-4 p-5 sm:p-6">
-        <h2 className="section-title">Theme</h2>
+        <div className="flex items-center gap-3.5"><IconTile icon={Palette} tone="sun" /><h2 className="section-title">Theme</h2></div>
         <ThemeChoice />
       </section>
 
       {role === "candidate" && (
-        <Row title="Hiring for a team?" action={<Link href="/hiring-access" className="btn btn-ghost">Hiring access</Link>}>
+        <Row icon={Briefcase} tone="violet" title="Hiring for a team?" action={<Link href="/hiring-access" className="btn btn-ghost">Hiring access</Link>}>
           Ask to turn this account into a hiring account.
         </Row>
       )}
 
-      <Row title="Your data" action={<a href="/api/export" download className="btn btn-ghost">Download</a>}>
+      <Row icon={Download} tone="mint" title="Your data" action={<a href="/api/export" download className="btn btn-ghost">Download</a>}>
         {role === "candidate" ? "Your account, profile, applications and saved jobs in one JSON file." : "Your account and the jobs you posted in one JSON file."}
       </Row>
 
-      <Row title="Delete account" action={<DeleteAccount role={role} />}>
+      <Row icon={Trash2} tone="coral" title="Delete account" action={<DeleteAccount role={role} />}>
         {role === "candidate" ? "Removes your profile, resume and applications for good." : "Removes your account for good. Jobs you own have to be transferred first."}
       </Row>
     </div>
   );
 }
 
-function Row({ title, action, children }: { title: string; action: ReactNode; children: ReactNode }) {
+function Row({ icon, tone, title, action, children }: { icon: LucideIcon; tone: Tone; title: string; action: ReactNode; children: ReactNode }) {
   return (
     <section className="panel flex flex-wrap items-center justify-between gap-4 p-5 sm:flex-nowrap sm:p-6">
-      <div className="min-w-0">
-        <h2 className="section-title">{title}</h2>
-        <p className="mt-1 text-[var(--muted)]">{children}</p>
+      <div className="flex min-w-0 items-start gap-3.5">
+        <IconTile icon={icon} tone={tone} />
+        <div className="min-w-0">
+          <h2 className="section-title">{title}</h2>
+          <p className="mt-1 text-[var(--muted)]">{children}</p>
+        </div>
       </div>
-      <div className="shrink-0">{action}</div>
+      <div className="shrink-0 max-sm:pl-[58px]">{action}</div>
     </section>
   );
 }
@@ -151,7 +156,7 @@ function ThemeChoice() {
     <div className="flex gap-2" role="group" aria-label="Theme">
       {(["light", "dark"] as const).map((t) => (
         <button key={t} type="button" className="chip" aria-pressed={mounted && resolvedTheme === t} onClick={() => setTheme(t)}>
-          {t === "light" ? "Light" : "Dark"}
+          {t === "light" ? <><Sun className="h-4 w-4" />Light</> : <><Moon className="h-4 w-4" />Dark</>}
         </button>
       ))}
     </div>

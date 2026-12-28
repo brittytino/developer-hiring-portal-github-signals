@@ -5,7 +5,9 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { addJobManager, removeJobManager } from "@/actions/hr-actions";
 import { Avatar } from "@/components/ui/avatar";
+import { Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { IconTile } from "@/components/ui/stat-tile";
 
 type Person = { id: string; name: string | null; email: string | null; image: string | null };
 
@@ -25,16 +27,20 @@ export function JobManagersPanel({ jobId, managers, candidates }: { jobId: strin
 
   return (
     <section id="managers" className="panel mt-8 p-5 sm:p-6">
-      <h2 className="section-title">Job managers</h2>
-      <p className="mt-1 max-w-[60ch] text-[var(--muted)]">
-        Recruiters who help with this role. They can see applicants and resumes and move people through the stages. They can&apos;t edit or delete the role.
-      </p>
-
+      <div className="flex items-start gap-4">
+        <IconTile icon={Users} tone="sun" className="h-12 w-12" />
+        <div>
+          <h2 className="section-title">Job managers</h2>
+          <p className="mt-0.5 max-w-[60ch] text-[var(--muted)]">
+            Recruiters who help with this role. They can see applicants and resumes and move people through the stages. They can&apos;t edit or delete the role.
+          </p>
+        </div>
+      </div>
       {managers.length > 0 && (
         <ul className="divide-theme mt-3">
           {managers.map((m) => (
             <li key={m.id} className="flex items-center gap-3 py-3">
-              <Avatar src={m.image} name={m.name} size={36} />
+              <Avatar src={m.image} name={m.name} size={42} />
               <div className="min-w-0 flex-1">
                 <p className="truncate font-medium">{m.name ?? "Unnamed"}</p>
                 {m.email && <p className="truncate text-sm text-[var(--muted)]">{m.email}</p>}

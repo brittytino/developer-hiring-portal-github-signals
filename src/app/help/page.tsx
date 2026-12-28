@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Pip } from "@/components/art/pip";
 import { HelpTopics, type HelpTopic } from "@/components/marketing/help-topics";
 
 export const metadata: Metadata = {
@@ -44,6 +45,9 @@ const TOPICS: HelpTopic[] = [
       { q: "How long until I hear back?", a: "That is up to each team, and we can't promise a time. You are notified in Crew and by email whenever your application moves, including if it is closed.", link: { href: "/applications", label: "Check your applications" } },
       { q: "How do assessment tasks work?", a: "The team sends you a brief with a deadline. Submit a link to your work on the Applications page. You can change your submission until the deadline passes or it is reviewed. Passing moves you to interview." },
       { q: "I missed a task deadline", a: "The form closes at the deadline. Contact the hiring team and ask for more time. They can move the date if you haven't submitted yet." },
+      { q: "Can Crew tell me about new roles?", a: "Yes. Create a job alert with your skills, level or job type. When a role that meets every rule goes live, you get one notification.", link: { href: "/alerts", label: "Set a job alert" } },
+      { q: "How do I write to a hiring team?", a: "The team starts the conversation. Once they have written to you, you can reply from Messages.", link: { href: "/messages", label: "Open messages" } },
+      { q: "How do interviews work?", a: "After you pass the task, the team proposes a time. Confirm it, or decline with a note about what would suit you. You can add a confirmed interview to your calendar.", link: { href: "/interviews", label: "Open interviews" } },
       { q: "How do I save a role for later?", a: "Tap the bookmark on it. Saved roles are private to you, but saving doesn't keep a role open.", link: { href: "/jobs", label: "Browse roles" } },
     ],
   },
@@ -56,6 +60,8 @@ const TOPICS: HelpTopic[] = [
       { q: "Can I edit a job after it's posted?", a: "Yes, at any time, if you posted it. Changes to a job are recorded in its history. Job managers can work with applicants but can't edit the job." },
       { q: "Which candidates can I see?", a: "People who applied to a job you own or help manage. You can't browse everyone on Crew." },
       { q: "Why can't I move someone to interview?", a: "They need to pass an assessment task first. An offer is only possible from the interview stage." },
+      { q: "How do I arrange an interview?", a: "Once someone has passed the assessment, propose a time from their application. They confirm it, or decline with a note so you can suggest another. Times are shown in IST.", link: { href: "/interviews", label: "Open interviews" } },
+      { q: "Can I message applicants?", a: "Yes. Open Messages and write to anyone who applied to a role you own or manage. Everyone managing the role sees the same conversation.", link: { href: "/messages", label: "Open messages" } },
       { q: "How do I add a company logo?", a: "Upload it in the job form, up to 2 MB. Without one, the company's initials are shown." },
     ],
   },
@@ -73,13 +79,15 @@ const TOPICS: HelpTopic[] = [
 
 export default function HelpPage() {
   return (
-    <div className="page max-w-[52rem]">
-      <h1 className="mb-6 mt-2 font-serif text-[2.75rem] font-normal leading-[1.05] tracking-tight sm:text-6xl">Help</h1>
+    <div className="page max-w-[72rem]">
       <HelpTopics topics={TOPICS} />
-      <section className="mt-12 border-t border-[var(--border)] pt-8">
-        <h2 className="section-title">Still stuck?</h2>
-        <p className="mt-1 text-[var(--muted)]">Email us with your GitHub username and what you were trying to do.</p>
-        <a href={`mailto:${SUPPORT}`} className="link mt-3 inline-block break-all">{SUPPORT}</a>
+      <section className="tone-sun mt-12 flex items-end gap-4 overflow-hidden rounded-[26px] pl-6 sm:pl-10">
+        <div className="min-w-0 flex-1 py-7 sm:py-10">
+          <h2 className="display text-[1.75rem] text-[var(--text)] sm:text-4xl">Still stuck?</h2>
+          <p className="mt-2 max-w-[40ch] text-[1.0625rem] text-[var(--text-2)]">Email us with your GitHub username and what you were trying to do.</p>
+          <a href={`mailto:${SUPPORT}`} className="link mt-3 inline-block break-all text-[1.0625rem] font-bold">{SUPPORT}</a>
+        </div>
+        <Pip pose="mail" shadow={false} className="w-[116px] sm:mr-10 sm:w-[190px]" />
       </section>
     </div>
   );

@@ -3,7 +3,9 @@
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+import { Lock, LockKeyhole, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { IconTile } from "@/components/ui/stat-tile";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 
 const OFFLINE = "Couldn't reach Crew. Check your connection and try again.";
@@ -38,10 +40,10 @@ export function SyncNow() {
   };
 
   return (
-    <div className="mt-4 shrink-0 sm:mt-0 sm:max-w-[20rem] sm:text-right">
-      <Button onClick={run} loading={busy} className="w-full sm:w-auto">{busy ? "Syncing" : "Sync now"}</Button>
-      {error && <p role="alert" className="form-error mt-2">{error}</p>}
-    </div>
+    <>
+      <button type="button" onClick={run} disabled={busy} className="btn btn-scene"><RefreshCw className={busy ? "h-4 w-4 animate-spin" : "h-4 w-4"} />{busy ? "Syncing" : "Sync now"}</button>
+      {error && <p role="alert" className="order-last w-full rounded-xl bg-[var(--surface)] px-3 py-2 text-sm font-semibold text-[var(--danger)]">{error}</p>}
+    </>
   );
 }
 
@@ -78,8 +80,8 @@ export function PrivateRepos({ connected }: { connected: boolean }) {
 
   return (
     <section className="panel p-5 sm:p-6">
-      <h2 className="section-title">Private repos</h2>
-      <p className="mt-1 text-[var(--muted)]">
+      <div className="flex items-center gap-3.5"><IconTile icon={connected ? LockKeyhole : Lock} tone={connected ? "mint" : "violet"} /><h2 className="section-title">Private repos</h2></div>
+      <p className="mt-3 text-[var(--muted)]">
         {connected
           ? "Counted, using the read-only token you added. Their names are never shown on your profile."
           : "Not counted. Add a read-only token if most of your work is private. Repo names are never shown on your profile."}
@@ -104,7 +106,7 @@ export function PrivateRepos({ connected }: { connected: boolean }) {
               <DialogTitle>Count your private repos</DialogTitle>
               <DialogDescription>Crew reads names, languages, stars and dates. It never reads your code.</DialogDescription>
             </DialogHeader>
-            <ol className="list-decimal space-y-2 pl-5 text-[var(--text-2)]">
+            <ol className="list-decimal space-y-2 rounded-2xl bg-[var(--surface-2)] py-4 pl-9 pr-4 text-[var(--text-2)] marker:font-bold marker:text-[var(--blue-ink)]">
               <li>Open <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer" className="link">a new fine-grained token</a> on GitHub.</li>
               <li>Under repository access, choose <strong className="font-semibold text-[var(--text)]">All repositories</strong>.</li>
               <li>Leave permissions at <strong className="font-semibold text-[var(--text)]">Metadata, read-only</strong>. Nothing else is needed.</li>

@@ -3,10 +3,11 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { ChevronDown, ExternalLink } from "lucide-react";
+import { ChevronDown, ClipboardCheck, ClipboardList, ClipboardX, ExternalLink } from "lucide-react";
 import { submitTask } from "@/actions/task-actions";
 import { cn, formatDateTime as fmt } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { IconTile, type Tone } from "@/components/ui/stat-tile";
 import type { AssessmentView } from "@/lib/assessments";
 import { AssessmentBrief } from "@/components/assessment-brief";
 
@@ -57,34 +58,35 @@ export function CandidateTaskCard({
   const canSubmit = task.reviewStatus === "pending" && !overdue;
   const showForm = canSubmit && (!task.submittedAt || editing);
 
-  const status =
+  const status: { text: string; cls: string; tone: Tone; icon: typeof ClipboardList } =
     task.reviewStatus === "passed"
-      ? { text: "Passed", cls: "text-[var(--success)]" }
+      ? { text: "Passed", cls: "text-[var(--mint-ink)]", tone: "mint", icon: ClipboardCheck }
       : task.reviewStatus === "failed"
-        ? { text: "Not passed this time", cls: "text-[var(--muted)]" }
+        ? { text: "Not passed this time", cls: "text-[var(--muted)]", tone: "coral", icon: ClipboardX }
         : task.submittedAt
-          ? { text: `Submitted ${fmt(task.submittedAt)} IST, waiting for review`, cls: "text-[var(--text-2)]" }
+          ? { text: `Submitted ${fmt(task.submittedAt)} IST, waiting for review`, cls: "text-[var(--text-2)]", tone: "mint", icon: ClipboardCheck }
           : overdue
-            ? { text: "The deadline has passed", cls: "text-[var(--danger)]" }
-            : { text: `Due ${fmt(task.dueAt)} IST`, cls: "text-[var(--text)]" };
+            ? { text: "The deadline has passed", cls: "text-[var(--danger)]", tone: "coral", icon: ClipboardX }
+            : { text: `Due ${fmt(task.dueAt)} IST`, cls: "text-[var(--sun-ink)]", tone: "sun", icon: ClipboardList };
 
   return (
     <div
       ref={cardRef}
       id={`task-${applicationId}`}
-      className={cn("mt-4 rounded-xl bg-[var(--surface-2)] scroll-mt-24", focus && "outline-2 outline-[var(--blue)]")}
+      className={cn("scroll-mt-24 overflow-hidden rounded-[18px] border border-[var(--border)]", focus && "outline-2 outline-[var(--blue)]")}
     >
-      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="flex w-full items-center justify-between gap-3 p-4 text-left">
-        <span className="min-w-0">
-          <span className="block font-semibold">{task.title}</span>
-          <span className={cn("block text-sm font-medium", status.cls)}>{status.text}</span>
+      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="flex w-full items-center gap-3.5 bg-[var(--surface-2)] p-4 text-left">
+        <IconTile icon={status.icon} tone={status.tone} />
+        <span className="min-w-0 flex-1">
+          <span className="block font-bold leading-snug">{task.title}</span>
+          <span className={cn("block text-sm font-semibold", status.cls)}>{status.text}</span>
         </span>
         <ChevronDown className={cn("h-5 w-5 shrink-0 text-[var(--muted)] transition-transform", open && "rotate-180")} />
         <span className="sr-only">{open ? "Hide task" : "Show task"}</span>
       </button>
 
       {open && (
-        <div className="space-y-6 border-t border-[var(--border)] p-4">
+        <div className="space-y-6 p-4 sm:p-6">
           <div>
             {task.assessment ? (
               <AssessmentBrief assessment={task.assessment} />
@@ -102,7 +104,7 @@ export function CandidateTaskCard({
           </div>
 
           {task.submittedAt && !editing && (
-            <div className="rounded-xl bg-[var(--surface)] p-4">
+            <div className="rounded-2xl bg-[var(--mint-dim)] p-4">
               <h3 className="section-title mb-1.5">Your submission</h3>
               <a href={task.submissionUrl ?? "#"} target="_blank" rel="noopener noreferrer" className="link inline-flex items-center gap-1.5 break-all">
                 {task.submissionUrl} <ExternalLink className="h-3.5 w-3.5 shrink-0" />
@@ -124,7 +126,7 @@ export function CandidateTaskCard({
 
           {showForm && (
             <form
-              className="space-y-4"
+              className="space-y-4 border-t border-[var(--border)] pt-6"
               onSubmit={(e) => {
                 e.preventDefault();
                 const f = new FormData(e.currentTarget);
@@ -145,6 +147,7 @@ export function CandidateTaskCard({
                 });
               }}
             >
+              <h3 className="section-title">{task.submittedAt ? "Change your submission" : "Hand it in"}</h3>
               <div>
                 <label className="label" htmlFor={`sub-url-${applicationId}`}>Repository or source archive link</label>
                 <input

@@ -3,21 +3,26 @@
 import { useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Plus, X } from "lucide-react";
+import { Clock3, CopyPlus, Eye, EyeOff, PencilLine, Plus, Target, Trash2, X } from "lucide-react";
 import { saveAssessment, setAssessmentActive, deleteAssessment } from "@/actions/assessment-actions";
 import { AssessmentBrief } from "@/components/assessment-brief";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/ui/empty-state";
-import { PageHeader } from "@/components/ui/page-header";
+import { Ring, ShareBar } from "@/components/ui/charts";
+import { PageHero } from "@/components/ui/page-hero";
 import { ASSESSMENT_TEMPLATES } from "@/lib/assessment-templates";
 import type { AssessmentView } from "@/lib/assessments";
+import { cn } from "@/lib/utils";
 
 export type ManagedAssessment = AssessmentView & {
   isActive: boolean;
   jobId: string | null;
   jobLabel: string | null;
+  /** Every time it has been set, by anyone. One that has been used can only be hidden. */
   usedCount: number;
+  /** On the roles this person works on. */
+  results: { set: number; submitted: number; toScore: number; passed: number; scored: number };
   canEdit: boolean;
 };
 
@@ -78,6 +83,8 @@ function toDraft(a: ManagedAssessment): Draft {
   };
 }
 
+const PARTS = ["var(--blue)", "var(--mint)", "var(--sun)", "var(--coral)", "var(--violet)"];
+
 const lines = (s: string) => s.split("\n").map((l) => l.replace(/^\s*(?:[-*•]|\d+[.)])\s+/, "").trim()).filter(Boolean);
 
 function draftToView(d: Draft): AssessmentView {
@@ -105,6 +112,10 @@ export function AssessmentsManager({ assessments, jobs, isAdmin }: { assessments
   const canCreate = isAdmin || jobs.length > 0;
   const create = () => setEditing({ ...EMPTY, jobId: isAdmin ? "" : jobs[0]?.id ?? "" });
 
+  const duplicate = (a: ManagedAssessment) =>
+    setEditing({ ...toDraft(a), id: undefined, title: `${a.title} (copy)`.slice(0, 150), jobId: jobs.some((j) => j.id === a.jobId) || (isAdmin && !a.jobId) ? a.jobId ?? "" : jobs[0]?.id ?? "", isActive: true });
+  const toScore = assessments.reduce((n, a) => n + a.results.toScore, 0);
+
   const run = (action: () => Promise<{ error?: string; success?: boolean }>, message: string) =>
     startTransition(async () => {
       const res = await action();
@@ -116,51 +127,76 @@ export function AssessmentsManager({ assessments, jobs, isAdmin }: { assessments
 
   return (
     <>
-      <PageHeader title="Assessments" sub="Tasks you can set for applicants, each with its own scoring." how="assessments">
-        {canCreate && <button type="button" className="btn btn-primary btn-sm" onClick={create}>New assessment</button>}
-      </PageHeader>
+      <PageHero
+        title="Assessments" how="assessments" pose="trophy" mood="aurora"
+        sub={toScore > 0 ? `${toScore} ${toScore === 1 ? "submission is" : "submissions are"} waiting for a score.` : "Write a task and how you'll score it once, then set it for anyone who applies."}
+      >
+        {canCreate && <button type="button" className="btn btn-scene" onClick={create}>New assessment</button>}
+      </PageHero>
 
       {!canCreate && assessments.length > 0 && <p className="mb-4 text-[var(--muted)]">Post a role first, then you can write an assessment for it.</p>}
 
       {assessments.length === 0 ? (
-        <EmptyState title="No assessments yet" action={canCreate && <button type="button" className="btn btn-primary" onClick={create}>New assessment</button>}>
-          {canCreate ? "Write a task and how you'll score it once, then set it for as many applicants as you like." : "Post a role first, then you can write an assessment for it."}
+        <EmptyState pose="code" title="No assessments yet" action={canCreate && <button type="button" className="btn btn-primary" onClick={create}>New assessment</button>}>
+          {canCreate ? "Start from one of our examples and change what you need." : "Post a role first, then you can write an assessment for it."}
         </EmptyState>
       ) : (
-        <ul className="rows">
-          {assessments.map((a) => (
-            <li key={a.id} className="p-4 sm:p-5">
-              <div className="flex items-baseline justify-between gap-4">
-                <h2 className="min-w-0 text-[1.0625rem] font-semibold leading-snug">{a.title}</h2>
-                {!a.isActive && <p className="shrink-0 text-[var(--muted)]">Hidden</p>}
-              </div>
-              <p className="text-[var(--text-2)]">{[a.role, a.jobLabel ? `for ${a.jobLabel}` : "for every role"].filter(Boolean).join(", ")}</p>
-              <p className="mt-2 line-clamp-2 max-w-[65ch] text-[var(--muted)]">{a.problem}</p>
-              <p className="mt-2 text-sm text-[var(--muted)]">
-                {[
-                  a.timeEstimate,
-                  `${a.submissionWindowDays} ${a.submissionWindowDays === 1 ? "day" : "days"} to submit`,
-                  a.rubric.length > 0 && `${a.passThreshold} of 100 to pass`,
-                  a.usedCount === 0 ? "not used yet" : `set ${a.usedCount} ${a.usedCount === 1 ? "time" : "times"}`,
-                ].filter(Boolean).join(", ")}
-              </p>
-              {a.canEdit ? (
-                <div className="mt-3 flex flex-wrap gap-2">
-                  <Button size="sm" variant="ghost" onClick={() => setEditing(toDraft(a))}>Edit</Button>
-                  <button
-                    type="button" className="btn btn-plain btn-sm" disabled={pending}
-                    onClick={() => run(() => setAssessmentActive(a.id, !a.isActive), a.isActive ? "Hidden. It can't be set for new applicants." : "It can be set for applicants again.")}
-                  >
-                    {a.isActive ? "Hide" : "Show again"}
-                  </button>
-                  {/* One that has been set for someone can only be hidden. */}
-                  {a.usedCount === 0 && <button type="button" className="btn btn-plain btn-sm" disabled={pending} onClick={() => setDeleting(a)}>Delete</button>}
+        <ul className="grid gap-4">
+          {assessments.map((a) => {
+            const r = a.results;
+            const rate = r.scored ? Math.round((r.passed / r.scored) * 100) : 0;
+            return (
+              <li key={a.id} className="panel grid overflow-hidden lg:grid-cols-[minmax(0,1fr)_17rem]">
+                <div className="min-w-0 p-5 sm:p-6">
+                  <div className="flex items-baseline justify-between gap-4">
+                    <h2 className="min-w-0 text-xl font-bold leading-snug tracking-tight">{a.title}</h2>
+                    {!a.isActive && <p className="shrink-0 font-semibold text-[var(--muted)]">Hidden</p>}
+                  </div>
+                  <p className="mt-0.5 text-[var(--muted)]">{[a.role, a.jobLabel ? `for ${a.jobLabel}` : "for every role"].filter(Boolean).join(", ")}</p>
+                  <p className="mt-3 line-clamp-2 max-w-[70ch] text-[var(--text-2)]">{a.problem}</p>
+                  <ul className="mt-3.5 flex flex-wrap gap-x-5 gap-y-1.5 text-sm font-medium text-[var(--text-2)]">
+                    <li className="flex items-center gap-1.5"><Clock3 className="h-4 w-4 text-[var(--muted-2)]" strokeWidth={2.2} />{[a.timeEstimate, `${a.submissionWindowDays} ${a.submissionWindowDays === 1 ? "day" : "days"} to submit`].filter(Boolean).join(", ")}</li>
+                    {a.rubric.length > 0 && <li className="flex items-center gap-1.5"><Target className="h-4 w-4 text-[var(--muted-2)]" strokeWidth={2.2} />{a.passThreshold} of 100 to pass</li>}
+                  </ul>
+                  {a.rubric.length > 0 && (
+                    <div className="mt-5">
+                      <h3 className="mb-2.5 text-sm font-semibold">What the score is made of</h3>
+                      <ShareBar data={a.rubric.map((x, i) => ({ label: x.criterion, value: x.weight, color: PARTS[i % PARTS.length] }))} />
+                    </div>
+                  )}
+                  <div className="mt-5 flex flex-wrap gap-2">
+                    {a.canEdit && <Button size="sm" variant="ghost" onClick={() => setEditing(toDraft(a))}><PencilLine className="h-4 w-4" /> Edit</Button>}
+                    {canCreate && <button type="button" className={cn("btn btn-sm", a.canEdit ? "btn-plain" : "btn-ghost")} onClick={() => duplicate(a)}><CopyPlus className="h-4 w-4" /> Duplicate</button>}
+                    {a.canEdit && (
+                      <button
+                        type="button" className="btn btn-plain btn-sm" disabled={pending}
+                        onClick={() => run(() => setAssessmentActive(a.id, !a.isActive), a.isActive ? "Hidden. It can't be set for new applicants." : "It can be set for applicants again.")}
+                      >
+                        {a.isActive ? <><EyeOff className="h-4 w-4" /> Hide</> : <><Eye className="h-4 w-4" /> Show again</>}
+                      </button>
+                    )}
+                    {/* One that has been set for someone can only be hidden. */}
+                    {a.canEdit && a.usedCount === 0 && <button type="button" className="btn btn-plain btn-sm" disabled={pending} onClick={() => setDeleting(a)}><Trash2 className="h-4 w-4" /> Delete</button>}
+                  </div>
+                  {!a.canEdit && <p className="mt-3 text-sm text-[var(--muted)]">You can set this one for applicants. To change it, make a copy.</p>}
                 </div>
-              ) : (
-                <p className="mt-2 text-sm text-[var(--muted)]">You can use this one, but not edit it.</p>
-              )}
-            </li>
-          ))}
+                <div className={cn("flex items-center gap-5 bg-[var(--surface-2)] p-5 sm:p-6 lg:flex-col lg:justify-center lg:text-center", r.set === 0 && "max-lg:py-4")}>
+                  {r.set === 0 ? (
+                    <p className="text-[var(--muted)]">{a.usedCount ? "Not set on your roles yet" : "Not set for anyone yet"}</p>
+                  ) : (
+                    <>
+                      <Ring value={rate} size={104} stroke={11} color="var(--mint)" label={r.scored ? `${rate}% passed` : "Nothing scored yet"}>
+                        {r.scored ? <><span className="figure block text-[1.625rem]">{rate}%</span><span className="text-xs font-semibold text-[var(--muted)]">passed</span></> : <span className="text-xs font-semibold leading-tight text-[var(--muted)]">None<br />scored</span>}
+                      </Ring>
+                      <dl className="min-w-0 flex-1 text-[0.9375rem] lg:w-full lg:flex-none">
+                        {([["Set for", r.set], ["Handed in", r.submitted], ["To score", r.toScore]] as const).map(([k, v]) => <div key={k} className="flex justify-between gap-4 py-0.5"><dt className="text-[var(--muted)]">{k}</dt><dd className="tabular font-bold">{v}</dd></div>)}
+                      </dl>
+                    </>
+                  )}
+                </div>
+              </li>
+            );
+          })}
         </ul>
       )}
 
@@ -252,7 +288,7 @@ function AssessmentEditor({ draft: initial, jobs, isAdmin, onClose, onSaved }: {
           <div className="rounded-xl border border-[var(--border)] p-4 sm:p-5"><AssessmentBrief assessment={draftToView(d)} showInsight /></div>
         ) : (
           <div className="space-y-6">
-            {!d.id && (
+            {!d.id && !d.title.endsWith("(copy)") && (
               <Field label="Start from an example (optional)" id="as-template" hint="Fills in everything below for you to change.">
                 <select id="as-template" className="field" defaultValue="" onChange={(e) => applyTemplate(e.target.value)}>
                   <option value="">Start from nothing</option>

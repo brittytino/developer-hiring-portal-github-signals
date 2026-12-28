@@ -1,5 +1,6 @@
 import type { AssessmentView } from "@/lib/assessments";
 import { rubricTotal } from "@/lib/assessments";
+import { BarList } from "@/components/ui/charts";
 
 /** An assessment brief: the problem, its sections and how the work is scored. */
 export function AssessmentBrief({ assessment, showInsight = false }: { assessment: AssessmentView; showInsight?: boolean }) {
@@ -11,24 +12,24 @@ export function AssessmentBrief({ assessment, showInsight = false }: { assessmen
   return (
     <div className="space-y-6 text-left">
       <div>
-        <h3 className="text-lg font-semibold">{assessment.title}</h3>
+        <h3 className="text-xl font-bold tracking-tight">{assessment.title}</h3>
         {facts.length > 0 && (
-          <dl className="mt-2 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
+          <dl className="mt-3 grid grid-cols-2 gap-2 lg:grid-cols-4">
             {facts.map(([k, v]) => (
-              <div key={k} className="flex gap-2"><dt className="text-[var(--muted)]">{k}</dt><dd className="font-medium">{v}</dd></div>
+              <div key={k} className="rounded-2xl bg-[var(--surface-2)] p-3"><dt className="text-sm text-[var(--muted)]">{k}</dt><dd className="font-semibold leading-snug [overflow-wrap:anywhere]">{v}</dd></div>
             ))}
           </dl>
         )}
       </div>
 
       <section>
-        <h4 className="mb-1.5">The problem</h4>
+        <h4 className="mb-1.5 text-base font-bold">The problem</h4>
         <p className="whitespace-pre-wrap text-[var(--text-2)]">{assessment.problem}</p>
       </section>
 
       {assessment.sections.map((s) => (
         <section key={s.heading}>
-          <h4 className="mb-1.5">{s.heading}</h4>
+          <h4 className="mb-1.5 text-base font-bold">{s.heading}</h4>
           {s.intro && <p className="mb-2 text-[var(--text-2)]">{s.intro}</p>}
           {s.items.length > 0 && (
             <ol className="list-decimal space-y-1.5 pl-5 text-[var(--text-2)] marker:text-[var(--muted)]">
@@ -40,19 +41,15 @@ export function AssessmentBrief({ assessment, showInsight = false }: { assessmen
 
       {assessment.rubric.length > 0 && (
         <section>
-          <h4>How it&apos;s scored</h4>
-          <dl className="facts mt-1">
-            {assessment.rubric.map((r) => (
-              <div key={r.criterion}><dt className="text-[var(--text-2)]!">{r.criterion}</dt><dd className="tabular">{Math.round((r.weight / total) * 100)}%</dd></div>
-            ))}
-          </dl>
-          <p className="mt-1 text-sm text-[var(--muted)]">{assessment.passThreshold} out of 100 passes.</p>
+          <h4 className="text-base font-bold">How it&apos;s scored</h4>
+          <div className="mt-3"><BarList max={100} format={(n) => `${n}%`} color="var(--violet)" data={assessment.rubric.map((r) => ({ label: r.criterion, value: Math.round((r.weight / total) * 100) }))} /></div>
+          <p className="mt-3 text-sm text-[var(--muted)]">{assessment.passThreshold} out of 100 passes.</p>
         </section>
       )}
 
       {showInsight && assessment.insight && (
-        <section>
-          <h4 className="mb-1.5">What this reveals (hiring team only)</h4>
+        <section className="tone-violet rounded-2xl p-4">
+          <h4 className="mb-1.5 text-base font-bold">What this reveals (hiring team only)</h4>
           <p className="text-[var(--text-2)]">{assessment.insight}</p>
         </section>
       )}

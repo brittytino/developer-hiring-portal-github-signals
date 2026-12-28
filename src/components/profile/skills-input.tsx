@@ -11,7 +11,7 @@ const POPULAR = [
 ];
 
 /** Type and press Enter, or tap a suggestion. The same skill spelled two ways is only added once. */
-export function SkillsInput({ id, value, onChange, suggestions = [] }: { id: string; value: string[]; onChange: (skills: string[]) => void; /** Offered first, e.g. languages found on GitHub. */ suggestions?: string[] }) {
+export function SkillsInput({ id, value, onChange, suggestions = [], max = MAX_SKILLS }: { id: string; value: string[]; onChange: (skills: string[]) => void; max?: number; /** Offered first, e.g. languages found on GitHub. */ suggestions?: string[] }) {
   const [text, setText] = useState("");
   const have = new Set(value.map(normalizeSkill));
 
@@ -21,7 +21,7 @@ export function SkillsInput({ id, value, onChange, suggestions = [] }: { id: str
     for (const part of raw.split(",")) {
       const skill = part.trim().slice(0, 60);
       const key = normalizeSkill(skill);
-      if (!key || seen.has(key) || next.length >= MAX_SKILLS) continue;
+      if (!key || seen.has(key) || next.length >= max) continue;
       seen.add(key);
       next.push(skill);
     }
@@ -69,7 +69,7 @@ export function SkillsInput({ id, value, onChange, suggestions = [] }: { id: str
         autoComplete="off"
         enterKeyHint="done"
       />
-      {offered.length > 0 && (
+      {offered.length > 0 && value.length < max && (
         <div className="mt-3 flex flex-wrap gap-2">
           {offered.map((s) => (
             <button key={s} type="button" data-suggestion onClick={() => add(s)} className="chip" aria-label={`Add ${s}`}>

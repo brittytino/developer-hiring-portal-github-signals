@@ -2,10 +2,12 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { Bell, X } from "lucide-react";
+import { Bell, BriefcaseBusiness, CalendarDays, ClipboardList, FolderClosed, Gift, MessageCircle, PartyPopper, UserPlus, X, type LucideIcon } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { EmptyState } from "@/components/ui/empty-state";
+import { IconTile, type Tone } from "@/components/ui/stat-tile";
 import { cn } from "@/lib/utils";
 
 interface Notification {
@@ -14,11 +16,26 @@ interface Notification {
   title: string;
   message: string;
   jobId?: string | null;
+  /** Set on job alerts whose role is still open. */
+  jobSlug?: string | null;
   isRead: boolean;
   createdAt: string;
 }
 
 const URL = "/api/notifications";
+
+const LOOK: Record<string, [LucideIcon, Tone]> = {
+  message: [MessageCircle, "blue"], interview: [CalendarDays, "violet"], selected: [PartyPopper, "mint"], rejected: [FolderClosed, "coral"],
+  job_alert: [BriefcaseBusiness, "sun"], offer: [Gift, "sun"], hiring_update: [ClipboardList, "blue"], new_applicant: [UserPlus, "mint"],
+};
+
+/** The screen where someone can act on it. */
+function hrefFor(n: Notification, hiring: boolean) {
+  if (n.type === "message") return "/messages";
+  if (n.type === "interview") return "/interviews";
+  if (n.type === "job_alert") return n.jobSlug ? `/jobs/${n.jobSlug}` : "/jobs";
+  return hiring ? (n.jobId ? `/hr/jobs/${n.jobId}` : "/hr/dashboard") : "/applications";
+}
 
 export function NotificationModal({ role }: { role?: string | null }) {
   const [open, setOpen] = useState(false);
@@ -71,7 +88,10 @@ export function NotificationModal({ role }: { role?: string | null }) {
     }
   };
 
-  const hrefFor = (n: Notification) => (hiring ? (n.jobId ? `/hr/jobs/${n.jobId}` : "/hr/dashboard") : "/applications");
+  const today = new Date().toDateString();
+  const groups = ([["Today", true], ["Earlier", false]] as const)
+    .map(([label, isToday]) => ({ label, list: (items ?? []).filter((n) => (new Date(n.createdAt).toDateString() === today) === isToday) }))
+    .filter((g) => g.list.length > 0);
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -86,44 +106,50 @@ export function NotificationModal({ role }: { role?: string | null }) {
       <DialogContent className="gap-4 sm:max-w-[30rem]">
         <DialogHeader>
           <DialogTitle>Notifications</DialogTitle>
-          <DialogDescription className={items?.length ? "sr-only" : undefined}>
-            {hiring ? "New task submissions from your applicants appear here." : "Updates on your applications appear here."}
+          <DialogDescription className={items?.length && !failed ? undefined : "sr-only"}>
+            {unread ? `${unread} you haven't opened` : "You've seen everything"}
           </DialogDescription>
         </DialogHeader>
         {failed ? (
-          <div className="py-8 text-center">
-            <p className="text-[var(--muted)]">Notifications did not load.</p>
-            <button type="button" onClick={load} className="btn btn-ghost btn-sm mt-4">Try again</button>
-          </div>
+          <EmptyState bare pose="lost" title="These didn't load" action={<button type="button" onClick={load} className="btn btn-primary">Try again</button>}>Check your connection and try once more.</EmptyState>
         ) : items === null ? (
           <div className="space-y-3" aria-busy="true">
             {[0, 1, 2].map((i) => <div key={i} className="skeleton h-16" />)}
           </div>
         ) : items.length === 0 ? (
-          <p className="py-6 text-center font-medium">Nothing new</p>
+          <EmptyState bare pose="bell" title="All quiet for now">
+            {hiring ? "We'll ring when an applicant hands in a task, replies to you or answers an offer." : "We'll ring when a team replies, moves your application on, or posts a role that fits your alerts."}
+          </EmptyState>
         ) : (
           <>
-            <ul className="divide-theme -mx-2">
-              {items.map((n) => (
-                <li key={n.id} className="flex items-start gap-1">
-                  <Link
-                    href={hrefFor(n)}
-                    onClick={() => { markRead(n); setOpen(false); }}
-                    className="row-link min-w-0 flex-1 rounded-xl px-2 py-3.5"
-                  >
-                    <p className={cn("leading-snug", n.isRead ? "text-[var(--text-2)]" : "font-semibold")}>
-                      {n.title}
-                      {!n.isRead && <span className="sr-only"> (unread)</span>}
-                    </p>
-                    <p className="mt-1 text-sm text-[var(--muted)]">{n.message}</p>
-                    <p className="mt-1 text-sm text-[var(--muted)]">{formatDistanceToNow(new Date(n.createdAt), { addSuffix: true })}</p>
-                  </Link>
-                  <button type="button" onClick={() => remove(n)} aria-label={`Remove: ${n.title}`} className="icon-btn mt-1.5 text-[var(--muted-2)]">
-                    <X className="h-4 w-4" />
-                  </button>
-                </li>
-              ))}
-            </ul>
+            {groups.map(({ label, list }) => (
+              <section key={label}>
+                <h3 className="mb-1.5 font-bold">{label}</h3>
+                <ul className="-mx-2 space-y-1">
+                  {list.map((n) => {
+                    const [icon, tone] = LOOK[n.type] ?? [Bell, "blue"];
+                    return (
+                      <li key={n.id} className={cn("row-link relative flex items-start rounded-2xl", !n.isRead && "bg-[var(--surface-2)]")}>
+                        <Link href={hrefFor(n, hiring)} onClick={() => { markRead(n); setOpen(false); }} className="flex min-w-0 flex-1 gap-3.5 p-3">
+                          <IconTile icon={icon} tone={tone} />
+                          <span className="min-w-0">
+                            <span className={cn("block leading-snug", n.isRead ? "font-medium text-[var(--text-2)]" : "font-bold")}>
+                              {n.title}
+                              {!n.isRead && <span className="sr-only"> (not opened)</span>}
+                            </span>
+                            <span className="mt-0.5 block text-sm text-[var(--text-2)] [overflow-wrap:anywhere]">{n.message}</span>
+                            <span className="mt-1 block text-sm text-[var(--muted)]">{formatDistanceToNow(new Date(n.createdAt), { addSuffix: true })}</span>
+                          </span>
+                        </Link>
+                        <button type="button" onClick={() => remove(n)} aria-label={`Remove: ${n.title}`} className="icon-btn m-1 text-[var(--muted-2)] hover:bg-[var(--surface-4)]">
+                          <X className="h-4 w-4" />
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+            ))}
             {unread > 0 && (
               <button type="button" onClick={() => markRead()} className="btn btn-ghost w-full">Mark all as read</button>
             )}

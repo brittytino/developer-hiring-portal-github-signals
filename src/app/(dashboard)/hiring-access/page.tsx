@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { getMyHiringAccessRequest } from "@/actions/hiring-access-actions";
 import { auth } from "@/lib/auth";
 import HiringAccessClient from "@/components/dashboard/HiringAccessClient";
-import { PageHeader } from "@/components/ui/page-header";
+import { PageHero } from "@/components/ui/page-hero";
 
 export const metadata: Metadata = { title: "Hiring access | Crew" };
 
@@ -16,7 +16,7 @@ export default async function HiringAccessPage() {
 
   return (
     <div className="page page-narrow">
-      <PageHeader title="Hiring access" sub="Ask to post roles and review applicants. An admin reads every request." how="hiringAccess" />
+      <PageHero title="Hire on Crew" sub="Ask to post roles. A person reads every request." how="hiringAccess" mood="day" pose="mail" />
       {/* A new submission remounts this, so it shows the saved request instead of the form. */}
       <HiringAccessClient key={request?.updatedAt.toISOString()} request={request} />
     </div>

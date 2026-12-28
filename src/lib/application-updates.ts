@@ -15,13 +15,13 @@ const IN_APP: Partial<Record<ApplicationStatus, { type: string; title: string; m
     type: "interview",
     title: "You passed: interview next",
     message: (_job, company) =>
-      `${company} wants to interview you. They will contact you by email to agree a time.`,
+      `${company} wants to interview you. They will suggest a time under Interviews.`,
   },
   offer: {
     type: "selected",
     title: "You have an offer",
     message: (_job, company) =>
-      `${company} has made you an offer. They will send the details by email.`,
+      `${company} has made you an offer. Accept or decline it in your applications.`,
   },
   rejected: {
     type: "rejected",
@@ -95,6 +95,31 @@ export async function notifyApplicationReceived(applicationId: string) {
     if (app) await emailCandidate(app, "applied");
   } catch (error) {
     console.error("[application-updates] application-received email failed:", error);
+  }
+}
+
+/**
+ * Call after a candidate applies: tells the job owner and managers in-app. While someone still has
+ * an unread one for the role, no second is added, so a popular role doesn't flood them.
+ */
+export async function notifyNewApplicant(applicationId: string) {
+  try {
+    const app = await prisma.application.findUnique({
+      where: { id: applicationId },
+      select: { jobId: true, user: { select: { name: true } }, job: { select: { title: true, company: true, postedById: true, managers: { select: { userId: true } } } } },
+    });
+    if (!app) return;
+    const recipients = [...new Set([app.job.postedById, ...app.job.managers.map((m) => m.userId)])];
+    const waiting = await prisma.notification.findMany({ where: { userId: { in: recipients }, jobId: app.jobId, type: "new_applicant", isRead: false }, select: { userId: true } });
+    const told = new Set(waiting.map((w) => w.userId));
+    await prisma.notification.createMany({
+      data: recipients.filter((id) => !told.has(id)).map((userId) => ({
+        userId, type: "new_applicant", title: `New applicant for ${app.job.title}`, message: `${app.user.name ?? "A developer"} applied. Open the role to see everyone waiting.`,
+        jobId: app.jobId, jobTitle: app.job.title, company: app.job.company,
+      })),
+    });
+  } catch (error) {
+    console.error("[application-updates] new-applicant notification failed:", error);
   }
 }
 

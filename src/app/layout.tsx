@@ -1,11 +1,12 @@
 import type { Metadata, Viewport } from "next";
-import { Instrument_Sans, Instrument_Serif } from "next/font/google";
+import { Figtree, Instrument_Serif } from "next/font/google";
 import { GeistMono } from "geist/font/mono";
 import { Providers } from "@/components/providers";
 import { Analytics } from "@vercel/analytics/next";
 import "./globals.css";
 
-const instrumentSans = Instrument_Sans({ subsets: ["latin"], variable: "--font-instrument-sans", display: "swap" });
+const figtree = Figtree({ subsets: ["latin"], variable: "--font-figtree", display: "swap" });
+// Only the landing hero is set in this.
 const instrumentSerif = Instrument_Serif({
   subsets: ["latin"],
   weight: "400",
@@ -18,8 +19,8 @@ const BASE_URL = "https://crew.tinobritty.in";
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: dark)", color: "#0b0b0d" },
-    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+    { media: "(prefers-color-scheme: dark)", color: "#0d0f1c" },
+    { media: "(prefers-color-scheme: light)", color: "#f3f5fc" },
   ],
   colorScheme: "dark light",
   width: "device-width",
@@ -111,7 +112,7 @@ export default async function RootLayout({
   const session = await auth();
 
   return (
-    <html lang="en" className={`${instrumentSans.variable} ${instrumentSerif.variable} ${GeistMono.variable}`} suppressHydrationWarning>
+    <html lang="en" className={`${figtree.variable} ${instrumentSerif.variable} ${GeistMono.variable}`} suppressHydrationWarning>
       <body>
         <Providers session={session}>
           <AppLayout user={session?.user ?? null}>

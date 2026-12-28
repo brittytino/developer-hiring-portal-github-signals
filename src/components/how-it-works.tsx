@@ -1,5 +1,6 @@
 "use client";
 
+import { Pip, type PipPose } from "@/components/art/pip";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 
@@ -7,6 +8,60 @@ type Guide = { title: string; intro: string; steps: { title: string; text: strin
 
 /** One guide per screen. Keep the wording in step with what the code does. */
 const GUIDES = {
+  messages: {
+    title: "How messages work",
+    intro: "One conversation per application, between the candidate and the hiring team.",
+    steps: [
+      { title: "The team writes first", text: "Candidates can reply from then on. Applying never opens anyone to unsolicited messages." },
+      { title: "Everyone on the role sees it", text: "The person who posted the role and its managers share the same conversation." },
+      { title: "You're told once", text: "A new message sends one notification, not one for every line." },
+    ],
+  },
+  interviews: {
+    title: "How interviews work",
+    intro: "The team suggests a time, the candidate answers.",
+    steps: [
+      { title: "Propose", text: "Available once the candidate has passed the assessment. All times are shown in IST." },
+      { title: "Confirm or decline", text: "Declining can carry a note, such as a better time. The team can then propose another." },
+      { title: "Add it to your calendar", text: "Download the calendar file. It opens in Google Calendar, Outlook and Apple Calendar." },
+    ],
+  },
+  insights: {
+    title: "How insights work",
+    intro: "Worked out from your profile and the roles open right now.",
+    steps: [
+      { title: "Skills worth learning", text: "Skills you don't list, ordered by how many open roles ask for them." },
+      { title: "What teams want", text: "The most requested skills across the job board, with yours marked." },
+      { title: "Milestones", text: "Earned from real GitHub and Crew activity. They are for you and don't affect your Signal." },
+    ],
+  },
+  alerts: {
+    title: "How job alerts work",
+    intro: "Describe the role you want once, and hear about it when it opens.",
+    steps: [
+      { title: "Set the rules", text: "A role must meet every rule you set. If you list several skills, one of them is enough." },
+      { title: "Get told", text: "When a matching role goes live you get one notification, even if several alerts match." },
+      { title: "Pause any time", text: "Paused alerts are kept but stay quiet." },
+    ],
+  },
+  companies: {
+    title: "How company pages work",
+    intro: "Built from the roles each company has on Crew.",
+    steps: [
+      { title: "See what's open", text: "Every live role from that company, in one place." },
+      { title: "See the stack", text: "The skills their roles ask for most." },
+    ],
+  },
+  analytics: {
+    title: "How hiring analytics work",
+    intro: "Counted from your own roles and applicants.",
+    steps: [
+      { title: "Funnel", text: "How many applicants reached each stage. Someone who moved on is counted in every stage they passed." },
+      { title: "Where time goes", text: "The typical number of days between applying and first review, and from applying to an offer." },
+      { title: "Role by role", text: "Views, applicants and the share of viewers who applied." },
+    ],
+    note: "Stage times are recorded from 28 December 2026, so older applications may be missing from them.",
+  },
   dashboard: {
     title: "How your home page works",
     intro: "Everything that needs you, in the order it matters.",
@@ -43,7 +98,7 @@ const GUIDES = {
       { title: "Applied", text: "The hiring team has your profile." },
       { title: "Reviewing", text: "Someone is reading it." },
       { title: "Assessment", text: "You've been set a task. Submit a link before the deadline. You can resubmit until it is reviewed or the time is up." },
-      { title: "Interview", text: "You passed the task. The team contacts you by email to agree a time." },
+      { title: "Interview", text: "You passed the task. The team suggests a time and you confirm it under Interviews." },
       { title: "Offer", text: "The team wants to hire you." },
     ],
     note: "A team can close an application at any stage. You're told when that happens.",
@@ -156,12 +211,14 @@ const GUIDES = {
     ],
   },
   applicants: {
-    title: "How applicants are ranked",
-    intro: "Match compares each person with this role, out of 100.",
+    title: "How reviewing applicants works",
+    intro: "Everyone is ranked by match with this role, out of 100.",
     steps: [
       { title: "Skills, 55%", text: "How many of the role's skills they have. Something close, such as MySQL for PostgreSQL, counts as half." },
       { title: "Signal, 30%", text: "Their GitHub score." },
       { title: "Level, 15%", text: "Where their experience sits against the level you asked for." },
+      { title: "List or board", text: "On the board, drag someone to their next stage or use Move. They get an email each time." },
+      { title: "Compare", text: "In the list, select two to four people to see them side by side." },
     ],
     note: "If the role lists no skills, or a candidate hasn't given a level, that part is left out instead of counting against them.",
   },
@@ -175,6 +232,15 @@ const GUIDES = {
       { title: "Score the work", text: "Rate each criterion. The total is worked out from your weights." },
     ],
     note: "Candidates see the brief and the rubric. They don't see your private notes on what the task reveals.",
+  },
+  platform: {
+    title: "How the platform page works",
+    intro: "What's happening across Crew, and what is waiting for an admin.",
+    steps: [
+      { title: "Decide", text: "Publish or return roles sent for review, and answer hiring requests." },
+      { title: "Watch growth", text: "Sign-ups and applications for each of the last 12 weeks." },
+      { title: "Check what changed", text: "Every change to a role is recorded with who made it." },
+    ],
   },
   adminRequests: {
     title: "Reviewing hiring requests",
@@ -198,25 +264,35 @@ const GUIDES = {
 
 export type HowItWorksTopic = keyof typeof GUIDES;
 
+const POSE: Partial<Record<HowItWorksTopic, PipPose>> = {
+  dashboard: "wave", jobs: "search", job: "mail", applications: "mail", saved: "read", profile: "point", signal: "trophy", github: "code", hiringAccess: "shield",
+  settings: "shield", hrDashboard: "wave", candidates: "search", candidate: "read", hrJobs: "read", jobForm: "code", applicants: "search", assessments: "code", platform: "point", adminRequests: "shield", adminUsers: "shield",
+  messages: "chat", interviews: "calendar", insights: "trophy", alerts: "bell", companies: "search", analytics: "point",
+};
+const TONES = ["tone-blue", "tone-violet", "tone-mint", "tone-sun", "tone-coral"];
+
 export function HowItWorks({ topic, label = "How it works", className }: { topic: HowItWorksTopic; label?: string; className?: string }) {
   const guide: Guide = GUIDES[topic];
   return (
     <Dialog>
       <DialogTrigger className={cn("btn btn-ghost btn-sm", className)}>{label}</DialogTrigger>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle className="font-serif text-[1.75rem] font-normal leading-tight">{guide.title}</DialogTitle>
-          <DialogDescription>{guide.intro}</DialogDescription>
-        </DialogHeader>
-        <ol className="divide-theme border-y border-[var(--border)]">
-          {guide.steps.map((s) => (
-            <li key={s.title} className="py-3.5">
-              <h3 className="text-[0.9375rem] font-semibold">{s.title}</h3>
-              <p className="mt-0.5 text-[var(--muted)]">{s.text}</p>
+      <DialogContent className="gap-5 sm:max-w-[34rem]">
+        <div className="tone-blue -mx-5 -mt-6 flex items-end gap-2 rounded-t-[24px] pl-5 pr-12 pt-6 sm:-mx-7 sm:-mt-7 sm:rounded-t-[20px] sm:pl-7">
+          <DialogHeader className="min-w-0 flex-1 self-center pb-5 pr-0">
+            <DialogTitle className="display text-[1.625rem] text-[var(--text)]">{guide.title}</DialogTitle>
+            <DialogDescription className="text-[var(--text-2)]">{guide.intro}</DialogDescription>
+          </DialogHeader>
+          <Pip pose={POSE[topic] ?? "point"} size={118} shadow={false} className="-mb-1" />
+        </div>
+        <ol className="space-y-4">
+          {guide.steps.map((s, i) => (
+            <li key={s.title} className="flex gap-3.5">
+              <span aria-hidden className={cn("figure grid h-9 w-9 shrink-0 place-items-center rounded-xl text-base", TONES[i % TONES.length])}>{i + 1}</span>
+              <div className="min-w-0"><h3 className="font-bold">{s.title}</h3><p className="mt-0.5 text-[var(--muted)]">{s.text}</p></div>
             </li>
           ))}
         </ol>
-        {guide.note && <p className="text-sm text-[var(--text-2)]">{guide.note}</p>}
+        {guide.note && <p className="rounded-2xl bg-[var(--surface-2)] p-4 text-[0.9375rem] text-[var(--text-2)]">{guide.note}</p>}
       </DialogContent>
     </Dialog>
   );

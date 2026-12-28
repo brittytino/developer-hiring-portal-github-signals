@@ -18,12 +18,17 @@ A modern developer hiring platform where GitHub signals surface before resumes. 
 
 ## Features
 
-- **Home** — tasks due, GitHub Signal with the part that has most room to grow, roles ranked by fit, applications
-- **Job board** — search plus level, type, remote and skill filters taken from open roles; candidates see their match with each role
-- **Profiles** — public developer profile with Signal breakdown, repos and languages
-- **Hiring** — overview of what's waiting, applicants ranked per role, assessments with scoring rubrics, job managers
-- **Admin** — job publishing, hiring access requests, user roles
-- **Mobile** — floating glass bottom bar, dialogs open as bottom sheets, every screen has a "How it works" dialog
+- **Home**: what needs you today, GitHub Signal with the part that has most room to grow, roles ranked by fit
+- **Job board**: search and filters, a match with each role, similar roles, sharing, and a page per company
+- **Applications**: a stage track and timeline for each, task submission, offer accept or decline, withdraw
+- **Messages**: one conversation per application between the candidate and the hiring team (the team writes first)
+- **Interviews**: the team suggests a time, the candidate confirms or declines, with a calendar download
+- **Insights and job alerts**: skills that would open more roles, milestones, and a notification when a matching role opens
+- **Hiring**: applicants as a list or a board, side-by-side comparison, private notes and ratings, assessments with rubrics, job managers
+- **Analytics**: funnel, applications over time, time to first review and offer, results per role
+- **Admin**: platform totals, job publishing, hiring access requests, user roles
+- **Search**: Ctrl K or ⌘K finds roles, people and pages
+- **Mobile**: floating glass bottom bar, dialogs open as bottom sheets, a "How it works" dialog on the main screens
 - **Role-based access** — `candidate`, `hr`, `admin` roles enforced via proxy
 - **Rate limiting** — Login (5/15m), API (30/1m), Upload (5/1h)
 
@@ -73,9 +78,11 @@ Without `DATABASE_URL` and `AUTH_SECRET` only the public pages work.
 ### 4. Set up the database
 
 ```bash
-bunx prisma migrate dev --name init
+bunx prisma db push      # new, empty database
 bunx prisma generate
 ```
+
+The migrations folder starts after the first tables were created, so it can't build an empty database on its own. An existing Crew database is updated with `bunx prisma migrate deploy`.
 
 ### 5. Run locally
 
@@ -92,7 +99,7 @@ bun run dev            # Start dev server
 bun run build          # Production build
 bun run start          # Start production server
 bun run lint           # ESLint
-bun run test           # Scoring tests
+bun run test           # Unit tests
 bunx prisma studio     # Open Prisma Studio (DB GUI)
 bunx prisma migrate dev # Run DB migrations
 bunx prisma generate   # Regenerate Prisma Client
@@ -120,6 +127,7 @@ src/
 │   ├── login/
 │   └── page.tsx      # Landing page
 ├── components/
+│   ├── art/              # Pip the penguin and the illustrated scenes (SVG)
 │   ├── how-it-works.tsx  # The guide shown on each screen
 │   ├── signal-bar.tsx    # Five-part Signal bar
 │   ├── job/          # Job list, filters
@@ -128,6 +136,7 @@ src/
 │   └── ui/           # Dialog, button, avatar, empty state
 ├── lib/
 │   ├── auth.ts       # NextAuth config
+│   ├── conversations.ts # Who may read and write in an application's conversation
 │   ├── cloudinary.ts # Resume upload
 │   ├── db.ts         # Prisma singleton with pg adapter
 │   ├── github.ts     # GitHub API, contribution calendar

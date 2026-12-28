@@ -26,6 +26,7 @@ export default auth((req: NextRequest & { auth: { user?: { role?: string } } | n
     pathname.startsWith("/hiring-teams") ||
     pathname.startsWith("/how-it-works") ||
     pathname.startsWith("/help") ||
+    pathname.startsWith("/companies") ||
     pathname.startsWith("/privacy") ||
     pathname.startsWith("/terms")
   ) {
@@ -60,6 +61,8 @@ export default auth((req: NextRequest & { auth: { user?: { role?: string } } | n
     pathname.startsWith("/dev") ||
     pathname.startsWith("/applications") ||
     pathname.startsWith("/profile") ||
+    pathname.startsWith("/insights") ||
+    pathname.startsWith("/alerts") ||
     pathname.startsWith("/hiring")
   ) {
     if (role !== "candidate") return NextResponse.redirect(new URL(target, req.url));
