@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { accessibleJobsWhere } from "@/lib/job-access";
 import { assessmentSelect, toAssessmentView } from "@/lib/assessments";
+import { jobStatusLabel } from "@/lib/utils";
 import { AssessmentsManager, type ManagedAssessment } from "@/components/hr/assessments-manager";
 
 export const metadata: Metadata = {
@@ -41,16 +42,16 @@ export default async function AssessmentsPage() {
     ...toAssessmentView(r, { includeInsight: true }),
     isActive: r.isActive,
     jobId: r.jobId,
-    jobLabel: r.job ? `${r.job.title} · ${r.job.company}` : null,
+    jobLabel: r.job ? `${r.job.title} at ${r.job.company}` : null,
     usedCount: r._count.tasks,
     canEdit: isAdmin || (!!r.jobId && r.job?.postedById === session.user.id),
   }));
 
   return (
-    <div className="w-full max-w-6xl pb-12">
+    <div className="page max-w-[52rem]">
       <AssessmentsManager
         assessments={assessments}
-        jobs={jobs.map((j) => ({ id: j.id, label: `${j.title} · ${j.company}${j.status !== "live" ? ` (${j.status})` : ""}` }))}
+        jobs={jobs.map((j) => ({ id: j.id, label: `${j.title}, ${j.company}${j.status !== "live" ? ` (${jobStatusLabel(j.status).toLowerCase()})` : ""}` }))}
         isAdmin={isAdmin}
       />
     </div>

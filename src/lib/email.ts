@@ -60,7 +60,7 @@ function statusCopy(status: ApplicationStatus, jobSlug: string): StatusCopy {
   switch (status) {
     case "applied":
       return {
-        subject: "Application received — {job} at {company}",
+        subject: "Application received: {job} at {company}",
         heading: "Your application is in",
         body: [
           "Thanks for applying to <b>{job}</b> at <b>{company}</b>. Your Crew profile and GitHub work have been shared with the hiring team.",
@@ -87,7 +87,7 @@ function statusCopy(status: ApplicationStatus, jobSlug: string): StatusCopy {
         subject: "Your application for {job} is under review",
         heading: "Your application is being reviewed",
         body: [
-          "Good news — the hiring team at <b>{company}</b> has started reviewing your application for <b>{job}</b>.",
+          "Good news: the hiring team at <b>{company}</b> has started reviewing your application for <b>{job}</b>.",
           "Keep your profile and GitHub up to date; it's what they're looking at right now.",
         ],
         accent: "#CA8A04",
@@ -96,7 +96,7 @@ function statusCopy(status: ApplicationStatus, jobSlug: string): StatusCopy {
       };
     case "interview":
       return {
-        subject: "Interview stage — {job} at {company}",
+        subject: "Interview stage: {job} at {company}",
         heading: "You've been shortlisted for an interview",
         body: [
           "Congratulations! <b>{company}</b> would like to move you to the interview stage for <b>{job}</b>.",
@@ -109,9 +109,9 @@ function statusCopy(status: ApplicationStatus, jobSlug: string): StatusCopy {
     case "offer":
       return {
         subject: "🎉 You've received an offer from {company}",
-        heading: "Congratulations — you've got an offer!",
+        heading: "You've got an offer",
         body: [
-          "<b>{company}</b> has extended an offer for <b>{job}</b>. This is a big moment — well done!",
+          "<b>{company}</b> has extended an offer for <b>{job}</b>. Congratulations.",
           "The hiring team will follow up with the offer details and next steps.",
         ],
         accent: "#16A34A",
@@ -124,7 +124,7 @@ function statusCopy(status: ApplicationStatus, jobSlug: string): StatusCopy {
         heading: "An update on your application",
         body: [
           "Thank you for your interest in <b>{job}</b> at <b>{company}</b>. After careful consideration, the team has decided not to move forward with your application at this time.",
-          "This isn't the end of the road — new roles are posted on Crew every week, and your profile stays visible to hiring teams.",
+          "New roles are posted on Crew every week, and your profile stays visible to hiring teams.",
         ],
         accent: "#64748B",
         label: "Not selected",
@@ -172,7 +172,7 @@ export function applicationStatusEmail({
           </td></tr></table>
         </td></tr>
         <tr><td style="padding:16px 4px 0;font-size:12px;line-height:1.6;color:#98a2b3">
-          You're receiving this because you applied to a role on <a href="${APP_URL}" style="color:#667085">Crew</a> — code-first hiring.
+          You're receiving this because you applied to a role on <a href="${APP_URL}" style="color:#667085">Crew</a>.
         </td></tr>
       </table>
     </td></tr>
@@ -187,7 +187,7 @@ export function applicationStatusEmail({
     "",
     `${copy.cta.text}: ${copy.cta.href}`,
     "",
-    "— Crew",
+    "Crew",
   ].join("\n");
 
   return { subject, html, text };
@@ -227,9 +227,9 @@ export function taskAssignedEmail({
   const excerpt = instructions;
   const cta = applicationId ? `${APP_URL}/applications?task=${encodeURIComponent(applicationId)}#task-${applicationId}` : `${APP_URL}/applications`;
   const signInHint = githubLogin
-    ? `To submit, sign in to Crew with the GitHub account <b>@${escapeHtml(githubLogin)}</b> — the one you applied with.`
+    ? `To submit, sign in to Crew with the GitHub account <b>@${escapeHtml(githubLogin)}</b>, the one you applied with.`
     : "To submit, sign in to Crew with the same GitHub account you applied with.";
-  const subject = `Task assigned: ${taskTitle} — ${jobTitle} at ${company}`;
+  const subject = `Task assigned: ${taskTitle}, ${jobTitle} at ${company}`;
   const p = (s: string) => `<p style="margin:0 0 12px;font-size:15px;line-height:1.6;color:#363f52">${s}</p>`;
 
   const html = `<!doctype html>
@@ -258,7 +258,7 @@ export function taskAssignedEmail({
           </td></tr></table>
         </td></tr>
         <tr><td style="padding:16px 4px 0;font-size:12px;line-height:1.6;color:#98a2b3">
-          You're receiving this because you applied to a role on <a href="${APP_URL}" style="color:#667085">Crew</a> — code-first hiring.
+          You're receiving this because you applied to a role on <a href="${APP_URL}" style="color:#667085">Crew</a>.
         </td></tr>
       </table>
     </td></tr>
@@ -279,7 +279,7 @@ export function taskAssignedEmail({
     githubLogin ? `Sign in with the GitHub account @${githubLogin} (the one you applied with).` : "Sign in with the same GitHub account you applied with.",
     `View & submit: ${cta}`,
     "",
-    "— Crew",
+    "Crew",
   ].join("\n");
 
   return { subject, html, text };

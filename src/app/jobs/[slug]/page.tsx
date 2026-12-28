@@ -1,40 +1,22 @@
-import { prisma } from "@/lib/db";
-import { auth } from "@/lib/auth";
-import { notFound } from "next/navigation";
-import Link from "next/link";
-import ReactMarkdown from "react-markdown";
-import { Badge } from "@/components/ui/badge";
-import {
-  MapPin,
-  Clock,
-  Users,
-  Star,
-  Mail,
-  User,
-  Zap,
-  CheckCircle,
-} from "lucide-react";
-import { cn, difficultyColor, statusColor } from "@/lib/utils";
-import { ApplyButton } from "@/components/apply-button";
-import { BookmarkButton } from "@/components/job/bookmark-button";
 import type { Metadata, ResolvingMetadata } from "next";
-import { calculateProfileCompletion } from "@/lib/profile";
+import type { ReactNode } from "react";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import ReactMarkdown from "react-markdown";
+import { ArrowLeft } from "lucide-react";
+import { auth } from "@/lib/auth";
+import { prisma } from "@/lib/db";
 import { expireJobsIfNeeded } from "@/lib/jobs";
 import { getJobAccess } from "@/lib/job-access";
-
-export const revalidate = 60;
-
-const workTypeLabel: Record<string, string> = {
-  full_time: "Full-time",
-  contract: "Contract",
-  freelance: "Freelance",
-  open_source: "Open Source",
-};
-
-function checkIsExpired(expiresAt: Date | null): boolean {
-  if (!expiresAt) return false;
-  return expiresAt.getTime() <= Date.now();
-}
+import { STAGE_LABEL } from "@/lib/pipeline";
+import { APPLY_MIN_COMPLETION, calculateProfileCompletion } from "@/lib/profile";
+import { matchLabel, matchProfileToJob, type JobMatch } from "@/lib/scoring";
+import { difficultyLabel, formatDate, jobStatusLabel, statusColor, timeAgo, workTypeLabel } from "@/lib/utils";
+import { ApplyButton } from "@/components/apply-button";
+import { HowItWorks } from "@/components/how-it-works";
+import { BookmarkButton } from "@/components/job/bookmark-button";
+import { jobPlace } from "@/components/job/job-card";
+import { Avatar } from "@/components/ui/avatar";
 
 export async function generateMetadata(
   {
@@ -49,7 +31,7 @@ export async function generateMetadata(
   if (!job) return { title: "Job Not Found" };
 
   const title = `${job.title} at ${job.company}`;
-  const description = `${job.difficulty} ${job.workType.replace("_", "-")} role at ${job.company}${job.location ? ` in ${job.location}` : ""}. ${job.skills.slice(0, 4).join(", ")} and more.`;
+  const description = `${difficultyLabel(job.difficulty)} ${workTypeLabel(job.workType).toLowerCase()} role at ${job.company}${job.location ? ` in ${job.location}` : ""}. ${job.skills.slice(0, 4).join(", ")}.`;
   const url = `https://crew.tinobritty.in/jobs/${slug}`;
 
   const previousImages = (await parent).openGraph?.images || [];
@@ -75,355 +57,177 @@ export async function generateMetadata(
   };
 }
 
-export default async function JobDetailPage({
-  params,
-}: {
-  params: Promise<{ slug: string }>;
-}) {
-  const { slug } = await params;
-  const session = await auth();
-
+export default async function JobDetailPage({ params }: { params: Promise<{ slug: string }> }) {
+  const [{ slug }, session] = await Promise.all([params, auth()]);
+  const user = session?.user;
   await expireJobsIfNeeded();
 
   const job = await prisma.job.findUnique({
     where: { slug },
-    include: {
-      postedBy: { select: { name: true, image: true } },
-      _count: { select: { applications: true } },
-      applications: {
-        orderBy: { createdAt: "desc" },
-        select: {
-          id: true,
-          status: true,
-          createdAt: true,
-          user: {
-            select: {
-              name: true,
-              email: true,
-            },
-          },
-        },
-      },
-    },
+    include: { postedBy: { select: { name: true, image: true } }, _count: { select: { applications: true } } },
   });
-
   if (!job) notFound();
 
-  const existing = session?.user
-    ? await prisma.application.findUnique({
-        where: { userId_jobId: { userId: session.user.id, jobId: job.id } },
-      })
-    : null;
+  // Owner, admins and job managers can preview roles that aren't live and see who applied.
+  const access = await getJobAccess(job.id, user);
+  const isLive = job.isActive && job.status === "live";
+  if (!isLive && !access.canManageApplicants) notFound();
 
-  const isSaved = session?.user
-    ? !!(await prisma.savedJob.findUnique({
-        where: { userId_jobId: { userId: session.user.id, jobId: job.id } },
-      }))
-    : false;
-
-  const isOwner = session?.user?.id === job.postedById;
-  const isHiringAccount =
-    session?.user?.role === "hr" || session?.user?.role === "admin";
-  // Owner, admins and assigned job managers can see applicants and preview non-live jobs.
-  const access = await getJobAccess(job.id, session?.user);
-  const canViewApplicants = access.canManageApplicants;
-
-  const isExpired = checkIsExpired(job.expiresAt);
-  const canPreview = access.canManageApplicants;
-
-  const isPubliclyLive = job.isActive && job.status === "live" && !isExpired;
-
-  const candidateProfile =
-    session?.user?.role === "candidate"
-      ? await prisma.candidateProfile.findUnique({
-          where: { userId: session.user.id },
-          select: {
-            githubUsername: true,
-            primaryRole: true,
-            experienceLevel: true,
-            location: true,
-            bio: true,
-            skills: true,
-            resumeUrl: true,
-            portfolioUrl: true,
-            websiteUrl: true,
-            linkedinUrl: true,
-            availability: true,
-            yearsExperience: true,
-            repoCount: true,
-            stars: true,
-          },
+  const isCandidate = user?.role === "candidate";
+  const [application, savedJob, profile, applicants] = await Promise.all([
+    isCandidate ? prisma.application.findUnique({ where: { userId_jobId: { userId: user.id, jobId: job.id } }, select: { status: true } }) : null,
+    isCandidate ? prisma.savedJob.findUnique({ where: { userId_jobId: { userId: user.id, jobId: job.id } }, select: { id: true } }) : null,
+    isCandidate ? prisma.candidateProfile.findUnique({ where: { userId: user.id } }) : null,
+    access.canManageApplicants
+      ? prisma.application.findMany({
+          where: { jobId: job.id },
+          orderBy: { createdAt: "desc" },
+          take: 5,
+          select: { id: true, status: true, createdAt: true, user: { select: { name: true, image: true } } },
         })
-      : null;
+      : [],
+  ]);
+  const completion = isCandidate ? calculateProfileCompletion({ ...profile, name: user.name, email: user.email }).score : 0;
+  const match = profile ? matchProfileToJob(profile, job) : null;
 
-  const { score: profileScore } = calculateProfileCompletion({
-    ...candidateProfile,
-    name: session?.user?.name ?? null,
-    email: session?.user?.email ?? null,
-  });
-  const hasCompleteProfile = profileScore >= 80;
-  const needsEmail = session?.user?.role === "candidate" && !session.user.email;
-
-  if ((!job.isActive || job.status !== "live" || isExpired) && !canPreview) {
-    notFound();
+  let action: ReactNode;
+  if (access.canManageApplicants) {
+    action = <Link href={`/hr/jobs/${job.id}`} className="btn btn-primary flex-1">View applicants</Link>;
+  } else if (user && !isCandidate) {
+    action = <p className="flex-1 text-sm text-[var(--muted)]">Hiring accounts can&apos;t apply to roles.</p>;
+  } else if (isCandidate && !application && !user.email) {
+    action = <Link href="/settings" className="btn btn-primary flex-1">Add email to apply</Link>;
+  } else if (isCandidate && !application && completion < APPLY_MIN_COMPLETION) {
+    action = <Link href={`/profile?next=${encodeURIComponent(`/jobs/${job.slug}`)}`} className="btn btn-primary flex-1">Complete profile to apply</Link>;
+  } else {
+    action = <ApplyButton jobId={job.id} isLoggedIn={!!user} jobTitle={job.title} companyName={job.company} className="flex-1" appliedLabel={application ? (application.status === "applied" ? "Applied" : application.status === "rejected" ? "Closed" : STAGE_LABEL[application.status]) : undefined} />;
   }
-
-  const alreadyApplied = !!existing;
+  const actions = (
+    <>
+      {action}
+      {(!user || isCandidate) && <BookmarkButton jobId={job.id} initialSaved={!!savedJob} isLoggedIn={!!user} className="h-11 w-11 border border-[var(--border-2)]" />}
+    </>
+  );
 
   return (
-    <div className="w-full max-w-[1400px] mx-auto px-6 md:px-10 lg:px-16 pt-24 sm:pt-28 pb-12 space-y-8 relative z-10">
-      {canPreview && (!job.isActive || job.status !== "live" || isExpired) && (
-        <div className="panel p-4 border" style={{ borderColor: "rgba(251, 191, 36, 0.4)", background: "rgba(251, 191, 36, 0.08)" }}>
-          <p className="text-sm" style={{ color: "var(--text)" }}>
-            This job is not publicly visible. Status: {job.status}{isExpired ? " (expired)" : ""}.
-          </p>
-        </div>
-      )}
-      {/* Back */}
-      <Link
-        href="/jobs"
-        className="inline-flex items-center gap-2 text-sm transition-colors hover:text-[var(--text)]"
-        style={{ color: "var(--muted)" }}
-      >
-        ← Back to jobs
+    <div className="page max-w-[68rem]">
+      <Link href="/jobs" className="mb-5 inline-flex items-center gap-1.5 text-[var(--muted)] hover:text-[var(--text)]">
+        <ArrowLeft className="h-4 w-4" /> Open roles
       </Link>
 
-      {/* Hero card */}
-      <div className="panel p-8 relative overflow-hidden bg-gradient-to-r from-[var(--surface)] via-[var(--surface)] to-blue-500/5 dark:to-blue-500/10">
-        <div className="absolute -top-20 -right-20 h-64 w-64 rounded-full bg-[var(--blue-glow)] blur-[100px] pointer-events-none z-0" />
-        <div className="absolute top-0 right-0 w-[40%] h-full bg-gradient-to-l from-blue-500/5 dark:from-blue-500/10 to-transparent pointer-events-none z-0" />
+      {!isLive && (
+        <p className="panel mb-6 px-5 py-4">
+          <strong className="font-semibold">Only your team can see this.</strong> Status: {jobStatusLabel(job.status).toLowerCase()}.
+        </p>
+      )}
 
-        <div className="relative z-10">
-          {/* Header */}
-          <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-6 mb-6">
-            <div className="flex gap-4 sm:gap-6">
-              {job.logoUrl && (
-                <div className="shrink-0 mt-1">
-                  <img src={job.logoUrl} alt={`${job.company} logo`} className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl object-cover bg-white shadow-sm border border-[var(--border)]" />
-                </div>
-              )}
-              <div>
-              <div className="flex flex-wrap items-center gap-2 mb-2">
-                <span
-                  className={cn(
-                    "inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium border",
-                    difficultyColor(job.difficulty)
-                  )}
-                >
-                  <Zap className="h-3 w-3 mr-1" />
-                  {job.difficulty} level
-                </span>
-                {job.isRemote && (
-                  <span className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium bg-[var(--success)]/10 text-[var(--success)] border border-[var(--success)]/20">
-                    <span className="h-1.5 w-1.5 rounded-full bg-[var(--success)] animate-pulse" />
-                    Remote
-                  </span>
-                )}
-                <Badge variant="default">
-                  {workTypeLabel[job.workType] ?? job.workType}
-                </Badge>
-              </div>
+      <div className="grid gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <div className="min-w-0">
+          <header>
+            <Avatar square src={job.logoUrl} name={job.company} size={60} />
+            <h1 className="mt-5 font-serif text-[2.375rem] font-normal leading-[1.06] tracking-tight sm:text-5xl">{job.title}</h1>
+            <p className="mt-2 text-lg text-[var(--text-2)]">{job.company}</p>
+          </header>
 
-              <h1 className="text-3xl sm:text-4xl font-normal mb-1 font-serif tracking-tight" style={{ color: 'var(--text)', fontFamily: "'Instrument Serif', serif" }}>
-                {job.title}
-              </h1>
-              <p className="text-lg font-medium" style={{ color: 'var(--muted-2)' }}>{job.company}</p>
+          {/* On phones the facts and match come before the long description. */}
+          <div className="mt-6 lg:hidden"><Facts job={job} /></div>
+          {match && <div className="mt-6 lg:hidden"><MatchPanel match={match} /></div>}
 
-              <div className="flex flex-wrap items-center gap-4 mt-3 text-sm" style={{ color: 'var(--muted)' }}>
-                {job.location && (
-                  <span className="flex items-center gap-1.5">
-                    <MapPin className="h-4 w-4" /> {job.location}
-                  </span>
-                )}
-                <span className="flex items-center gap-1.5">
-                  <Users className="h-4 w-4" /> {job._count.applications}{" "}
-                  applicants
-                </span>
-                <span className="flex items-center gap-1.5">
-                  <Clock className="h-4 w-4" /> Posted{" "}
-                  {new Date(job.createdAt).toLocaleDateString()}
-                </span>
-                {job.salary && (
-                  <span className="flex items-center gap-1.5 font-medium" style={{ color: 'var(--yellow)' }}>
-                    <Star className="h-4 w-4" /> {job.salary}
-                  </span>
-                )}
-              </div>
-            </div>
-          </div>
+          <section className="mt-8">
+            <h2 className="section-title mb-3">About the role</h2>
+            <div className="prose-crew"><ReactMarkdown>{job.description}</ReactMarkdown></div>
+          </section>
 
-            {/* Apply button & Bookmark */}
-            <div className="flex-shrink-0 flex items-center gap-3">
-              <div className="h-11">
-                <BookmarkButton jobId={job.id} initialSaved={isSaved} />
-              </div>
-              {!isPubliclyLive ? (
-                <div className="flex items-center gap-2 px-6 py-3 rounded-xl border font-medium" style={{ borderColor: 'var(--border)', color: 'var(--muted-2)', background: 'var(--surface-2)' }}>
-                  Not live
-                </div>
-              ) : isOwner ? (
-                <div className="flex items-center gap-2 px-6 py-3 rounded-xl border font-medium" style={{ borderColor: 'var(--blue-glow)', color: 'var(--blue)', background: 'var(--blue-dim)' }}>
-                  You posted this job
-                </div>
-              ) : isHiringAccount ? (
-                <div className="flex items-center gap-2 px-6 py-3 rounded-xl border font-medium" style={{ borderColor: 'var(--border)', color: 'var(--muted-2)', background: 'var(--surface-2)' }}>
-                  Hiring accounts cannot apply
-                </div>
-              ) : needsEmail ? (
-                <Link
-                  href={`/profile?next=${encodeURIComponent(`/jobs/${job.slug}`)}`}
-                  className="flex items-center gap-2 px-6 py-3 rounded-xl text-white font-semibold transition-all hover:opacity-90"
-                  style={{ background: 'var(--blue)', boxShadow: 'var(--shadow-lg)' }}
-                >
-                  Add email to apply
-                </Link>
-              ) : session?.user?.role === "candidate" && !hasCompleteProfile ? (
-                <Link
-                  href={`/profile?next=${encodeURIComponent(`/jobs/${job.slug}`)}`}
-                  className="flex items-center gap-2 px-6 py-3 rounded-xl text-white font-semibold transition-all hover:opacity-90"
-                  style={{ background: 'var(--blue)', boxShadow: 'var(--shadow-lg)' }}
-                >
-                  Complete profile ({profileScore}%)
-                </Link>
-              ) : alreadyApplied ? (
-                <div className="flex items-center gap-2 px-6 py-3 rounded-xl bg-[var(--success)]/10 border border-[var(--success)]/20 text-[var(--success)] font-medium">
-                  <CheckCircle className="h-5 w-5" />
-                  Applied
-                </div>
-              ) : (
-                <ApplyButton
-                  jobId={job.id}
-                  isLoggedIn={!!session?.user}
-                  jobTitle={job.title}
-                  companyName={job.company}
-                />
-              )}
-            </div>
-          </div>
+          {job.requirements.length > 0 && (
+            <section className="mt-8">
+              <h2 className="section-title mb-3">What they need</h2>
+              <ul className="prose-crew list-disc space-y-1.5 pl-5">{job.requirements.map((r, i) => <li key={i}>{r}</li>)}</ul>
+            </section>
+          )}
 
-          {/* Skills */}
-          <div className="flex flex-wrap gap-2">
-            {job.skills.map((skill) => (
-              <Badge key={skill} variant="secondary">
-                {skill}
-              </Badge>
-            ))}
-          </div>
+          {job.skills.length > 0 && (
+            <section className="mt-8">
+              <h2 className="section-title mb-3">Skills</h2>
+              <ul className="flex flex-wrap gap-1.5">{job.skills.map((s) => <li key={s} className="tag">{s}</li>)}</ul>
+            </section>
+          )}
         </div>
+
+        <aside className="min-w-0 space-y-5">
+          <div className="space-y-5 lg:sticky lg:top-[calc(var(--topbar)+24px)]">
+            <div className="hidden items-center gap-2 lg:flex">{actions}</div>
+            <div className="hidden lg:block"><Facts job={job} /></div>
+            {match && <div className="hidden lg:block"><MatchPanel match={match} /></div>}
+            {access.canManageApplicants ? (
+              <section className="panel p-5">
+                <h2 className="section-title">Latest applicants</h2>
+                {applicants.length === 0 ? (
+                  <p className="mt-2 text-[var(--muted)]">No one has applied yet.</p>
+                ) : (
+                  <ul className="divide-theme mt-2">
+                    {applicants.map((a) => (
+                      <li key={a.id} className="flex items-center gap-3 py-2.5">
+                        <Avatar src={a.user.image} name={a.user.name} size={32} />
+                        <span className="min-w-0 flex-1 truncate font-medium">{a.user.name ?? "Unnamed"}</span>
+                        <span className={`text-sm ${statusColor(a.status)}`}>{STAGE_LABEL[a.status]}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+            ) : (
+              <div className="flex items-center justify-between gap-3">
+                <p className="text-[var(--muted)]">What happens after you apply?</p>
+                <HowItWorks topic="job" label="See the steps" />
+              </div>
+            )}
+            <div className="flex items-center gap-3 text-sm text-[var(--muted)]">
+              <Avatar src={job.postedBy.image} name={job.postedBy.name ?? job.company} size={32} />
+              Posted by {job.postedBy.name ?? job.company}
+            </div>
+          </div>
+        </aside>
       </div>
 
-      <div className="grid lg:grid-cols-3 gap-6">
-        {/* Description */}
-        <div className="lg:col-span-2 space-y-6">
-          <div className="panel p-6">
-            <h2 className="text-lg font-bold mb-4" style={{ color: 'var(--text)' }}>
-              About this role
-            </h2>
-            <div className="prose prose-sm max-w-none theme-prose">
-              <div className="leading-relaxed whitespace-pre-wrap text-[var(--text-2)] prose-headings:text-[var(--text)] prose-strong:text-[var(--text)] prose-a:text-blue-500 hover:prose-a:text-blue-600 prose-ul:list-disc prose-ul:ml-4 prose-ol:list-decimal prose-ol:ml-4 mb-8">
-                <ReactMarkdown>{job.description}</ReactMarkdown>
-              </div>
-            </div>
-          </div>
-
-          {/* Requirements */}
-          {job.requirements.length > 0 && (
-            <div className="panel p-6">
-              <h2 className="text-lg font-bold mb-4" style={{ color: 'var(--text)' }}>
-                Requirements
-              </h2>
-              <ul className="space-y-2">
-                {job.requirements.map((req, i) => (
-                  <li key={i} className="flex items-start gap-2 text-sm" style={{ color: 'var(--text-2)' }}>
-                    <CheckCircle className="h-4 w-4 text-blue-500 flex-shrink-0 mt-0.5" />
-                    {req}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-        </div>
-
-        {/* Sidebar info */}
-        <div className="space-y-4">
-          <div className="panel p-5 space-y-4">
-            <h3 className="font-bold text-sm" style={{ color: 'var(--text)' }}>Job Details</h3>
-            {[
-              { label: "Work Type", value: workTypeLabel[job.workType] ?? job.workType },
-              { label: "Difficulty", value: job.difficulty },
-              { label: "Remote", value: job.isRemote ? "Yes" : "No" },
-              { label: "Location", value: job.location ?? "Remote" },
-              { label: "Salary", value: job.salary ?? "Not disclosed" },
-            ].map(({ label, value }) => (
-              <div key={label} className="flex justify-between text-sm">
-                <span style={{ color: 'var(--muted)' }}>{label}</span>
-                <span className="font-medium" style={{ color: 'var(--text)' }}>{value}</span>
-              </div>
-            ))}
-          </div>
-
-          {/* Posted by */}
-          <div className="panel p-5">
-            <h3 className="font-bold text-sm mb-3" style={{ color: 'var(--text)' }}>Posted by</h3>
-            <div className="flex items-center gap-3">
-              {job.postedBy.image ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={job.postedBy.image}
-                  alt={job.postedBy.name ?? ""}
-                  className="h-8 w-8 rounded-full"
-                />
-              ) : (
-                <div
-                  className="h-8 w-8 rounded-full flex items-center justify-center text-white text-sm"
-                  style={{ background: 'var(--blue)' }}
-                >
-                  {job.postedBy.name?.[0]}
-                </div>
-              )}
-              <span className="text-sm" style={{ color: 'var(--text)' }}>{job.postedBy.name}</span>
-            </div>
-          </div>
-
-          {canViewApplicants && (
-            <div className="panel p-5">
-              <h3 className="font-bold text-sm mb-3" style={{ color: 'var(--text)' }}>
-                Applicants ({job.applications.length})
-              </h3>
-              {job.applications.length === 0 ? (
-                <p className="text-sm" style={{ color: 'var(--muted)' }}>
-                  No applications yet.
-                </p>
-              ) : (
-                <div className="space-y-3">
-                  {job.applications.slice(0, 10).map((application) => (
-                    <div key={application.id} className="rounded-lg border p-3" style={{ borderColor: 'var(--border)' }}>
-                      <div className="flex items-center justify-between gap-2">
-                        <p className="text-sm font-semibold" style={{ color: 'var(--text)' }}>
-                          {application.user.name ?? "Unknown"}
-                        </p>
-                        <Badge className={cn("text-[10px] border-transparent capitalize", statusColor(application.status))}>
-                          {application.status}
-                        </Badge>
-                      </div>
-                      <div className="mt-2 space-y-1 text-xs" style={{ color: 'var(--muted-2)' }}>
-                        <p className="flex items-center gap-1.5">
-                          <Mail className="h-3.5 w-3.5" />
-                          {application.user.email ?? "No email"}
-                        </p>
-                        <p className="flex items-center gap-1.5">
-                          <User className="h-3.5 w-3.5" />
-                          Applied {new Date(application.createdAt).toLocaleDateString()}
-                        </p>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
-        </div>
+      {/* Phones: the action stays in reach, just above the bottom bar. */}
+      <div className="sticky bottom-[calc(var(--tabbar)+4px)] z-30 mt-8 lg:hidden">
+        <div className="glass-bar flex items-center gap-2 rounded-full p-1.5">{actions}</div>
       </div>
     </div>
+  );
+}
+
+function Facts({ job }: { job: { isRemote: boolean; location: string | null; workType: string; difficulty: string; salary: string | null; createdAt: Date; expiresAt: Date | null; _count: { applications: number } } }) {
+  const facts: [string, string][] = [
+    ["Location", jobPlace(job)],
+    ["Type", workTypeLabel(job.workType)],
+    ["Level", difficultyLabel(job.difficulty)],
+    ["Pay", job.salary ?? "Not given"],
+    ["Posted", timeAgo(job.createdAt)],
+  ];
+  if (job.expiresAt) facts.push(["Closes", formatDate(job.expiresAt)]);
+  if (job._count.applications > 0) facts.push(["Applicants", String(job._count.applications)]);
+  return (
+    <dl className="facts panel px-5 py-1.5">
+      {facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd className="tabular">{v}</dd></div>)}
+    </dl>
+  );
+}
+
+function MatchPanel({ match }: { match: JobMatch }) {
+  const lists: [string, string[]][] = [["You have", match.matchedSkills], ["Close to", match.relatedSkills], ["Not on your profile", match.missingSkills]];
+  return (
+    <section className="panel p-5">
+      <h2 className="section-title">{matchLabel(match.score)}</h2>
+      <p className="mt-2 flex items-baseline gap-1.5"><span className="figure text-4xl">{match.score}</span><span className="text-[var(--muted)]">of 100</span></p>
+      <dl className="facts mt-3">
+        {match.skillFit !== null && <div><dt>Skills</dt><dd className="tabular">{match.skillFit}%</dd></div>}
+        <div><dt>Signal</dt><dd className="tabular">{match.signal}</dd></div>
+        <div><dt>Level</dt><dd>{match.experienceFit === null ? <Link href="/profile?edit=1" className="link">Add yours</Link> : match.experienceFit >= 80 ? "Fits" : match.experienceFit >= 50 ? "Slightly below" : "Below"}</dd></div>
+      </dl>
+      {lists.map(([label, skills]) => skills.length > 0 && (
+        <p key={label} className="mt-3 text-sm"><span className="text-[var(--muted)]">{label}: </span>{skills.join(", ")}</p>
+      ))}
+    </section>
   );
 }

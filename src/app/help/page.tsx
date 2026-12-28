@@ -1,373 +1,86 @@
-"use client";
+import type { Metadata } from "next";
+import { HelpTopics, type HelpTopic } from "@/components/marketing/help-topics";
 
-import { MotionDiv } from "@/components/dashboard/motion-wrapper";
-import { ChevronDown, Search, ExternalLink, MessageCircle, Mail, Globe } from "lucide-react";
-import Link from "next/link";
-import { useState } from "react";
-import { motion } from "framer-motion";
+export const metadata: Metadata = {
+  title: "Help | Crew",
+  description: "Answers about signing in, your profile, your Signal, applying, hiring and your data on Crew.",
+  alternates: { canonical: "https://crew.tinobritty.in/help" },
+};
 
-const FAQs = [
+const SUPPORT = "support@crew.tinobritty.in";
+
+/** Every answer describes what the code does today. Update them together. */
+const TOPICS: HelpTopic[] = [
   {
-    category: "Getting Started",
+    id: "signing-in",
+    title: "Signing in",
     items: [
-      {
-        question: "How do I create an account?",
-        answer:
-          "Click 'Sign Up' on the homepage and authenticate with your GitHub account. Your profile will be automatically created.",
-      },
-      {
-        question: "How do I set up my GitHub profile?",
-        answer:
-          "Go to GitHub Sync in your dashboard, connect your GitHub account, and authorize access. We'll automatically import your repositories and contributions.",
-      },
-      {
-        question: "What information can I add to my profile?",
-        answer:
-          "You can add your bio, location, skills, experience level, preferred roles, work arrangements, resume, portfolio links, and social media profiles.",
-      },
+      { q: "How do I create an account?", a: "Sign in with GitHub. There is no separate sign-up form: the first time you sign in, your profile is created.", link: { href: "/login", label: "Go to sign in" } },
+      { q: "GitHub sends me back with an error", a: "Try once more first, since a sign-in that sat open too long will fail. If you pressed Cancel on GitHub, start again and choose Authorize. If it keeps failing, email us the message shown on the sign-in page." },
+      { q: "I signed in and my applications are missing", a: "You are probably on a different GitHub account from the one you applied with. Sign out, switch accounts on github.com, then sign in to Crew again." },
+      { q: "What does Crew get from GitHub?", a: "Read access to your GitHub profile and email address, plus activity that is already public. It can't open your private repos, and it can't post, push or change anything." },
+      { q: "How do I remove Crew's access to GitHub?", a: "On github.com, open Settings, then Applications, then Authorized OAuth Apps, and revoke Crew. If you also saved a personal token, remove it on the GitHub sync page. Your Crew account stays until you delete it." },
     ],
   },
   {
-    category: "Jobs & Applications",
+    id: "profile",
+    title: "Your profile and Signal",
     items: [
-      {
-        question: "How do I find jobs that match my skills?",
-        answer:
-          "Use the search and filter on the Jobs page. You can filter by role, location, experience level, and skills. Your profile strength helps recommend relevant positions.",
-      },
-      {
-        question: "How do I save jobs for later?",
-        answer:
-          "Click the bookmark icon on any job card to save it. Visit Saved Jobs in your dashboard to view and manage your saved roles.",
-      },
-      {
-        question: "What does 'Match Score' mean?",
-        answer:
-          "The Match Score shows how well your profile aligns with the job requirements, based on your skills, experience, and preferences (0-100%).",
-      },
-      {
-        question: "How long does it take to hear back after applying?",
-        answer:
-          "Timeline varies by company. Most hiring teams review applications within 1-2 weeks. We'll notify you of any status changes via the notification center.",
-      },
+      { q: "How is my Signal worked out?", a: "It is a score from 0 to 100 with five parts: stars on your own repos (30), merged pull requests (25), recent activity and commits (20), original repos and languages (15), and followers (10). Each part flattens out as it grows.", link: { href: "/how-it-works", label: "See the full breakdown" } },
+      { q: "When does my GitHub data update?", a: "About every six hours. To update it straight away, use the sync button on the GitHub sync page.", link: { href: "/github-sync", label: "Open GitHub sync" } },
+      { q: "Can private repos count?", a: "Yes, if you save a read-only GitHub token on the GitHub sync page. Private repos you own then count towards your Signal. Their names are never shown." },
+      { q: "Which profile items count towards completion?", a: "Ten items, 10% each: name, email, role, experience level, location, bio, at least three skills, resume, one link (portfolio, website or LinkedIn) and GitHub." },
+      { q: "How do I add a resume?", a: "Upload a PDF of up to 5 MB from your profile page. Uploading a new one replaces the old one.", link: { href: "/profile", label: "Open your profile" } },
+      { q: "Will a sync overwrite what I've written?", a: "No. Your bio, company and social links are only filled in from GitHub when they are empty." },
     ],
   },
   {
-    category: "Profile & Settings",
+    id: "applying",
+    title: "Finding and applying to jobs",
     items: [
-      {
-        question: "How do I update my profile?",
-        answer:
-          "Click 'Edit Profile' on your profile page. All changes are saved immediately to your account.",
-      },
-      {
-        question: "How do I upload my resume?",
-        answer:
-          "Go to Settings → Account and upload a PDF resume. This will be shared with hiring teams when you apply.",
-      },
-      {
-        question: "Can I edit my GitHub information?",
-        answer:
-          "GitHub data is synced automatically from your GitHub account. Edit information directly on GitHub and re-sync to update.",
-      },
-      {
-        question: "How do I manage my privacy?",
-        answer:
-          "Visit Settings → Privacy & Security to control profile visibility, email sharing, and activity status.",
-      },
+      { q: "Why can't I apply?", a: "Your profile has to be at least 80% complete, and you need a contact email. Hiring accounts can't apply to roles." },
+      { q: "What does the match percentage mean?", a: "How well you fit one role: 55% skills, 30% Signal and 15% experience level. Close skills count as half, such as MySQL for PostgreSQL. If the role lists no skills or you haven't set a level, that part is left out." },
+      { q: "What does the hiring team receive?", a: "Your profile, resume, Signal and contact email. There is no cover letter to write." },
+      { q: "How long until I hear back?", a: "That is up to each team, and we can't promise a time. You are notified in Crew and by email whenever your application moves, including if it is closed.", link: { href: "/applications", label: "Check your applications" } },
+      { q: "How do assessment tasks work?", a: "The team sends you a brief with a deadline. Submit a link to your work on the Applications page. You can change your submission until the deadline passes or it is reviewed. Passing moves you to interview." },
+      { q: "I missed a task deadline", a: "The form closes at the deadline. Contact the hiring team and ask for more time. They can move the date if you haven't submitted yet." },
+      { q: "How do I save a role for later?", a: "Tap the bookmark on it. Saved roles are private to you, but saving doesn't keep a role open.", link: { href: "/jobs", label: "Browse roles" } },
     ],
   },
   {
-    category: "Hiring Teams",
+    id: "hiring",
+    title: "Hiring on Crew",
     items: [
-      {
-        question: "How do I get hiring team access?",
-        answer:
-          "Navigate to Hiring Access in your dashboard and submit a verification request. Our team will review your request within 48 hours.",
-      },
-      {
-        question: "How do I post a job?",
-        answer:
-          "Once approved as a hiring team member, go to HR Dashboard → Post Job. Fill in job details, requirements, and skills. Your company logo will be automatically sourced.",
-      },
-      {
-        question: "Can I edit a posted job?",
-        answer:
-          "Yes, you can edit job details, requirements, and skills until a candidate is selected. Status changes are tracked in job audit logs.",
-      },
-      {
-        question: "How do I view candidate profiles?",
-        answer:
-          "In HR Dashboard → Candidates, you can browse all applicants, view detailed profiles, and track their application status.",
-      },
+      { q: "How do I get hiring access?", a: "Sign in, open Hire on Crew and tell us about your company and what you need. An admin reviews each request and you'll see the decision on the same page.", link: { href: "/hiring-access", label: "Request hiring access" } },
+      { q: "Why isn't my job live?", a: "Every posting is checked by an admin first. Submit it for review from your postings page. Drafts are visible only to your team and admins." },
+      { q: "Can I edit a job after it's posted?", a: "Yes, at any time, if you posted it. Changes to a job are recorded in its history. Job managers can work with applicants but can't edit the job." },
+      { q: "Which candidates can I see?", a: "People who applied to a job you own or help manage. You can't browse everyone on Crew." },
+      { q: "Why can't I move someone to interview?", a: "They need to pass an assessment task first. An offer is only possible from the interview stage." },
+      { q: "How do I add a company logo?", a: "Upload it in the job form, up to 2 MB. Without one, the company's initials are shown." },
     ],
   },
   {
-    category: "Security & Privacy",
+    id: "your-data",
+    title: "Your data",
     items: [
-      {
-        question: "Is my GitHub token stored securely?",
-        answer:
-          "Your GitHub token is encrypted and stored securely in our database. It's only used to sync your public and authorized private repositories.",
-      },
-      {
-        question: "Can I disconnect my GitHub account?",
-        answer:
-          "Yes, visit Settings → Connected Accounts and click 'Disconnect'. This will revoke our access to your GitHub data.",
-      },
-      {
-        question: "What happens if I delete my account?",
-        answer:
-          "All your data, including profile, applications, and saved jobs, will be permanently deleted. This action cannot be undone.",
-      },
-      {
-        question: "How is my data protected?",
-        answer:
-          "We use industry-standard encryption for all sensitive data. Your profile is only visible to verified hiring teams.",
-      },
+      { q: "Who can see my profile?", a: "Teams whose roles you apply to, and Crew admins. Other signed-in developers can open your profile page if they have its link, but it doesn't show your email address.", link: { href: "/privacy", label: "Read the privacy policy" } },
+      { q: "Is my GitHub token safe?", a: "It is optional. If you add one, it is kept in our database, used only to sync your stats, and never shown on a page or to a hiring team. Give it read-only access and an expiry date. You can remove it at any time on the GitHub sync page." },
+      { q: "How do I delete my account?", a: "From Settings. This permanently removes your profile, applications, saved jobs and notifications. If you have posted jobs, ask an admin to transfer or remove them first.", link: { href: "/settings", label: "Open settings" } },
+      { q: "Is my resume deleted too?", a: "The copy in our database goes with your account. The uploaded file can remain with our file host, so email us if you want that removed as well." },
     ],
   },
 ];
 
-export default function HelpCenterPage() {
-  const [searchQuery, setSearchQuery] = useState("");
-  const [expandedItems, setExpandedItems] = useState<string[]>([]);
-
-  const toggleExpand = (id: string) => {
-    setExpandedItems((prev) =>
-      prev.includes(id) ? prev.filter((i) => i !== id) : [...prev, id]
-    );
-  };
-
-  const filteredFAQs = FAQs.map((category) => ({
-    ...category,
-    items: category.items.filter(
-      (item) =>
-        item.question.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        item.answer.toLowerCase().includes(searchQuery.toLowerCase())
-    ),
-  })).filter((category) => category.items.length > 0);
-
-  const showAllResults = searchQuery === "";
-
+export default function HelpPage() {
   return (
-    <div className="w-full bg-[var(--bg)] min-h-screen">
-      {/* Hero Section */}
-      <MotionDiv
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="relative overflow-hidden bg-gradient-to-br from-indigo-50/50 via-purple-50/50 to-pink-50/50 dark:from-indigo-500/5 dark:via-purple-500/5 dark:to-pink-500/5 px-6 py-20 border-b border-[var(--border)]"
-      >
-        <div className="max-w-5xl mx-auto text-center">
-          <h1 className="text-5xl font-black text-[var(--text)] mb-4">
-            How can we help?
-          </h1>
-          <p className="text-xl text-[var(--text-2)] font-medium mb-10">
-            Find answers to common questions about Crew, your profile, and hiring.
-          </p>
-
-          {/* Search Bar */}
-          <div className="relative max-w-2xl mx-auto">
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-[var(--muted)]" />
-            <input
-              type="text"
-              placeholder="Search help articles..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full h-14 pl-12 pr-6 rounded-xl border border-[var(--border)] bg-[var(--surface)] text-[15px] text-[var(--text)] placeholder-[var(--muted)] focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-all shadow-sm"
-            />
-          </div>
-        </div>
-      </MotionDiv>
-
-      {/* FAQs Section */}
-      <div className="max-w-5xl mx-auto px-6 py-16">
-        {filteredFAQs.length === 0 ? (
-          <div className="text-center py-16">
-            <Search className="w-16 h-16 text-[var(--muted)] mx-auto mb-4 opacity-50" />
-            <h2 className="text-2xl font-bold text-[var(--text)] mb-2">
-              No results found
-            </h2>
-            <p className="text-[var(--muted-2)]">
-              Try searching with different keywords
-            </p>
-          </div>
-        ) : (
-          <div className="space-y-12">
-            {filteredFAQs.map((category) => (
-              <MotionDiv
-                key={category.category}
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="space-y-4"
-              >
-                <h2 className="text-2xl font-bold text-[var(--text)]">
-                  {category.category}
-                </h2>
-
-                <div className="space-y-3">
-                  {category.items.map((item, idx) => {
-                    const itemId = `${category.category}-${idx}`;
-                    const isExpanded = expandedItems.includes(itemId);
-
-                    return (
-                      <motion.div
-                        key={itemId}
-                        initial={{ opacity: 0, y: 10 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ delay: idx * 0.1 }}
-                        className="border border-[var(--border)] rounded-xl overflow-hidden hover:border-blue-500/30 transition-colors"
-                      >
-                        <button
-                          onClick={() => toggleExpand(itemId)}
-                          className="w-full p-6 text-left bg-[var(--surface)] hover:bg-[var(--surface-2)] transition-colors flex items-center justify-between gap-4"
-                        >
-                          <h3 className="text-[15px] font-bold text-[var(--text)]">
-                            {item.question}
-                          </h3>
-                          <motion.div
-                            animate={{ rotate: isExpanded ? 180 : 0 }}
-                            transition={{ duration: 0.2 }}
-                            className="flex-shrink-0"
-                          >
-                            <ChevronDown className="w-5 h-5 text-[var(--muted)]" />
-                          </motion.div>
-                        </button>
-
-                        {isExpanded && (
-                          <motion.div
-                            initial={{ opacity: 0, height: 0 }}
-                            animate={{ opacity: 1, height: "auto" }}
-                            exit={{ opacity: 0, height: 0 }}
-                            className="px-6 py-4 border-t border-[var(--border)] bg-[var(--surface-2)]"
-                          >
-                            <p className="text-[14px] text-[var(--text-2)] leading-relaxed">
-                              {item.answer}
-                            </p>
-                          </motion.div>
-                        )}
-                      </motion.div>
-                    );
-                  })}
-                </div>
-              </MotionDiv>
-            ))}
-          </div>
-        )}
-      </div>
-
-      {/* Contact Section */}
-      <MotionDiv
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.2 }}
-        className="bg-[var(--surface)] border-t border-[var(--border)] px-6 py-16"
-      >
-        <div className="max-w-5xl mx-auto">
-          <h2 className="text-3xl font-bold text-[var(--text)] text-center mb-12">
-            Still need help?
-          </h2>
-
-          <div className="grid md:grid-cols-3 gap-8">
-            {/* Email Support */}
-            <MotionDiv
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.3 }}
-              className="bg-[var(--surface-2)] border border-[var(--border)] rounded-2xl p-8 text-center shadow-sm"
-            >
-              <div className="w-14 h-14 rounded-full bg-blue-500/10 flex items-center justify-center mx-auto mb-6">
-                <Mail className="w-7 h-7 text-blue-500" />
-              </div>
-              <h3 className="text-lg font-bold text-[var(--text)] mb-2">
-                Email Support
-              </h3>
-              <p className="text-[var(--muted-2)] text-sm mb-4">
-                Reach out to our support team for detailed assistance
-              </p>
-              <a
-                href="mailto:support@crew.tinobritty.in"
-                className="inline-flex items-center gap-2 text-blue-500 font-bold text-sm hover:text-blue-600 transition-colors"
-              >
-                support@crew.tinobritty.in <ExternalLink className="w-3.5 h-3.5" />
-              </a>
-            </MotionDiv>
-
-            {/* Live Chat */}
-            <MotionDiv
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.4 }}
-              className="bg-[var(--surface-2)] border border-[var(--border)] rounded-2xl p-8 text-center shadow-sm"
-            >
-              <div className="w-14 h-14 rounded-full bg-purple-500/10 flex items-center justify-center mx-auto mb-6">
-                <MessageCircle className="w-7 h-7 text-purple-500" />
-              </div>
-              <h3 className="text-lg font-bold text-[var(--text)] mb-2">
-                Live Chat
-              </h3>
-              <p className="text-[var(--muted-2)] text-sm mb-4">
-                Chat with us in real-time during business hours
-              </p>
-              <button className="inline-flex items-center gap-2 text-purple-500 font-bold text-sm hover:text-purple-600 transition-colors">
-                Start Chat <ExternalLink className="w-3.5 h-3.5" />
-              </button>
-            </MotionDiv>
-
-            {/* Status Page */}
-            <MotionDiv
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.5 }}
-              className="bg-[var(--surface-2)] border border-[var(--border)] rounded-2xl p-8 text-center shadow-sm"
-            >
-              <div className="w-14 h-14 rounded-full bg-green-500/10 flex items-center justify-center mx-auto mb-6">
-                <Globe className="w-7 h-7 text-green-500" />
-              </div>
-              <h3 className="text-lg font-bold text-[var(--text)] mb-2">
-                Status Page
-              </h3>
-              <p className="text-[var(--muted-2)] text-sm mb-4">
-                Check the status of all Crew services
-              </p>
-              <a
-                href="https://status.crew.tinobritty.in"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 text-green-500 font-bold text-sm hover:text-green-600 transition-colors"
-              >
-                status.crew.tinobritty.in <ExternalLink className="w-3.5 h-3.5" />
-              </a>
-            </MotionDiv>
-          </div>
-        </div>
-      </MotionDiv>
-
-      {/* Footer Links */}
-      <div className="bg-[var(--bg)] px-6 py-12 border-t border-[var(--border)]">
-        <div className="max-w-5xl mx-auto flex flex-wrap items-center justify-center gap-6 text-center md:text-left">
-          <Link
-            href="/privacy"
-            className="text-[13px] font-medium text-[var(--muted-2)] hover:text-blue-500 transition-colors"
-          >
-            Privacy Policy
-          </Link>
-          <span className="text-[var(--border)] hidden md:inline">•</span>
-          <Link
-            href="/terms"
-            className="text-[13px] font-medium text-[var(--muted-2)] hover:text-blue-500 transition-colors"
-          >
-            Terms of Service
-          </Link>
-          <span className="text-[var(--border)] hidden md:inline">•</span>
-          <Link
-            href="/"
-            className="text-[13px] font-medium text-[var(--muted-2)] hover:text-blue-500 transition-colors"
-          >
-            Home
-          </Link>
-        </div>
-      </div>
+    <div className="page max-w-[52rem]">
+      <h1 className="mb-6 mt-2 font-serif text-[2.75rem] font-normal leading-[1.05] tracking-tight sm:text-6xl">Help</h1>
+      <HelpTopics topics={TOPICS} />
+      <section className="mt-12 border-t border-[var(--border)] pt-8">
+        <h2 className="section-title">Still stuck?</h2>
+        <p className="mt-1 text-[var(--muted)]">Email us with your GitHub username and what you were trying to do.</p>
+        <a href={`mailto:${SUPPORT}`} className="link mt-3 inline-block break-all">{SUPPORT}</a>
+      </section>
     </div>
   );
 }

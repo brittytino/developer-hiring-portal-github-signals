@@ -1,141 +1,130 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound, redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
-import { redirect, notFound } from "next/navigation";
-import { JobApplicationsClient } from "@/components/profile/job-applications-client";
-import type { Metadata } from "next";
-import { Users } from "lucide-react";
 import { getJobAccess } from "@/lib/job-access";
+import { expireJobsIfNeeded } from "@/lib/jobs";
+import { PIPELINE, STAGE_LABEL } from "@/lib/pipeline";
+import { difficultyLabel, formatDate, jobStatusLabel, workTypeLabel } from "@/lib/utils";
+import { loadApplicants, loadAssessments, taskSelect, toTaskView } from "@/components/hr/applicants";
+import { ApplicantsList } from "@/components/hr/applicants-list";
 import { JobManagersPanel } from "@/components/hr/job-managers-panel";
-import { computeJobMatch } from "@/lib/scoring";
-import { assessmentSelect, toAssessmentView, type RubricScore } from "@/lib/assessments";
+import { ListFilters } from "@/components/hr/list-filters";
+import { jobPlace } from "@/components/job/job-card";
+import { EmptyState } from "@/components/ui/empty-state";
+import { PageHeader } from "@/components/ui/page-header";
+import { Pagination } from "@/components/ui/pagination";
 
-type Props = { params: Promise<{ id: string }> };
+type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ status?: string; q?: string; sort?: string; page?: string }> };
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { id } = await params;
-  const job = await prisma.job.findUnique({
-    where: { id },
-  });
-  return { title: job ? `Applications: ${job.title}` : "Applications" };
-}
+const PER_PAGE = 20;
 
-export default async function JobApplicationsPage({ params }: Props) {
-  const { id } = await params;
-  const session = await auth();
-  if (!session?.user || (session.user.role !== "hr" && session.user.role !== "admin")) {
-    redirect("/");
-  }
+// Generic title: metadata runs before the access check, so it must not name a role the
+// viewer can't see.
+export const metadata: Metadata = { title: "Applicants", robots: { index: false, follow: false } };
+
+export default async function JobApplicantsPage({ params, searchParams }: Props) {
+  const [{ id }, query, session] = await Promise.all([params, searchParams, auth()]);
+  if (!session?.user || (session.user.role !== "hr" && session.user.role !== "admin")) redirect("/");
 
   const access = await getJobAccess(id, session.user);
   if (!access.canManageApplicants) notFound();
-
-  const job = await prisma.job.findUnique({
-    where: { id },
-    include: { postedBy: { select: { name: true } } },
-  });
-
+  await expireJobsIfNeeded();
+  const job = await prisma.job.findUnique({ where: { id }, include: { postedBy: { select: { name: true } } } });
   if (!job) notFound();
 
-  // Owners and admins can assign other HR accounts as managers of this job.
   const personSelect = { id: true, name: true, email: true, image: true } as const;
-  const [managers, hrAccounts] = access.canEditJob
-    ? await Promise.all([
-        prisma.jobManager.findMany({
-          where: { jobId: job.id },
-          select: { user: { select: personSelect } },
-          orderBy: { createdAt: "asc" },
-        }),
-        prisma.user.findMany({
-          where: { role: "hr", id: { not: job.postedById } },
-          select: personSelect,
-          orderBy: { name: "asc" },
-        }),
-      ])
-    : [[], []];
-  const managerList = managers.map((m) => m.user);
-  const managerIds = new Set(managerList.map((m) => m.id));
-
-  // Fetch applications for this job
-  const applications = await prisma.application.findMany({
-    where: { jobId: job.id },
-    include: {
-      user: {
-        select: {
-          name: true,
-          email: true,
-          image: true,
-          slug: true,
-          profile: {
-            select: {
-              location: true,
-              yearsExperience: true,
-              reputationScore: true,
-              skills: true,
-              experienceLevel: true,
-              topLanguages: true,
-            }
-          }
-        },
-      },
-      job: { select: { id: true, title: true, slug: true } },
-      task: {
-        select: {
-          title: true, instructions: true, resourceUrl: true, dueAt: true, submissionUrl: true,
-          submissionNote: true, submittedAt: true, reviewStatus: true, reviewNote: true,
-          demoUrl: true, timeSpentMinutes: true, scores: true, totalScore: true,
-          assessment: { select: assessmentSelect },
-        },
-      },
-    },
-    orderBy: { createdAt: "desc" },
-  });
-
-  // Most recent task assigned on this job — prefills "Assign task" for late applicants.
-  const taskTemplate = await prisma.applicationTask.findFirst({
-    where: { application: { jobId: job.id } },
-    orderBy: { createdAt: "desc" },
-    select: { title: true, instructions: true, resourceUrl: true, assessmentId: true },
-  });
-
-  // Match score per applicant: skill fit with this job + their GitHub Signal.
-  // Saved assessments for the Assign dialog: global ones plus any scoped to this job.
-  const assessments = (
-    await prisma.assessment.findMany({
-      where: { isActive: true, OR: [{ jobId: null }, { jobId: job.id }] },
-      select: assessmentSelect,
-      orderBy: [{ jobId: { sort: "desc", nulls: "last" } }, { createdAt: "desc" }],
-    })
-  ).map((a) => toAssessmentView(a, { includeInsight: true }));
-
-  const applicationsWithMatch = applications.map((app) => ({
-    ...app,
-    task: app.task ? { ...app.task, scores: (app.task.scores as RubricScore[] | null) ?? null, assessment: app.task.assessment ? toAssessmentView(app.task.assessment, { includeInsight: true }) : null } : null,
-    match: computeJobMatch({
-      jobSkills: job.skills,
-      candidateSkills: app.user.profile?.skills,
-      candidateLanguages: app.user.profile?.topLanguages,
-      signalScore: app.user.profile?.reputationScore ?? 0,
+  const [applicants, assessments, taskTemplate, managers, accounts] = await Promise.all([
+    loadApplicants(job, query),
+    loadAssessments([job.id]),
+    // The last task set on this role prefills the form for late applicants.
+    prisma.applicationTask.findFirst({
+      where: { application: { jobId: job.id } },
+      orderBy: { createdAt: "desc" },
+      select: { title: true, instructions: true, resourceUrl: true, assessmentId: true },
     }),
-  }));
+    // Owners and admins can let other hiring accounts work with the applicants.
+    access.canEditJob ? prisma.jobManager.findMany({ where: { jobId: job.id }, select: { user: { select: personSelect } }, orderBy: { createdAt: "asc" } }) : [],
+    access.canEditJob ? prisma.user.findMany({ where: { role: "hr", id: { not: job.postedById } }, select: personSelect, orderBy: { name: "asc" } }) : [],
+  ]);
+
+  const { list, counts, stage, total } = applicants;
+  const totalPages = Math.max(1, Math.ceil(list.length / PER_PAGE));
+  const page = Math.min(Math.max(1, Number.parseInt(query.page ?? "1", 10) || 1), totalPages);
+  const shown = list.slice((page - 1) * PER_PAGE, page * PER_PAGE);
+  const tasks = await prisma.applicationTask.findMany({ where: { applicationId: { in: shown.map((a) => a.id) } }, select: { applicationId: true, ...taskSelect } });
+  const taskByApplication = new Map(tasks.map(({ applicationId, ...task }) => [applicationId, toTaskView(task)]));
+  const managerIds = new Set(managers.map((m) => m.user.id));
+
+  const href = (changes: Record<string, string | undefined>, path = `/hr/jobs/${job.id}`) => {
+    const next = new URLSearchParams(Object.entries({ q: query.q, sort: query.sort, status: stage, ...changes }).filter((e): e is [string, string] => !!e[1]));
+    return `${path}${next.size ? `?${next}` : ""}`;
+  };
 
   return (
-    <div className="w-full max-w-full pb-12">
-      {access.isManager && !access.isOwner && !access.isAdmin && (
-        <div className="mb-4 flex items-center gap-2 rounded-xl border border-[var(--blue-glow)] bg-[var(--blue-dim)] px-4 py-2.5 text-[13px] text-[var(--text-2)]">
-          <Users className="h-4 w-4 text-[var(--blue)] shrink-0" />
-          <span>
-            Shared with you{job.postedBy?.name ? ` by ${job.postedBy.name}` : ""} — you can review
-            applicants and update their status.
-          </span>
+    <div className="page max-w-[60rem]">
+      <PageHeader
+        title={job.title}
+        sub={[job.company, jobPlace(job), workTypeLabel(job.workType), difficultyLabel(job.difficulty)].join(", ")}
+        how="applicants"
+      >
+        {access.canEditJob && <Link href={`/hr/jobs/${job.id}/edit`} className="btn btn-ghost btn-sm">Edit role</Link>}
+        <Link href={`/jobs/${job.slug}`} className="btn btn-ghost btn-sm">View posting</Link>
+      </PageHeader>
+
+      {(job.status !== "live" || (access.isManager && !access.isOwner && !access.isAdmin)) && (
+        <div className="panel mb-6 space-y-1 px-5 py-4">
+          {job.status !== "live" && (
+            <p>
+              <strong className="font-semibold">{jobStatusLabel(job.status)}.</strong>{" "}
+              {job.status === "closed" || job.status === "expired"
+                ? `This role ${job.closedAt ? `closed on ${formatDate(job.closedAt)}` : "is closed"} and takes no new applications. You can still finish with the people below.`
+                : "This role isn't on the job board yet, so no one can apply."}
+            </p>
+          )}
+          {access.isManager && !access.isOwner && !access.isAdmin && (
+            <p>Shared with you{job.postedBy?.name ? ` by ${job.postedBy.name}` : ""}. You can review applicants, but not edit the role.</p>
+          )}
         </div>
       )}
-      <JobApplicationsClient job={job} applications={applicationsWithMatch} taskTemplate={taskTemplate} assessments={assessments} />
+
+      {total === 0 ? (
+        <EmptyState title="No applicants yet">
+          {job.status === "live" ? "People who apply appear here, best match first." : "People who apply will appear here once the role is live."}
+        </EmptyState>
+      ) : (
+        <>
+          <nav aria-label="Filter by stage" className="scroller -mx-4 mb-3 px-4 lg:mx-0 lg:px-0">
+            <Link href={href({ status: undefined })} scroll={false} className="chip" aria-current={stage ? undefined : "page"}>All {total}</Link>
+            {PIPELINE.filter((s) => counts[s] > 0 || s === stage).map((s) => (
+              <Link key={s} href={href({ status: s })} scroll={false} className="chip" aria-current={stage === s ? "page" : undefined}>{STAGE_LABEL[s]} {counts[s]}</Link>
+            ))}
+          </nav>
+          <ListFilters
+            placeholder="Name, email, skill or place" label="Search applicants"
+            selects={[{ key: "sort", label: "Order", any: "Best match first", options: [["newest", "Newest first"], ["lowest", "Lowest match first"]] }]}
+          />
+          <ApplicantsList
+            // A different view starts with nothing selected.
+            key={`${stage}|${query.q}`}
+            jobId={job.id}
+            applicants={shown.map((a) => ({
+              id: a.id, status: a.status, createdAt: a.createdAt, match: a.match,
+              name: a.user.name, email: a.user.email, image: a.user.image, slug: a.user.slug, location: a.user.profile?.location ?? null,
+              task: taskByApplication.get(a.id) ?? null,
+            }))}
+            selectable={list.map((a) => ({ id: a.id, status: a.status, submitted: !!a.task?.submittedAt }))}
+            exportHref={href({}, `/hr/jobs/${job.id}/export`)}
+            taskTemplate={taskTemplate}
+            assessments={assessments.map((a) => a.view)}
+          />
+          <Pagination page={page} totalPages={totalPages} path={`/hr/jobs/${job.id}`} params={query} />
+        </>
+      )}
+
       {access.canEditJob && (
-        <JobManagersPanel
-          jobId={job.id}
-          managers={managerList}
-          candidates={hrAccounts.filter((u) => !managerIds.has(u.id))}
-        />
+        <JobManagersPanel jobId={job.id} managers={managers.map((m) => m.user)} candidates={accounts.filter((u) => !managerIds.has(u.id))} />
       )}
     </div>
   );

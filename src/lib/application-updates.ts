@@ -8,25 +8,25 @@ import { applicationStatusEmail, sendEmail, taskAssignedEmail } from "@/lib/emai
 const IN_APP: Partial<Record<ApplicationStatus, { type: string; title: string; message: (job: string, company: string) => string }>> = {
   reviewing: {
     type: "hiring_update",
-    title: "Application Under Review",
+    title: "Application under review",
     message: (job) => `Your application for ${job} is now under review by the hiring team.`,
   },
   interview: {
     type: "interview",
-    title: "Interview Scheduled",
+    title: "You passed: interview next",
     message: (_job, company) =>
-      `You have been shortlisted for an interview at ${company}. Check your email for more details.`,
+      `${company} wants to interview you. They will contact you by email to agree a time.`,
   },
   offer: {
     type: "selected",
-    title: "Congratulations! Offer Received",
+    title: "You have an offer",
     message: (_job, company) =>
-      `You have received an offer from ${company}! Review the details in your applications.`,
+      `${company} has made you an offer. They will send the details by email.`,
   },
   rejected: {
     type: "rejected",
-    title: "Application Status Updated",
-    message: (job, company) => `Your application for ${job} at ${company} has been reviewed.`,
+    title: "Application closed",
+    message: (job, company) => `${company} is not moving forward with your application for ${job}.`,
   },
 };
 

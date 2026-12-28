@@ -1,63 +1,44 @@
+import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
-import { NextResponse } from "next/server";
 import { getJobAccess } from "@/lib/job-access";
+import { STAGE_LABEL } from "@/lib/pipeline";
+import { formatDate } from "@/lib/utils";
+import { loadApplicants } from "@/components/hr/applicants";
+import { toCsv } from "@/components/hr/csv";
 
-function escapeCsv(value: string) {
-  if (value.includes("\"") || value.includes(",") || value.includes("\n")) {
-    return `"${value.replace(/\"/g, "\"\"")}"`;
-  }
-  return value;
-}
-
-export async function GET(
-  _request: Request,
-  { params }: { params: Promise<{ id: string }> }
-) {
+/** Applicants as a spreadsheet, with the same filters and order as the page. */
+export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const session = await auth();
   if (!session?.user || (session.user.role !== "hr" && session.user.role !== "admin")) {
     return new NextResponse("Unauthorized", { status: 401 });
   }
 
   const { id } = await params;
-
-  const job = await prisma.job.findUnique({
-    where: { id },
-    select: { id: true, slug: true, title: true, postedById: true },
-  });
-
+  const job = await prisma.job.findUnique({ where: { id }, select: { id: true, slug: true, skills: true, difficulty: true } });
   if (!job) return new NextResponse("Not found", { status: 404 });
-
   const access = await getJobAccess(job.id, session.user);
-  if (!access.canManageApplicants) {
-    return new NextResponse("Forbidden", { status: 403 });
-  }
+  if (!access.canManageApplicants) return new NextResponse("Forbidden", { status: 403 });
 
-  const applications = await prisma.application.findMany({
-    where: { jobId: id },
-    orderBy: { createdAt: "desc" },
-    select: {
-      status: true,
-      createdAt: true,
-      user: { select: { name: true, email: true } },
-    },
+  const search = new URL(request.url).searchParams;
+  const { list } = await loadApplicants(job, {
+    status: search.get("status") ?? undefined, q: search.get("q") ?? undefined, sort: search.get("sort") ?? undefined,
   });
 
-  const headers = ["Name", "Email", "Status", "Applied At"];
-  const rows = applications.map((app) => [
-    escapeCsv(app.user.name ?? "Unknown"),
-    escapeCsv(app.user.email ?? ""),
-    escapeCsv(app.status),
-    escapeCsv(app.createdAt.toISOString()),
+  const csv = toCsv([
+    ["Name", "Email", "Stage", "Match", "GitHub Signal", "Skills they have", "Close skills", "Missing skills", "Location", "Task score", "Applied"],
+    ...list.map(({ user, status, match, task, createdAt }) => [
+      user.name ?? "Unnamed", user.email, STAGE_LABEL[status], match.score, match.signal,
+      match.matchedSkills.join("; "), match.relatedSkills.join("; "), match.missingSkills.join("; "),
+      user.profile?.location, task?.totalScore, formatDate(createdAt),
+    ]),
   ]);
 
-  const csv = [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
-
   return new NextResponse(csv, {
-    status: 200,
     headers: {
       "Content-Type": "text/csv; charset=utf-8",
-      "Content-Disposition": `attachment; filename=\"job-${job.slug}-applicants.csv\"`,
+      "Content-Disposition": `attachment; filename="${job.slug}-applicants.csv"`,
+      "Cache-Control": "private, no-store",
     },
   });
 }

@@ -1,11 +1,4 @@
-export default function MarketingLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
-  return (
-    <div className="h-full w-full flex flex-col justify-between overflow-x-hidden">
-      {children}
-    </div>
-  );
+/** Public pages. The top bar, footer and bottom bar come from AppLayout. */
+export default function MarketingLayout({ children }: { children: React.ReactNode }) {
+  return children;
 }

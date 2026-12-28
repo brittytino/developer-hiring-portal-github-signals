@@ -1,17 +1,20 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import type { ApplicationStatus, JobDifficulty, Prisma, WorkType } from "@prisma/client";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
-import Link from "next/link";
+import { expireJobsIfNeeded, liveJobsWhere } from "@/lib/jobs";
+import { matchProfileToJob, matchSelect, normalizeSkill, signalFromProfile, type JobMatch } from "@/lib/scoring";
 import { JobCard } from "@/components/job/job-card";
 import { JobsFilterClient } from "@/components/job/jobs-filter-client";
-import { JobsPaginationClient } from "@/components/job/jobs-pagination-client";
-import { Filter, Zap, Briefcase, Sparkles, Search, ShieldCheck, Globe2, CheckCircle2, Github } from "lucide-react";
-import type { Metadata } from "next";
-import { expireJobsIfNeeded } from "@/lib/jobs";
+import { EmptyState } from "@/components/ui/empty-state";
+import { PageHeader } from "@/components/ui/page-header";
+import { Pagination } from "@/components/ui/pagination";
 
 export const metadata: Metadata = {
   title: "Browse Developer Jobs",
   description:
-    "Explore developer jobs filtered by skill, seniority, and remote preference. Code-first hiring — GitHub signals visible upfront.",
+    "Developer jobs by skill, level and location. Teams here read your code before your resume.",
   openGraph: {
     title: "Browse Developer Jobs | Crew",
     description: "Explore developer jobs filtered by skill, seniority, and remote preference.",
@@ -23,275 +26,117 @@ export const metadata: Metadata = {
   },
   alternates: { canonical: "https://crew.tinobritty.in/jobs" },
 };
-export const revalidate = 60;
+const PER_PAGE = 12;
+/** Match is worked out in code, so a match-sorted list is ranked from the newest roles only. */
+const MATCH_POOL = 300;
+const LEVELS = ["entry", "mid", "senior", "staff"];
+const TYPES = ["full_time", "contract", "freelance", "open_source"];
 
-interface SearchParams {
-  q?: string;
-  skill?: string;
-  type?: string;
-  diff?: string;
-  remote?: string;
-  page?: string;
-}
+type Params = { q?: string; skill?: string; type?: string; diff?: string; remote?: string; sort?: string; page?: string };
 
-const difficulties = ["entry", "mid", "senior", "staff"];
-const workTypes = [
-  { value: "full_time", label: "Full-time" },
-  { value: "contract", label: "Contract" },
-  { value: "freelance", label: "Freelance" },
-  { value: "open_source", label: "Open Source" },
-];
+export default async function JobsPage({ searchParams }: { searchParams: Promise<Params> }) {
+  const [session, params] = await Promise.all([auth(), searchParams]);
+  const userId = session?.user?.id;
+  const isCandidate = session?.user?.role === "candidate";
 
-export default async function JobsPage({
-  searchParams,
-}: {
-  searchParams: Promise<SearchParams>;
-}) {
-  const session = await auth();
-  const params = await searchParams;
+  await expireJobsIfNeeded();
+  const live = liveJobsWhere();
 
-
-  const now = new Date();
-  const where: Record<string, unknown> = {
-    isActive: true,
-    status: "live",
-    AND: [{ OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] }],
-  };
-
-  if (params.q) {
-    const search = {
-      OR: [
-        { title: { contains: params.q, mode: "insensitive" } },
-        { company: { contains: params.q, mode: "insensitive" } },
-        { description: { contains: params.q, mode: "insensitive" } },
-      ],
-    };
-    where.AND = [...(where.AND as unknown[]), search];
+  // Every spelling of each skill in open roles, so "Typescript" and "TypeScript" are one filter.
+  const openSkills = await prisma.job.findMany({ where: live, select: { skills: true } });
+  const spellings = new Map<string, Map<string, number>>();
+  for (const { skills } of openSkills) {
+    for (const s of skills) {
+      const key = normalizeSkill(s);
+      if (!key) continue;
+      const names = spellings.get(key) ?? new Map<string, number>();
+      names.set(s, (names.get(s) ?? 0) + 1);
+      spellings.set(key, names);
+    }
   }
+  const uses = (names: Map<string, number>) => [...names.values()].reduce((a, b) => a + b, 0);
+  const popularSkills = [...spellings.values()]
+    .sort((a, b) => uses(b) - uses(a))
+    .slice(0, 12)
+    .map((names) => [...names].sort((a, b) => b[1] - a[1])[0][0]);
 
-  if (params.skill) {
-    where.skills = { has: params.skill };
+  const q = params.q?.trim();
+  const and: Prisma.JobWhereInput[] = [];
+  if (q) {
+    const wanted = normalizeSkill(q);
+    const text = { contains: q, mode: "insensitive" as const };
+    and.push({ OR: [{ title: text }, { company: text }, { description: text }, { skills: { hasSome: [...(spellings.get(wanted)?.keys() ?? []), q] } }] });
   }
+  if (params.skill) and.push({ skills: { hasSome: [...(spellings.get(normalizeSkill(params.skill))?.keys() ?? []), params.skill] } });
+  if (params.type && TYPES.includes(params.type)) and.push({ workType: params.type as WorkType });
+  if (params.diff && LEVELS.includes(params.diff)) and.push({ difficulty: params.diff as JobDifficulty });
+  if (params.remote === "true") and.push({ isRemote: true });
+  const where: Prisma.JobWhereInput = { AND: [live, ...and] };
 
-  if (params.type && params.type !== "all") {
-    where.workType = params.type;
-  }
+  const profile = isCandidate ? await prisma.candidateProfile.findUnique({ where: { userId }, select: matchSelect }) : null;
+  const signal = profile ? signalFromProfile(profile).score : 0;
+  const byMatch = !!profile && params.sort === "match";
 
-  if (params.diff && params.diff !== "all") {
-    where.difficulty = params.diff;
-  }
+  const total = await prisma.job.count({ where });
+  const totalPages = Math.max(1, Math.ceil((byMatch ? Math.min(total, MATCH_POOL) : total) / PER_PAGE));
+  const page = Math.min(Math.max(1, Number.parseInt(params.page ?? "1", 10) || 1), totalPages);
+  const start = (page - 1) * PER_PAGE;
 
-  if (params.remote === "true") {
-    where.isRemote = true;
-  }
+  const [rows, applications, saved] = await Promise.all([
+    prisma.job.findMany({
+      where,
+      orderBy: [{ isFeatured: "desc" }, { createdAt: "desc" }],
+      skip: byMatch ? 0 : start,
+      take: byMatch ? MATCH_POOL : PER_PAGE,
+      select: {
+        id: true, slug: true, title: true, company: true, logoUrl: true, location: true, salary: true,
+        difficulty: true, workType: true, isRemote: true, skills: true, createdAt: true,
+      },
+    }),
+    userId ? prisma.application.findMany({ where: { userId }, select: { jobId: true, status: true } }) : [],
+    userId ? prisma.savedJob.findMany({ where: { userId }, select: { jobId: true } }) : [],
+  ]);
+  const statusByJob = new Map<string, ApplicationStatus>(applications.map((a) => [a.jobId, a.status]));
+  const savedIds = new Set(saved.map((s) => s.jobId));
 
-  let jobs: any[] = [];
-  let totalJobs = 0;
-  let appliedIds = new Map<string, string>();
-  let savedJobIds = new Set<string>();
+  let jobs: { job: (typeof rows)[number]; match?: JobMatch }[] = rows.map((job) => ({ job, match: profile ? matchProfileToJob(profile, job, signal) : undefined }));
+  if (byMatch) jobs = jobs.sort((a, b) => (b.match?.score ?? 0) - (a.match?.score ?? 0)).slice(start, start + PER_PAGE);
 
-  const ITEMS_PER_PAGE = 10;
-  const page = parseInt(params.page || "1", 10) || 1;
-  const skip = (page - 1) * ITEMS_PER_PAGE;
-
-  try {
-    await expireJobsIfNeeded();
-    [totalJobs, jobs, appliedIds, savedJobIds] = await Promise.all([
-      prisma.job.count({ where }),
-      prisma.job.findMany({
-        where,
-        orderBy: [{ isFeatured: "desc" }, { createdAt: "desc" }],
-        skip,
-        take: ITEMS_PER_PAGE,
-        include: { _count: { select: { applications: true } } },
-      }),
-      session?.user
-        ? prisma.application
-            .findMany({
-              where: { userId: session.user.id },
-              select: { jobId: true, status: true },
-            })
-            .then((apps) => new Map(apps.map((a) => [a.jobId, a.status])))
-        : Promise.resolve(new Map<string, string>()),
-      session?.user
-        ? prisma.savedJob
-            .findMany({
-              where: { userId: session.user.id },
-              select: { jobId: true },
-            })
-            .then((saves) => new Set(saves.map((s) => s.jobId)))
-        : Promise.resolve(new Set<string>()),
-    ]);
-  } catch (error) {
-    console.error("Failed to fetch jobs data:", error);
-  }
-
-  const allSkills = [
-    "Typescript", "Dart", "Flutter", "Rust", "Kotlin", "Go", "Python", "React", "Node.js", "PostgreSQL"
-  ];
-  
-  const totalPages = Math.ceil(totalJobs / ITEMS_PER_PAGE);
+  const filtered = and.length > 0;
 
   return (
-    <div className="flex flex-col lg:flex-row h-full w-full">
-      {/* Left Static Pane */}
-      <div className="hidden lg:flex flex-col w-[45%] pt-24 sm:pt-28 pb-10 px-8 xl:px-14 border-r border-[var(--border)] relative bg-[var(--bg)] overflow-hidden shrink-0">
-        
-        {/* Gradients */}
-        <div className="absolute top-[-10%] left-[-10%] w-[60%] h-[60%] bg-[var(--blue-glow)] rounded-full blur-[120px] opacity-40 pointer-events-none" />
-        <div className="absolute bottom-[-10%] right-[-10%] w-[60%] h-[60%] bg-[var(--accent)] rounded-full blur-[140px] opacity-20 pointer-events-none" />
-
-        <div className="relative z-10">
-         
-          <h1
-            className="text-4xl sm:text-5xl xl:text-6xl font-normal tracking-tight leading-[1.05] text-[var(--text)] mb-5 font-serif"
-            style={{ fontFamily: "'Instrument Serif', serif" }}
-          >
-            Find work that <br /> values <span className="italic text-blue-600 dark:text-blue-400">real signal.</span>
-          </h1>
-          <p className="text-lg text-[var(--muted-2)] leading-relaxed max-w-md mb-8">
-            Discover open roles from verified hiring teams.<br/>
-            Built for developers. Powered by trust.
-          </p>
-
-          {!session?.user && (
-            <Link
-              href="/login"
-              className="inline-flex items-center justify-center gap-3 px-6 py-3 text-[15px] font-bold text-white rounded-full bg-blue-600 hover:bg-blue-700 transition-all shadow-[0_0_15px_rgba(37,99,235,0.3)] w-auto"
-            >
-              <Github className="h-5 w-5" />
-              Sign in with GitHub
-              <span className="ml-2">→</span>
-            </Link>
-          )}
+    <div className="page max-w-[52rem]">
+      <PageHeader
+        title="Open roles"
+        sub={isCandidate ? "Ranked against your skills, Signal and level." : "Teams here read your code before your resume."}
+        how="jobs"
+      />
+      <JobsFilterClient skills={popularSkills} canSort={!!profile} />
+      <p className="mb-3 text-sm text-[var(--muted)]" aria-live="polite">
+        {total === 0 ? "No roles" : `${total.toLocaleString("en-IN")} ${total === 1 ? "role" : "roles"}`}{filtered ? " match your filters" : " open now"}
+      </p>
+      {jobs.length > 0 ? (
+        <div className="rows">
+          {jobs.map(({ job, match }) => (
+            <JobCard
+              key={job.id}
+              job={job}
+              match={match}
+              applicationStatus={statusByJob.get(job.id)}
+              isSaved={savedIds.has(job.id)}
+              isLoggedIn={!!userId}
+              canSave={!userId || isCandidate}
+            />
+          ))}
         </div>
-
-        {/* Abstract Floating Illustration (mimicking left side of Image 1) */}
-        <div className="relative flex-1 mt-12 w-full flex items-center justify-center">
-          <div className="relative w-full max-w-[400px] h-[350px]">
-            {/* Fake Laptop */}
-            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-64 h-40 bg-[var(--surface-2)] rounded-lg shadow-2xl transform rotate-[-8deg] border border-[var(--border)] overflow-hidden flex flex-col">
-               <div className="flex-1 bg-[#0d1117] flex items-center justify-center font-mono text-4xl text-white font-bold tracking-widest">
-                 &lt;/&gt;
-               </div>
-               <div className="h-4 bg-[var(--surface-3)] border-t border-[var(--border)]" />
-            </div>
-            
-            {/* Floating Top Languages */}
-            <div className="absolute top-10 left-0 glass p-4 rounded-xl shadow-lg border border-[var(--border)] transform rotate-[4deg]">
-              <p className="text-[10px] font-medium text-[var(--text-2)] mb-3">Top Languages</p>
-              <div className="space-y-2">
-                <div className="flex items-center gap-2">
-                  <span className="w-5 h-5 rounded bg-[#3178C6] flex items-center justify-center text-[10px] font-bold text-white">TS</span>
-                  <span className="text-[11px] font-medium">TypeScript</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className="w-5 h-5 rounded bg-[#E34F26] flex items-center justify-center text-[10px] font-bold text-white">R</span>
-                  <span className="text-[11px] font-medium">Rust</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className="w-5 h-5 rounded bg-[#00ADD8] flex items-center justify-center text-[10px] font-bold text-white">Go</span>
-                  <span className="text-[11px] font-medium">Go</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Floating Active Devs */}
-
-            {/* Top Repository */}
-            <div className="absolute bottom-10 right-4 glass p-4 rounded-xl shadow-lg border border-[var(--border)] transform rotate-[2deg] w-48">
-              <p className="text-[9px] text-[var(--muted)] mb-2 uppercase tracking-wider">Top Repository</p>
-              <div className="flex items-center justify-between">
-                <p className="text-[11px] font-bold text-[var(--text)]">awesome-project</p>
-                <div className="flex items-center gap-1 text-[10px] text-[#EAB308]">
-                  <Sparkles className="w-3 h-3" /> 2.8k
-                </div>
-              </div>
-              {/* Fake Graph */}
-              <div className="mt-3 flex items-end h-4 gap-0.5">
-                {[1,2,1.5,3,2.5,4,3.5,5].map((h,i) => (
-                  <div key={i} className="flex-1 bg-[var(--blue)] opacity-50 rounded-t-sm" style={{ height: `${h * 20}%` }} />
-                ))}
-              </div>
-            </div>
-
-            {/* Decorative icons */}
-            <div className="absolute bottom-20 left-10 w-10 h-10 bg-[var(--surface-3)] rounded-lg shadow-lg border border-[var(--border)] flex items-center justify-center transform rotate-[-15deg]">
-              <span className="font-mono font-bold text-[var(--text)]">_&gt;</span>
-            </div>
-            
-            <div className="absolute top-5 left-1/2 w-8 h-8 bg-blue-100 dark:bg-blue-900/30 rounded-full flex items-center justify-center shadow-lg transform -translate-x-1/2">
-              <Users className="w-4 h-4 text-blue-600 dark:text-blue-400" />
-            </div>
-
-          </div>
-        </div>
-      </div>
-
-      {/* Right Scrollable Pane */}
-      <div className="flex-1 w-full h-full overflow-y-auto bg-[var(--surface)] pt-24 sm:pt-28 pb-12 px-4 md:px-8 xl:px-12 relative">
-        <div className="max-w-3xl mx-auto space-y-8">
-          
-          <JobsFilterClient 
-            sessionUser={session?.user} 
-            difficulties={difficulties}
-            workTypes={workTypes}
-            allSkills={allSkills}
-          />
-
-          {/* Jobs List */}
-          <div className="space-y-4">
-            {jobs.length === 0 ? (
-              <div className="text-center py-20 border border-[var(--border)] rounded-2xl bg-[var(--bg)]">
-                <Briefcase className="h-10 w-10 mx-auto mb-3 text-[var(--muted)]" />
-                <h3 className="text-lg font-bold text-[var(--text)]">No jobs found</h3>
-                <p className="mt-1 text-[13px] text-[var(--muted)]">Try adjusting your filters to see more results.</p>
-              </div>
-            ) : (
-              jobs.map((job) => (
-                <JobCard
-                  key={job.id}
-                  job={job}
-                  applied={appliedIds.has(job.id)}
-                  applicationStatus={appliedIds.get(job.id)}
-                  isSaved={savedJobIds.has(job.id)}
-                />
-              ))
-            )}
-          </div>
-          
-          <JobsPaginationClient 
-            currentPage={page} 
-            totalPages={totalPages} 
-            totalJobs={totalJobs} 
-          />
-
-
-        </div>
-      </div>
+      ) : filtered ? (
+        <EmptyState title="Nothing matches yet" action={<Link href="/jobs" className="btn btn-primary">Show all roles</Link>}>
+          Try fewer filters, or a broader search.
+        </EmptyState>
+      ) : (
+        <EmptyState title="No open roles right now">New roles appear here as soon as they are approved.</EmptyState>
+      )}
+      <Pagination page={page} totalPages={totalPages} path="/jobs" params={params} />
     </div>
   );
-}
-
-// Ensure Users icon is defined for the avatar float
-function Users(props: React.SVGProps<SVGSVGElement>) {
-  return (
-    <svg
-      {...props}
-      xmlns="http://www.w3.org/2000/svg"
-      width="24"
-      height="24"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
-      <circle cx="9" cy="7" r="4" />
-      <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
-      <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-    </svg>
-  )
 }

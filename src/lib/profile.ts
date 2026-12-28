@@ -23,6 +23,23 @@ type ProfileScoreInput = Partial<
   email?: string | null;
 };
 
+/** Completion a candidate needs before they can apply. */
+export const APPLY_MIN_COMPLETION = 80;
+
+/** What to call each missing item, and where to add it. */
+export const PROFILE_STEPS: Record<string, { label: string; href: string }> = {
+  name: { label: "Add your name", href: "/settings" },
+  email: { label: "Add a contact email", href: "/settings" },
+  primaryRole: { label: "Say what role you want", href: "/profile?edit=1" },
+  experienceLevel: { label: "Set your experience level", href: "/profile?edit=1" },
+  location: { label: "Add your location", href: "/profile?edit=1" },
+  bio: { label: "Write a short bio", href: "/profile?edit=1" },
+  skills: { label: "List at least 3 skills", href: "/profile?edit=1" },
+  resumeUrl: { label: "Upload your resume", href: "/profile#resume" },
+  socialLinks: { label: "Add a portfolio, website or LinkedIn link", href: "/profile?edit=1" },
+  githubUsername: { label: "Connect GitHub", href: "/github-sync" },
+};
+
 export function calculateProfileCompletion(profile: ProfileScoreInput | null) {
   if (!profile) {
     return {

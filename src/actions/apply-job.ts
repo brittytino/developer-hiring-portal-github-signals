@@ -6,7 +6,7 @@ import { apiRatelimit } from "@/lib/rate-limit";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { calculateProfileCompletion } from "@/lib/profile";
+import { APPLY_MIN_COMPLETION, calculateProfileCompletion } from "@/lib/profile";
 import { notifyApplicationReceived } from "@/lib/application-updates";
 import { after } from "next/server";
 
@@ -14,16 +14,20 @@ const applySchema = z.object({
   jobId: z.string().cuid("Invalid job ID"),
 });
 
-export async function applyToJob(formData: FormData) {
+export type ApplyResult = { ok: true } | { error: string; code?: "EMAIL_MISSING" | "PROFILE_INCOMPLETE" };
+
+// Failures are returned, not thrown: Next.js replaces thrown messages with a generic one in
+// production, so the candidate would never learn what to fix.
+export async function applyToJob(formData: FormData): Promise<ApplyResult> {
   const session = await auth();
   if (!session?.user?.id) redirect("/login");
 
   if (session.user.role === "hr" || session.user.role === "admin") {
-    throw new Error("Hiring team accounts cannot apply to jobs.");
+    return { error: "Hiring team accounts cannot apply to jobs." };
   }
 
   if (!session.user.email) {
-    throw new Error("EMAIL_MISSING");
+    return { error: "Add a contact email to apply.", code: "EMAIL_MISSING" };
   }
 
   const profile = await prisma.candidateProfile.findUnique({
@@ -51,18 +55,18 @@ export async function applyToJob(formData: FormData) {
     name: session.user.name ?? null,
     email: session.user.email ?? null,
   });
-  if (score < 80) {
-    throw new Error("PROFILE_SCORE_LOW");
+  if (score < APPLY_MIN_COMPLETION) {
+    return { error: "Your profile must be at least 80% complete to apply.", code: "PROFILE_INCOMPLETE" };
   }
 
   // Rate limit by user
   const { success } = await apiRatelimit.limit(session.user.id);
   if (!success) {
-    throw new Error("Too many requests. Please slow down.");
+    return { error: "Too many requests. Please slow down." };
   }
 
   const parsed = applySchema.safeParse({ jobId: formData.get("jobId") });
-  if (!parsed.success) throw new Error("Invalid input");
+  if (!parsed.success) return { error: "Invalid input" };
 
   const { jobId } = parsed.data;
 
@@ -71,25 +75,34 @@ export async function applyToJob(formData: FormData) {
     select: { id: true, postedById: true, status: true, isActive: true, expiresAt: true, slug: true },
   });
   if (!job || !job.isActive || job.status !== "live") {
-    throw new Error("Job not found or no longer active.");
+    return { error: "Job not found or no longer active." };
   }
 
   if (job.expiresAt && job.expiresAt.getTime() <= Date.now()) {
-    throw new Error("Job posting has expired.");
+    return { error: "Job posting has expired." };
   }
 
   if (job.postedById === session.user.id) {
-    throw new Error("You cannot apply to a job you posted.");
+    return { error: "You cannot apply to a job you posted." };
   }
 
   const existing = await prisma.application.findUnique({
     where: { userId_jobId: { userId: session.user.id, jobId } },
   });
-  if (existing) throw new Error("Already applied to this job.");
+  if (existing) return { error: "Already applied to this job." };
 
-  const application = await prisma.application.create({
-    data: { userId: session.user.id, jobId },
-  });
+  let application: { id: string };
+  try {
+    application = await prisma.application.create({
+      data: { userId: session.user.id, jobId },
+      select: { id: true },
+    });
+  } catch (error) {
+    // Two taps at once: the unique (user, job) index rejects the second one.
+    if ((error as { code?: string }).code === "P2002") return { error: "Already applied to this job." };
+    console.error("[apply] failed to create application", error);
+    return { error: "Could not send your application. Please try again." };
+  }
 
   // "Application received" email, sent after the response.
   after(() => notifyApplicationReceived(application.id));
@@ -97,4 +110,5 @@ export async function applyToJob(formData: FormData) {
   revalidatePath(`/jobs/${job.slug}`);
   revalidatePath("/applications");
   revalidatePath("/dev");
+  return { ok: true };
 }

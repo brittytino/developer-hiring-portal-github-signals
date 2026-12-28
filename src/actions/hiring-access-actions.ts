@@ -14,19 +14,19 @@ const requestSchema = z.object({
   reason: z.string().min(40, "Tell us more about your hiring need").max(3000),
 });
 
-export async function submitHiringAccessRequest(formData: FormData) {
+export async function submitHiringAccessRequest(formData: FormData): Promise<{ ok: true } | { error: string }> {
   const session = await auth();
   if (!session?.user?.id) {
-    throw new Error("Please sign in to continue.");
+    return { error: "Please sign in to continue." };
   }
 
   if (session.user.role === "hr" || session.user.role === "admin") {
-    throw new Error("Your account already has hiring access.");
+    return { error: "Your account already has hiring access." };
   }
 
   const { success } = await apiRatelimit.limit(session.user.id);
   if (!success) {
-    throw new Error("Too many requests. Please try again later.");
+    return { error: "Too many requests. Please try again later." };
   }
 
   const parsed = requestSchema.safeParse({
@@ -38,7 +38,7 @@ export async function submitHiringAccessRequest(formData: FormData) {
   });
 
   if (!parsed.success) {
-    throw new Error(parsed.error.issues[0]?.message ?? "Validation failed.");
+    return { error: parsed.error.issues[0]?.message ?? "Validation failed." };
   }
 
   const data = parsed.data;
@@ -70,10 +70,9 @@ export async function submitHiringAccessRequest(formData: FormData) {
     },
   });
 
-  revalidatePath("/hiring/apply");
-  revalidatePath("/dev");
+  revalidatePath("/hiring-access");
   revalidatePath("/admin/hiring-access");
-
+  return { ok: true };
 }
 
 const reviewSchema = z.object({
@@ -82,10 +81,10 @@ const reviewSchema = z.object({
   adminNotes: z.string().max(2000).optional().or(z.literal("")),
 });
 
-export async function reviewHiringAccessRequest(formData: FormData) {
+export async function reviewHiringAccessRequest(formData: FormData): Promise<{ ok: true } | { error: string }> {
   const session = await auth();
   if (!session?.user?.id || session.user.role !== "admin") {
-    throw new Error("Unauthorized.");
+    return { error: "Unauthorized." };
   }
 
   const parsed = reviewSchema.safeParse({
@@ -95,7 +94,7 @@ export async function reviewHiringAccessRequest(formData: FormData) {
   });
 
   if (!parsed.success) {
-    throw new Error(parsed.error.issues[0]?.message ?? "Invalid request.");
+    return { error: parsed.error.issues[0]?.message ?? "Invalid request." };
   }
 
   const { requestId, decision, adminNotes } = parsed.data;
@@ -105,8 +104,8 @@ export async function reviewHiringAccessRequest(formData: FormData) {
     select: { id: true, userId: true, status: true },
   });
 
-  if (!req) throw new Error("Request not found.");
-  if (req.status !== "pending") throw new Error("This request is already reviewed.");
+  if (!req) return { error: "Request not found." };
+  if (req.status !== "pending") return { error: "This request is already reviewed." };
 
   await prisma.$transaction([
     prisma.hiringAccessRequest.update({
@@ -126,9 +125,8 @@ export async function reviewHiringAccessRequest(formData: FormData) {
 
   revalidatePath("/admin/hiring-access");
   revalidatePath("/admin/users");
-  revalidatePath("/hiring/apply");
-  revalidatePath("/dev");
-
+  revalidatePath("/hiring-access");
+  return { ok: true };
 }
 
 export async function getMyHiringAccessRequest() {
@@ -149,39 +147,6 @@ export async function getMyHiringAccessRequest() {
       reviewedAt: true,
       createdAt: true,
       updatedAt: true,
-    },
-  });
-}
-
-export async function getHiringAccessRequests() {
-  const session = await auth();
-  if (!session?.user?.id || session.user.role !== "admin") return null;
-
-  return prisma.hiringAccessRequest.findMany({
-    orderBy: [{ status: "asc" }, { createdAt: "desc" }],
-    include: {
-      user: {
-        select: {
-          id: true,
-          name: true,
-          email: true,
-          image: true,
-          slug: true,
-          role: true,
-          profile: {
-            select: {
-              githubUsername: true,
-              location: true,
-            },
-          },
-        },
-      },
-      reviewedBy: {
-        select: {
-          name: true,
-          email: true,
-        },
-      },
     },
   });
 }

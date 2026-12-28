@@ -1,260 +1,174 @@
-"use client";
-
-import { motion } from "framer-motion";
+import type { Metadata } from "next";
 import Link from "next/link";
-import Image from "next/image";
-import { Github, CheckCircle2, Code2, ArrowRight } from "lucide-react";
+import { prisma } from "@/lib/db";
+import { liveJobsWhere } from "@/lib/jobs";
+import { computeSignalScore, signalLabel, type SignalInput } from "@/lib/scoring";
+import { HowItWorks } from "@/components/how-it-works";
+import { JobCard, type JobCardJob } from "@/components/job/job-card";
+import { SignalBar } from "@/components/signal-bar";
 
-export default function DevelopersPage() {
-  const floatVariants1 = {
-    animate: { y: [0, -8, 0] },
-    transition: { duration: 4.5, repeat: Infinity, ease: "easeInOut" as const },
-  };
+export const metadata: Metadata = {
+  title: "For developers | Crew",
+  description: "Apply for developer jobs with your GitHub work instead of a cover letter. See how your Signal is scored and what teams see.",
+  alternates: { canonical: "https://crew.tinobritty.in/developers" },
+};
 
-  const floatVariants2 = {
-    animate: { y: [0, 10, 0] },
-    transition: { duration: 5.5, repeat: Infinity, ease: "easeInOut" as const, delay: 0.5 },
-  };
+const EXAMPLES: { title: string; text: string; input: SignalInput }[] = [
+  {
+    title: "Two years of side projects",
+    text: "12 stars, 8 merged pull requests, 400 commits, 10 repos in 3 languages, 9 followers. Pushed this week.",
+    input: { stars: 12, mergedPRs: 8, commits: 400, repoCount: 10, activeRepos90d: 3, languageCount: 3, followers: 9, daysSincePush: 3 },
+  },
+  {
+    title: "A regular contributor with no hit project",
+    text: "5 stars, 70 merged pull requests, 1,200 commits, 12 repos in 4 languages, 25 followers. Pushed yesterday.",
+    input: { stars: 5, mergedPRs: 70, commits: 1200, repoCount: 12, activeRepos90d: 5, languageCount: 4, followers: 25, daysSincePush: 1 },
+  },
+];
 
-  const floatVariants3 = {
-    animate: { y: [0, -7, 0] },
-    transition: { duration: 5, repeat: Infinity, ease: "easeInOut" as const, delay: 1 },
-  };
+const points = (input: SignalInput) => computeSignalScore(input).components.reduce((n, c) => n + c.points, 0);
+/** What a change is worth, from the same function that scores real profiles. */
+const worth = (from: SignalInput, to: SignalInput) => Math.round(points(to) - points(from));
+
+const GAINS: [string, number][] = [
+  ["Your first 10 stars", worth({}, { stars: 10 })],
+  ["The next 90 stars", worth({ stars: 10 }, { stars: 100 })],
+  ["Your first 5 merged pull requests", worth({}, { mergedPRs: 5 })],
+  ["Going from 1 to 5 active repos", worth({ activeRepos90d: 1, daysSincePush: 0 }, { activeRepos90d: 5, daysSincePush: 0 })],
+  ["Pushing again after six months away", worth({ daysSincePush: 180 }, { daysSincePush: 0 })],
+];
+
+const SEEN = [
+  "Your name, photo, role, level, location and bio",
+  "Your skills, languages and pinned repos",
+  "Your Signal, with all five parts shown separately",
+  "Your resume and contact email",
+  "Any task you submit to them",
+];
+const UNSEEN = [
+  "Jobs you've saved",
+  "Your applications to other companies",
+  "The names of private repos",
+  "Your GitHub token, if you add one",
+];
+
+export default async function DevelopersPage() {
+  let jobs: JobCardJob[] = [];
+  try {
+    jobs = await prisma.job.findMany({
+      where: liveJobsWhere(),
+      orderBy: { createdAt: "desc" },
+      take: 3,
+      select: {
+        id: true, slug: true, title: true, company: true, logoUrl: true, location: true, salary: true,
+        difficulty: true, workType: true, isRemote: true, skills: true, createdAt: true,
+      },
+    });
+  } catch (error) {
+    console.error("[developers] failed to load roles", error);
+  }
 
   return (
-    <div className="w-full h-full min-h-[100dvh] lg:h-[100dvh] flex flex-col justify-between bg-[var(--bg)] text-[var(--text)] transition-colors duration-300 pt-20 sm:pt-24 pb-6 px-4 sm:px-8 max-w-[1500px] mx-auto overflow-y-auto lg:overflow-hidden relative">
-      {/* Ambient Atmospheric Glow */}
-      <div className="absolute inset-0 pointer-events-none z-0 overflow-hidden">
-        <div className="absolute top-[8%] left-[8%] w-[45%] h-[45%] bg-[var(--blue-glow)] rounded-full blur-[140px] opacity-35 dark:opacity-20" />
-        <div className="absolute top-[20%] right-[8%] w-[35%] h-[45%] bg-[var(--accent)] rounded-full blur-[140px] opacity-15 dark:opacity-20" />
-      </div>
+    <>
+      <section className="band pb-16 pt-12 sm:pb-24 sm:pt-24">
+        <div className="inner">
+          <h1 className="max-w-[14ch] font-serif text-[3.25rem] font-normal leading-[0.98] tracking-tight sm:text-7xl lg:text-8xl">Your code is your resume.</h1>
+          <p className="mt-6 max-w-[52ch] text-lg text-[var(--text-2)]">
+            Sign in with GitHub and Crew builds the first draft of your profile from work you&apos;ve already done. Finish it once, then apply to any role in one tap. No cover letters.
+          </p>
+          <div className="mt-8 flex flex-wrap gap-3">
+            <Link href="/login" className="btn btn-primary btn-lg">Create your profile</Link>
+            <Link href="/jobs" className="btn btn-ghost btn-lg">See open roles</Link>
+          </div>
+        </div>
+      </section>
 
-      <div className="flex-1 flex items-center justify-center relative z-10 w-full py-4 lg:py-0">
-        {/* Main Content Grid */}
-        <section className="w-full flex flex-col lg:flex-row items-center justify-between gap-8 lg:gap-12">
-          {/* Left Column */}
-          <motion.div
-            className="w-full lg:w-[48%] flex flex-col items-start z-20 shrink-0"
-            initial={{ opacity: 0, y: 18 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.65, ease: "easeOut" }}
-          >
-            {/* Eyebrow */}
-
-
-            {/* Headline */}
-            <h1
-              className="text-4xl sm:text-5xl lg:text-6xl xl:text-7xl font-normal leading-[1.05] tracking-tight mb-4 sm:mb-5 text-[var(--text)] font-serif"
-              style={{ fontFamily: "'Instrument Serif', serif" }}
-            >
-              Your code is <br />
-              your <span className="italic text-blue-600 dark:text-blue-400">resume.</span>
-            </h1>
-
-            {/* Subtitle */}
-            <p className="text-base sm:text-lg leading-relaxed mb-6 sm:mb-8 text-[var(--muted)] max-w-[480px]">
-              Crew turns your GitHub activity into a verified engineering profile. Get discovered by verified teams with zero resume noise.
+      <section className="band border-t border-[var(--border)] py-16 sm:py-24">
+        <div className="inner grid gap-x-16 gap-y-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
+          <div>
+            <h2 className="font-serif text-4xl font-normal leading-[1.05] tracking-tight sm:text-5xl">You don&apos;t need to be famous on GitHub</h2>
+            <p className="mt-5 text-[1.0625rem] text-[var(--text-2)]">
+              Your Signal is a score from 0 to 100. Every part of it flattens out as it grows, so early progress counts most and huge numbers can&apos;t drown out steady work.
             </p>
+            <HowItWorks topic="signal" label="How it's scored" className="mt-6" />
+          </div>
+          <div className="space-y-5">
+            {EXAMPLES.map((e) => {
+              const { score, components } = computeSignalScore(e.input);
+              return (
+                <figure key={e.title} className="panel p-5 sm:p-6">
+                  <figcaption>
+                    <p className="text-sm text-[var(--muted)]">Example, not a real person</p>
+                    <p className="mt-1 font-semibold">{e.title}</p>
+                    <p className="mt-0.5 text-[var(--muted)]">{e.text}</p>
+                  </figcaption>
+                  <p className="mb-4 mt-5 flex items-baseline gap-2">
+                    <span className="figure text-5xl">{score}</span>
+                    <span className="text-[var(--muted)]">of 100, {signalLabel(score).toLowerCase()}</span>
+                  </p>
+                  <SignalBar components={components} height={10} />
+                  <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm">
+                    {components.map((c) => (
+                      <li key={c.key}><span className="text-[var(--muted)]">{c.label}</span> <span className="tabular font-medium">{Math.round(c.points)}/{c.weight}</span></li>
+                    ))}
+                  </ul>
+                </figure>
+              );
+            })}
+          </div>
+        </div>
+      </section>
 
-            {/* Feature Bullets */}
-            <div className="space-y-3 sm:space-y-3.5 mb-7 sm:mb-9 text-sm sm:text-[15px] text-[var(--text-2)] font-medium">
-              <div className="flex items-center gap-3">
-                <div className="w-5 h-5 rounded-full bg-blue-500/10 flex items-center justify-center shrink-0">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
-                </div>
-                <span>One profile. All opportunities.</span>
+      <section className="band bg-[var(--surface-2)] py-16 sm:py-24">
+        <div className="inner max-w-[46rem]!">
+          <h2 className="font-serif text-4xl font-normal leading-[1.05] tracking-tight sm:text-5xl">What moves the score</h2>
+          <p className="mt-4 text-[1.0625rem] text-[var(--text-2)]">Worked out with the same formula that scores your profile.</p>
+          <dl className="mt-8">
+            {GAINS.map(([label, n]) => (
+              <div key={label} className="flex items-baseline justify-between gap-6 border-t border-[var(--border-2)] py-4">
+                <dt className="text-lg">{label}</dt>
+                <dd className="tabular shrink-0 text-lg font-semibold">{n} {n === 1 ? "point" : "points"}</dd>
               </div>
-              <div className="flex items-center gap-3">
-                <div className="w-5 h-5 rounded-full bg-purple-500/10 flex items-center justify-center shrink-0">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-purple-600 dark:text-purple-400" />
-                </div>
-                <span>Showcase real projects, commits, and pull requests.</span>
-              </div>
-              <div className="flex items-center gap-3">
-                <div className="w-5 h-5 rounded-full bg-emerald-500/10 flex items-center justify-center shrink-0">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-                </div>
-                <span>Direct access to engineering teams, no recruiter spam.</span>
-              </div>
+            ))}
+          </dl>
+        </div>
+      </section>
+
+      <section className="band py-16 sm:py-24">
+        <div className="inner">
+          <h2 className="max-w-[18ch] font-serif text-4xl font-normal leading-[1.05] tracking-tight sm:text-5xl">You decide who sees your profile</h2>
+          <p className="mt-5 max-w-[56ch] text-[1.0625rem] text-[var(--text-2)]">
+            Hiring teams can&apos;t browse or search candidates on Crew. A team sees you when you apply to one of their roles.
+          </p>
+          <div className="mt-10 grid gap-x-16 gap-y-10 md:grid-cols-2">
+            <SeenList title="A team you apply to sees" items={SEEN} />
+            <SeenList title="They never see" items={UNSEEN} />
+          </div>
+        </div>
+      </section>
+
+      {jobs.length > 0 && (
+        <section className="band border-t border-[var(--border)] py-16 sm:py-24">
+          <div className="inner">
+            <div className="mb-6 flex flex-wrap items-baseline justify-between gap-3">
+              <h2 className="font-serif text-4xl font-normal leading-[1.05] tracking-tight sm:text-5xl">Newest roles</h2>
+              <Link href="/jobs" className="link">All open roles</Link>
             </div>
-
-            {/* Actions */}
-            <div className="flex flex-col sm:flex-row items-center gap-3 w-full sm:w-auto">
-              <Link
-                href="/login"
-                className="w-full sm:w-auto flex items-center justify-center gap-2.5 px-7 py-3 text-sm sm:text-[15px] font-bold text-white bg-blue-600 hover:bg-blue-700 active:scale-98 rounded-full transition-all shadow-lg shadow-blue-500/25"
-              >
-                <Code2 className="h-4.5 w-4.5" />
-                Join as a Developer
-              </Link>
-              <Link
-                href="/jobs"
-                className="w-full sm:w-auto flex items-center justify-center gap-2 px-7 py-3 text-sm sm:text-[15px] font-semibold rounded-full border border-[var(--border)] bg-[var(--surface-2)] hover:bg-[var(--surface-3)] active:scale-98 transition-all text-[var(--text)]"
-              >
-                Explore Open Roles
-                <ArrowRight className="w-4 h-4 text-[var(--muted)]" />
-              </Link>
-            </div>
-          </motion.div>
-
-          {/* Right Column: Graphic Character & Floating Badges */}
-          <div className="w-full lg:w-[50%] relative min-h-[300px] sm:min-h-[420px] lg:h-[540px] xl:h-[600px] flex items-center justify-center">
-            {/* Center Character */}
-            <motion.div
-              className="relative z-10 w-full h-[280px] sm:h-[380px] lg:h-[500px] flex items-center justify-center drop-shadow-2xl"
-              initial={{ scale: 0.92, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              transition={{ duration: 0.75, ease: "easeOut" }}
-            >
-              <Image
-                src="/DevCharacter.png"
-                alt="Developer Illustration"
-                fill
-                className="object-contain"
-                priority
-                sizes="(max-width: 768px) 100vw, 50vw"
-              />
-            </motion.div>
-
-            {/* Float 1: GitHub Activity */}
-            <motion.div
-              initial={{ opacity: 0, x: -20 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ delay: 0.4, duration: 0.8 }}
-              className="hidden md:block absolute top-[12%] left-0 sm:-left-4 xl:-left-6 z-20"
-            >
-              <motion.div
-                {...floatVariants1}
-                className="liquid-glass-nav p-4 rounded-2xl shadow-xl w-[210px]"
-              >
-                <div className="flex items-center gap-2 mb-2.5">
-                  <Github className="w-4 h-4 text-[var(--text)]" />
-                  <span className="text-xs font-bold text-[var(--text)]">GitHub Activity</span>
-                </div>
-                <p className="text-[10px] text-[var(--muted)] font-medium">This month</p>
-                <p className="text-2xl font-black text-[var(--text)] mb-3">
-                  +128 <span className="text-[10px] font-normal text-[var(--muted)]">Commits</span>
-                </p>
-                <div className="h-8 w-full flex items-end gap-1">
-                  {[4, 6, 3, 7, 5, 8, 4, 9, 6, 10, 8, 12, 7].map((h, i) => (
-                    <div
-                      key={i}
-                      className="flex-1 bg-blue-600 dark:bg-blue-500 rounded-xs"
-                      style={{ height: `${h * 8}%` }}
-                    />
-                  ))}
-                </div>
-              </motion.div>
-            </motion.div>
-
-            {/* Float 2: Top Languages */}
-            <motion.div
-              initial={{ opacity: 0, x: 20 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ delay: 0.6, duration: 0.8 }}
-              className="hidden md:block absolute top-[8%] right-0 sm:-right-4 xl:-right-4 z-20"
-            >
-              <motion.div
-                {...floatVariants2}
-                className="liquid-glass-nav p-4 rounded-2xl shadow-xl w-[200px]"
-              >
-                <p className="text-[11px] font-bold text-[var(--text)] mb-3 uppercase tracking-wider">
-                  Top Languages
-                </p>
-                <div className="space-y-2.5 text-xs font-semibold">
-                  <div>
-                    <div className="flex items-center justify-between text-[11px] mb-1">
-                      <div className="flex items-center gap-1.5">
-                        <span className="w-2.5 h-2.5 rounded-full bg-blue-600" />
-                        <span className="text-[var(--text)]">TypeScript</span>
-                      </div>
-                      <span className="text-[var(--muted)]">82%</span>
-                    </div>
-                    <div className="w-full h-1 bg-[var(--surface-3)] rounded-full overflow-hidden">
-                      <div className="h-full bg-blue-600 w-[82%]" />
-                    </div>
-                  </div>
-
-                  <div>
-                    <div className="flex items-center justify-between text-[11px] mb-1">
-                      <div className="flex items-center gap-1.5">
-                        <span className="w-2.5 h-2.5 rounded-full bg-yellow-500" />
-                        <span className="text-[var(--text)]">Python</span>
-                      </div>
-                      <span className="text-[var(--muted)]">44%</span>
-                    </div>
-                    <div className="w-full h-1 bg-[var(--surface-3)] rounded-full overflow-hidden">
-                      <div className="h-full bg-yellow-500 w-[44%]" />
-                    </div>
-                  </div>
-
-                  <div>
-                    <div className="flex items-center justify-between text-[11px] mb-1">
-                      <div className="flex items-center gap-1.5">
-                        <span className="w-2.5 h-2.5 rounded-full bg-orange-600" />
-                        <span className="text-[var(--text)]">Rust</span>
-                      </div>
-                      <span className="text-[var(--muted)]">26%</span>
-                    </div>
-                    <div className="w-full h-1 bg-[var(--surface-3)] rounded-full overflow-hidden">
-                      <div className="h-full bg-orange-600 w-[26%]" />
-                    </div>
-                  </div>
-                </div>
-              </motion.div>
-            </motion.div>
-
-            {/* Float 3: Public Repositories */}
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.8, duration: 0.8 }}
-              className="hidden md:block absolute bottom-[8%] right-[8%] z-20"
-            >
-              <motion.div
-                {...floatVariants3}
-                className="liquid-glass-nav p-4 rounded-2xl shadow-xl w-[170px]"
-              >
-                <p className="text-[10px] font-bold text-[var(--muted)] uppercase tracking-wider mb-1">
-                  Repositories
-                </p>
-                <p className="text-3xl font-black text-[var(--text)] leading-none my-1">25+</p>
-                <p className="text-[11px] text-[var(--muted)] font-medium">Public Repos</p>
-              </motion.div>
-            </motion.div>
-            {/* Mobile Stats Summary Row */}
-            <div className="flex md:hidden flex-wrap items-center justify-center gap-2 mt-3 w-full relative z-20">
-              <div className="liquid-glass-nav px-3 py-1.5 rounded-full text-[11px] font-semibold text-[var(--text)] flex items-center gap-1.5 shadow-xs">
-                <Github className="w-3.5 h-3.5 text-blue-500" />
-                <span>+128 Commits</span>
-              </div>
-              <div className="liquid-glass-nav px-3 py-1.5 rounded-full text-[11px] font-semibold text-[var(--text)] flex items-center gap-1.5 shadow-xs">
-                <span className="w-2 h-2 rounded-full bg-blue-500" />
-                <span>TypeScript 82%</span>
-              </div>
-              <div className="liquid-glass-nav px-3 py-1.5 rounded-full text-[11px] font-semibold text-[var(--text)] flex items-center gap-1.5 shadow-xs">
-                <span>25+ Repos</span>
-              </div>
-            </div>
+            <div className="rows">{jobs.map((job) => <JobCard key={job.id} job={job} canSave={false} />)}</div>
           </div>
         </section>
-      </div>
+      )}
+    </>
+  );
+}
 
-      {/* Integrated Bottom Status Line */}
-      <footer className="relative z-10 w-full pt-3 flex flex-col sm:flex-row items-center justify-between text-xs text-[var(--muted)] border-t border-[var(--border)]/60">
-        <span>© {new Date().getFullYear()} Crew · Built for Developers</span>
-        <div className="flex items-center gap-5 mt-2 sm:mt-0 font-medium">
-          <Link href="/jobs" className="hover:text-[var(--text)] transition-colors">
-            Open Roles
-          </Link>
-          <Link href="/how-it-works" className="hover:text-[var(--text)] transition-colors">
-            How it Works
-          </Link>
-          <Link href="/hiring-teams" className="hover:text-[var(--text)] transition-colors">
-            For Hiring Teams
-          </Link>
-        </div>
-      </footer>
+function SeenList({ title, items }: { title: string; items: string[] }) {
+  return (
+    <div>
+      <h3 className="section-title">{title}</h3>
+      <ul className="divide-theme mt-3 border-y border-[var(--border)]">
+        {items.map((i) => <li key={i} className="py-3 text-[var(--text-2)]">{i}</li>)}
+      </ul>
     </div>
   );
 }

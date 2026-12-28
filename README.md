@@ -18,12 +18,12 @@ A modern developer hiring platform where GitHub signals surface before resumes. 
 
 ## Features
 
-- **Developer Dashboard** — GitHub stats, reputation score, application pipeline, job recommendations
-- **Jobs Feed** — Searchable/filterable job listings with skill-chip filters
-- **Candidate Profiles** — Public profile with GitHub contribution graph and reputation score
-- **HR Dashboard** — Candidate discovery grid, application pipeline, filter by language/experience/stars
-- **HR Job Management** — Post jobs, manage applicants, update application status
-- **Reputation Score** — `stars x 4 + repos x 2 + followers x 3 + mergedPRs`
+- **Home** — tasks due, GitHub Signal with the part that has most room to grow, roles ranked by fit, applications
+- **Job board** — search plus level, type, remote and skill filters taken from open roles; candidates see their match with each role
+- **Profiles** — public developer profile with Signal breakdown, repos and languages
+- **Hiring** — overview of what's waiting, applicants ranked per role, assessments with scoring rubrics, job managers
+- **Admin** — job publishing, hiring access requests, user roles
+- **Mobile** — floating glass bottom bar, dialogs open as bottom sheets, every screen has a "How it works" dialog
 - **Role-based access** — `candidate`, `hr`, `admin` roles enforced via proxy
 - **Rate limiting** — Login (5/15m), API (30/1m), Upload (5/1h)
 
@@ -92,6 +92,7 @@ bun run dev            # Start dev server
 bun run build          # Production build
 bun run start          # Start production server
 bun run lint           # ESLint
+bun run test           # Scoring tests
 bunx prisma studio     # Open Prisma Studio (DB GUI)
 bunx prisma migrate dev # Run DB migrations
 bunx prisma generate   # Regenerate Prisma Client
@@ -119,30 +120,42 @@ src/
 │   ├── login/
 │   └── page.tsx      # Landing page
 ├── components/
-│   ├── dashboard/    # StatCard
-│   ├── job/          # JobCard
-│   ├── layout/       # Sidebar
-│   ├── profile/      # CandidateCard
-│   └── ui/           # Badge, Button, Card
+│   ├── how-it-works.tsx  # The guide shown on each screen
+│   ├── signal-bar.tsx    # Five-part Signal bar
+│   ├── job/          # Job list, filters
+│   ├── layout/       # Sidebar, bottom bar, account sheet, footer
+│   ├── profile/, hr/, landing/
+│   └── ui/           # Dialog, button, avatar, empty state
 ├── lib/
 │   ├── auth.ts       # NextAuth config
 │   ├── cloudinary.ts # Resume upload
 │   ├── db.ts         # Prisma singleton with pg adapter
-│   ├── github.ts     # GitHub API + reputation score
+│   ├── github.ts     # GitHub API, contribution calendar
 │   ├── rate-limit.ts # Upstash ratelimiters
+│   ├── scoring.ts    # Signal and job match
 │   └── utils.ts      # Shared utilities
 ├── proxy.ts          # Route protection (Next.js 16)
 └── types/
     └── next-auth.d.ts
 ```
 
-## Reputation Score Formula
+## Scoring
 
-```
-reputationScore = (stars x 4) + (repos x 2) + (followers x 3) + mergedPRs
-```
+All of it lives in `src/lib/scoring.ts`; `bun run test` covers it.
 
-Refreshed on demand via "Sync GitHub" in the profile page.
+**GitHub Signal (0–100).** Each part is log-scaled, so it flattens out as it grows.
+
+| Part | Points | From |
+|---|---|---|
+| Impact | 30 | Stars on original repos |
+| Contributions | 25 | Merged pull requests |
+| Activity | 20 | Commits, repos pushed to in 90 days, how recent the last push is |
+| Craft | 15 | Original repos and range of languages |
+| Community | 10 | Followers |
+
+**Job match (0–100).** 55% skills, 30% Signal, 15% experience level. A closely related skill counts as half. A part that can't be judged is left out and its weight is shared between the others.
+
+Screens compute the Signal from the stored GitHub numbers (`signalFromProfile`). Those refresh every six hours through `.github/workflows/github-sync.yml`, or from the GitHub sync page.
 
 ## Deployment
 

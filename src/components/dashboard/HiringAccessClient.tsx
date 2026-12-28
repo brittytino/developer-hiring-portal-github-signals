@@ -1,289 +1,126 @@
 "use client";
 
+import { useState, useTransition, type FormEvent } from "react";
 import Link from "next/link";
-import { MotionDiv } from "@/components/dashboard/motion-wrapper";
-import { Lock, Check, FileText, Send, ArrowLeft, ExternalLink, ShieldCheck, Mail, Building, Globe, Linkedin, Info, Shield } from "lucide-react";
-import { useState, useEffect } from "react";
-import { submitHiringAccessRequest, getMyHiringAccessRequest } from "@/actions/hiring-access-actions";
+import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { HelpTip } from "@/components/ui/help-tip";
+import { submitHiringAccessRequest, type getMyHiringAccessRequest } from "@/actions/hiring-access-actions";
+import { Button } from "@/components/ui/button";
+import { webUrl, withProtocol } from "@/lib/profile-links";
+import { formatDate } from "@/lib/utils";
 
-export default function HiringAccessClient({ session, initialExisting }: { session: any, initialExisting: any }) {
-  const [existing, setExisting] = useState<any>(initialExisting);
-  const [submitting, setSubmitting] = useState(false);
+type Request = NonNullable<Awaited<ReturnType<typeof getMyHiringAccessRequest>>>;
+const MIN_REASON = 40;
 
-  async function handleSubmit(formData: FormData) {
-    setSubmitting(true);
-    try {
-      await submitHiringAccessRequest(formData);
-      const updated = await getMyHiringAccessRequest();
-      toast.success("Request submitted successfully!");
-      setExisting(updated);
-    } catch (err: any) {
-      toast.error(err.message || "An error occurred");
-    } finally {
-      setSubmitting(false);
-    }
-  }
+export default function HiringAccessClient({ request }: { request: Request | null }) {
+  const [editing, setEditing] = useState(!request);
+  return (
+    <div className="space-y-6">
+      {request && <RequestStatus request={request} editing={editing} onEdit={() => setEditing(true)} />}
+      {editing && <RequestForm request={request} onCancel={request ? () => setEditing(false) : undefined} />}
+      <p className="text-[var(--muted)]">Looking for a job instead? <Link href="/jobs" className="link">Browse roles</Link>. For anything else, see <Link href="/help" className="link">help</Link>.</p>
+    </div>
+  );
+}
+
+function RequestStatus({ request, editing, onEdit }: { request: Request; editing: boolean; onEdit: () => void }) {
+  const reviewed = request.reviewedAt && ` on ${formatDate(request.reviewedAt)}`;
+  const website = webUrl(request.companyWebsite);
+  const linkedin = webUrl(request.linkedinUrl);
+  return (
+    <section className="panel p-5 sm:p-6">
+      <h2 className="text-lg font-semibold tracking-tight">
+        {request.status === "pending" ? "Your request is waiting for review" : request.status === "approved" ? "Your request was approved" : "Your request wasn't approved"}
+      </h2>
+      <p className="mt-1 text-[var(--muted)]">
+        {request.status === "pending"
+          ? `Sent ${formatDate(request.updatedAt)}. The decision will appear on this page.`
+          : request.status === "approved"
+            ? `Approved${reviewed ?? ""}, but this account can't post jobs right now. Send the request again if you need access back.`
+            : `Reviewed${reviewed ?? ""}. You can change the details and send it again.`}
+      </p>
+      {request.adminNotes && (
+        <div className="mt-4 rounded-xl bg-[var(--surface-2)] p-4">
+          <p className="text-sm font-medium">Note from the reviewer</p>
+          <p className="mt-1 whitespace-pre-line break-words text-[var(--text-2)]">{request.adminNotes}</p>
+        </div>
+      )}
+      {!editing && (
+        <>
+          <dl className="facts mt-4 border-t border-[var(--border)] pt-2">
+            <div><dt>Company</dt><dd>{request.companyName}</dd></div>
+            <div><dt>Work email</dt><dd>{request.workEmail}</dd></div>
+            {website && <div><dt>Website</dt><dd><a href={website} target="_blank" rel="noopener noreferrer" className="link">{website.replace(/^https?:\/\//, "")}</a></dd></div>}
+            {linkedin && <div><dt>LinkedIn</dt><dd><a href={linkedin} target="_blank" rel="noopener noreferrer" className="link">{linkedin.replace(/^https?:\/\/(www\.)?/, "")}</a></dd></div>}
+          </dl>
+          <p className="border-t border-[var(--border)] pt-3 text-[var(--muted)]">What you&apos;re hiring for</p>
+          <p className="mt-1 whitespace-pre-line break-words">{request.reason}</p>
+          <Button variant={request.status === "pending" ? "ghost" : "primary"} className="mt-5" onClick={onEdit}>
+            {request.status === "pending" ? "Edit request" : "Change and send again"}
+          </Button>
+        </>
+      )}
+    </section>
+  );
+}
+
+function RequestForm({ request, onCancel }: { request: Request | null; onCancel?: () => void }) {
+  const router = useRouter();
+  const [sending, startSending] = useTransition();
+  const [error, setError] = useState<string | null>(null);
+  const [reason, setReason] = useState(request?.reason ?? "");
+  const short = MIN_REASON - reason.trim().length;
+
+  const submit = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (short > 0) return setError(`Tell us a little more about what you're hiring for: ${short} more ${short === 1 ? "character" : "characters"}.`);
+    const data = new FormData(e.currentTarget);
+    for (const key of ["companyWebsite", "linkedinUrl"]) data.set(key, withProtocol(String(data.get(key) ?? "")));
+    setError(null);
+    startSending(async () => {
+      try {
+        const result = await submitHiringAccessRequest(data);
+        if ("error" in result) return setError(result.error);
+        toast.success("Request sent");
+        router.refresh();
+        window.scrollTo({ top: 0 });
+      } catch {
+        setError("Your request couldn't be sent. Check your connection and try again.");
+      }
+    });
+  };
 
   return (
-    <div className="w-full min-h-[calc(100vh-4rem)] flex flex-col pt-6 pb-16">
-      <div className="w-full flex flex-col">
-        
-        {/* Header Section */}
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-8 mb-8 shrink-0">
-          <MotionDiv initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
-            <h1 className="text-3xl font-bold text-[var(--text)] mb-2 tracking-tight flex items-center gap-2">
-              Apply for Hiring Team Access
-              <HelpTip title="How hiring access works" size={16}>
-                <p>Hiring access lets you post jobs and review applicants on Crew.</p>
-                <ol className="list-decimal pl-4 space-y-0.5">
-                  <li>Submit your company details and why you&apos;re hiring.</li>
-                  <li>An admin manually verifies your company.</li>
-                  <li>Once approved, your account switches to a recruiter account.</li>
-                </ol>
-                <p className="text-[var(--muted)]">Manual review keeps fake job postings off Crew and protects candidates.</p>
-              </HelpTip>
-            </h1>
-            <p className="text-[15px] text-[var(--muted-2)] dark:text-[var(--muted)] font-medium max-w-xl leading-relaxed">
-              One GitHub login powers both candidate and hiring workflows.<br />
-              Hiring access is granted after manual admin verification.
-            </p>
-          </MotionDiv>
-          
-          {/* Decorative Hero Graphic exactly matching UI */}
-          <MotionDiv initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.1 }} className="hidden md:flex relative w-80 h-[120px] shrink-0 items-center justify-center">
-            {/* Mock Dashboard Background */}
-            <div className="absolute inset-0 bg-[var(--surface)]  rounded-2xl border border-[var(--border)]  shadow-sm overflow-hidden flex items-start justify-center p-3 opacity-60">
-              <div className="w-full h-full bg-[var(--surface-2)]  rounded-xl border border-[var(--border)]  flex p-2 gap-2">
-                <div className="w-16 h-full bg-[var(--surface-3)] rounded-lg flex flex-col gap-1.5 p-1.5">
-                  <div className="w-full h-2 bg-[var(--border)] rounded-full" />
-                  <div className="w-3/4 h-2 bg-[var(--border)] rounded-full" />
-                  <div className="w-full h-2 bg-[var(--border)] rounded-full" />
-                </div>
-                <div className="flex-1 flex flex-col gap-2">
-                  <div className="w-full h-4 bg-[var(--surface-3)] rounded-lg" />
-                  <div className="w-full flex-1 bg-[var(--surface-3)] rounded-lg" />
-                </div>
-              </div>
-            </div>
-            
-            {/* Overlay Elements */}
-            <div className="relative z-10 flex items-center justify-center">
-              <div className="relative">
-                {/* Shield shape */}
-                <div className="w-16 h-20 bg-blue-600 rounded-2xl flex items-center justify-center shadow-lg shadow-blue-500/30 transform" style={{ clipPath: 'polygon(50% 0%, 100% 15%, 100% 70%, 50% 100%, 0% 70%, 0% 15%)' }}>
-                  <Lock className="w-6 h-6 text-white mb-2" strokeWidth={2.5} />
-                </div>
-                {/* Green Check Badge */}
-                <div className="absolute -bottom-2 -right-3 w-8 h-8 bg-emerald-500 rounded-full flex items-center justify-center border-[3px] border-[var(--surface)] shadow-sm z-20">
-                  <Check className="w-4 h-4 text-white" strokeWidth={3} />
-                </div>
-              </div>
-            </div>
-          </MotionDiv>
+    <form onSubmit={submit} className="panel space-y-5 p-5 sm:p-6">
+      <div className="grid gap-5 sm:grid-cols-2">
+        <div>
+          <label htmlFor="ha-company" className="label">Company</label>
+          <input id="ha-company" name="companyName" className="field" required minLength={2} maxLength={120} autoComplete="organization" defaultValue={request?.companyName} />
         </div>
-
-        {/* Main Content Grid */}
-        <div className="grid lg:grid-cols-[1fr_340px] gap-6 items-start flex-1 min-h-0 pb-6">
-          
-          {/* Verification Form (Left Column) */}
-          <MotionDiv initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }} className="bg-[var(--surface)]  border border-[var(--border)]  shadow-sm rounded-2xl overflow-hidden flex flex-col h-full">
-             <div className="p-6 border-b border-[var(--border)]  flex items-center gap-4 bg-[var(--surface)]  shrink-0">
-               <div className="w-12 h-12 rounded-xl bg-blue-50 dark:bg-blue-500/10 border border-blue-100/50 dark:border-blue-500/20 flex items-center justify-center shrink-0">
-                  <FileText className="w-5 h-5 text-blue-600 dark:text-blue-500" />
-               </div>
-               <div>
-                  <h2 className="text-base font-bold text-[var(--text)] text-[var(--text)]">Verification Form</h2>
-                  <p className="text-[13px] text-[var(--muted-2)] dark:text-[var(--muted)] font-medium mt-0.5">Please provide accurate information so we can verify your request.</p>
-               </div>
-             </div>
-
-             <form action={handleSubmit} className="p-6 md:p-8 space-y-8 flex-1 overflow-y-auto">
-               <div className="grid sm:grid-cols-2 gap-x-6 gap-y-6">
-                 
-                 {/* Company Name */}
-                 <div className="space-y-2">
-                   <label className="text-sm font-bold text-[var(--text)] text-[var(--muted)]">Company Name</label>
-                   <div className="relative">
-                     <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
-                       <Building className="w-4 h-4 text-[var(--muted)]" />
-                     </div>
-                     <input
-                       name="companyName"
-                       required
-                       defaultValue={existing?.companyName ?? ""}
-                       placeholder="Acme Labs"
-                       className="w-full h-11 pl-10 pr-4 rounded-xl border border-[var(--border)]  bg-[var(--surface)]  text-[14px] text-[var(--text)] text-[var(--text)] focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all font-medium placeholder:text-[var(--muted)] dark:placeholder:text-[var(--muted-2)] placeholder:font-normal outline-none"
-                     />
-                   </div>
-                 </div>
-                 
-                 {/* Work Email */}
-                 <div className="space-y-2">
-                   <label className="text-sm font-bold text-[var(--text)] text-[var(--muted)]">Work Email</label>
-                   <div className="relative">
-                     <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
-                       <Mail className="w-4 h-4 text-[var(--muted)]" />
-                     </div>
-                     <input
-                       name="workEmail"
-                       type="email"
-                       required
-                       defaultValue={existing?.workEmail ?? session?.user?.email ?? ""}
-                       placeholder="you@company.com"
-                       className="w-full h-11 pl-10 pr-4 rounded-xl border border-[var(--border)]  bg-[var(--surface)]  text-[14px] text-[var(--text)] text-[var(--text)] focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all font-medium placeholder:text-[var(--muted)] dark:placeholder:text-[var(--muted-2)] placeholder:font-normal outline-none"
-                     />
-                   </div>
-                 </div>
-
-                 {/* Company Website */}
-                 <div className="space-y-2">
-                   <label className="text-sm font-bold text-[var(--text)] text-[var(--muted)]">Company Website</label>
-                   <div className="relative">
-                     <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
-                       <Globe className="w-4 h-4 text-[var(--muted)]" />
-                     </div>
-                     <input
-                       name="companyWebsite"
-                       type="url"
-                       defaultValue={existing?.companyWebsite ?? ""}
-                       placeholder="https://company.com"
-                       className="w-full h-11 pl-10 pr-4 rounded-xl border border-[var(--border)]  bg-[var(--surface)]  text-[14px] text-[var(--text)] text-[var(--text)] focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all font-medium placeholder:text-[var(--muted)] dark:placeholder:text-[var(--muted-2)] placeholder:font-normal outline-none"
-                     />
-                   </div>
-                 </div>
-
-                 {/* Company LinkedIn */}
-                 <div className="space-y-2">
-                   <label className="text-sm font-bold text-[var(--text)] text-[var(--muted)]">Company LinkedIn</label>
-                   <div className="relative">
-                     <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
-                       <Linkedin className="w-4 h-4 text-[var(--muted)]" />
-                     </div>
-                     <input
-                       name="linkedinUrl"
-                       type="url"
-                       defaultValue={existing?.linkedinUrl ?? ""}
-                       placeholder="https://linkedin.com/company/..."
-                       className="w-full h-11 pl-10 pr-4 rounded-xl border border-[var(--border)]  bg-[var(--surface)]  text-[14px] text-[var(--text)] text-[var(--text)] focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all font-medium placeholder:text-[var(--muted)] dark:placeholder:text-[var(--muted-2)] placeholder:font-normal outline-none"
-                     />
-                   </div>
-                 </div>
-               </div>
-
-               {/* Reason Textarea */}
-               <div className="space-y-2">
-                 <label className="text-sm font-bold text-[var(--text)] text-[var(--muted)] block">Why do you need hiring access?</label>
-                 <textarea
-                   name="reason"
-                   required
-                   minLength={40}
-                   rows={4}
-                   defaultValue={existing?.reason ?? ""}
-                   placeholder="Share your hiring context, role volume, team details, and why this portal fits your process."
-                   className="w-full p-4 rounded-xl border border-[var(--border)]  bg-[var(--surface)]  text-[14px] text-[var(--text)] text-[var(--text)] focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all resize-none font-medium placeholder:text-[var(--muted)] dark:placeholder:text-[var(--muted-2)] placeholder:font-normal outline-none"
-                 />
-                 <div className="text-right mt-1">
-                    <span className="text-[11px] font-bold text-[var(--muted)] dark:text-[var(--muted-2)]">0 / 1000</span>
-                 </div>
-               </div>
-
-               {/* Info Banner */}
-               <div className="bg-indigo-50/60 dark:bg-indigo-500/10 border border-indigo-100 dark:border-indigo-500/20 rounded-xl p-4 flex items-center gap-3">
-                 <Info className="w-5 h-5 text-indigo-500 shrink-0" />
-                 <p className="text-[13px] font-medium text-indigo-700 dark:text-indigo-300">
-                   By submitting, you confirm that posted jobs will be genuine and candidate data will be handled responsibly.
-                 </p>
-               </div>
-
-               {/* Form Actions */}
-               <div className="flex flex-col xl:flex-row items-center justify-between gap-6 pt-4">
-                 <div className="flex flex-col sm:flex-row items-center gap-3 w-full xl:w-auto">
-                   <button disabled={submitting} type="submit" className="bg-blue-600 hover:bg-blue-700 text-white h-11 px-6 rounded-xl font-bold shadow-sm whitespace-nowrap flex items-center justify-center gap-2 w-full sm:w-auto transition-colors disabled:opacity-50">
-                     <Send className="w-4 h-4" />
-                     {existing ? "Update Request" : submitting ? "Submitting..." : "Submit Request"}
-                   </button>
-                   <Link href="/jobs" className="bg-[var(--surface)] hover:bg-[var(--surface-2)] text-[var(--text-2)] text-[var(--muted)] border border-[var(--border)] h-11 px-6 rounded-xl font-bold shadow-sm whitespace-nowrap flex items-center justify-center gap-2 w-full sm:w-auto transition-colors">
-                     <ArrowLeft className="w-4 h-4" />
-                     Back to Jobs
-                   </Link>
-                 </div>
-                 
-                 {/* Secure Badge */}
-                 <div className="flex items-center gap-3 bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-100 dark:border-emerald-500/20 px-4 py-3 rounded-xl w-full xl:w-auto shrink-0">
-                   <ShieldCheck className="w-6 h-6 text-emerald-500 shrink-0" />
-                   <div>
-                     <p className="text-[12px] font-bold text-emerald-700 dark:text-emerald-400">Secure & Verified</p>
-                     <p className="text-[11px] font-semibold text-emerald-600/80 dark:text-emerald-500/80">All requests are reviewed manually to ensure platform trust.</p>
-                   </div>
-                 </div>
-               </div>
-             </form>
-          </MotionDiv>
-
-          {/* Right Sidebar */}
-          <div className="space-y-6 flex flex-col overflow-y-auto pr-2">
-            
-            {/* What happens next */}
-            <MotionDiv initial={{ opacity: 0, x: 10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.3 }} className="bg-[var(--surface)]  border border-[var(--border)]  shadow-sm rounded-2xl p-6 shrink-0">
-              <h3 className="text-[15px] font-bold text-[var(--text)] text-[var(--text)] mb-6">What happens next?</h3>
-              
-              <div className="relative">
-                {/* Stepper Line */}
-                <div className="absolute left-[19px] top-4 bottom-6 w-px bg-[var(--surface-2)] " />
-                
-                <div className="space-y-6">
-                  {/* Step 1 */}
-                  <div className="relative flex items-start gap-4">
-                    <div className="w-10 h-10 rounded-full bg-blue-50 border border-blue-100 dark:bg-blue-500/10 dark:border-blue-500/20 flex items-center justify-center text-blue-600 dark:text-blue-400 shrink-0 relative z-10 shadow-sm">
-                      <FileText className="w-4 h-4" />
-                    </div>
-                    <div className="pt-1.5">
-                      <h4 className="text-[13px] font-bold text-[var(--text)] text-[var(--text)]">Request Submitted</h4>
-                      <p className="text-[12px] font-medium text-[var(--muted-2)] dark:text-[var(--muted)] mt-1 leading-relaxed">We receive your request and add it to the queue.</p>
-                    </div>
-                  </div>
-
-                  {/* Step 2 */}
-                  <div className="relative flex items-start gap-4">
-                    <div className="w-10 h-10 rounded-full bg-purple-50 border border-purple-100 dark:bg-purple-500/10 dark:border-purple-500/20 flex items-center justify-center text-purple-600 dark:text-purple-400 shrink-0 relative z-10 shadow-sm">
-                      <ShieldCheck className="w-4 h-4" />
-                    </div>
-                    <div className="pt-1.5">
-                      <h4 className="text-[13px] font-bold text-[var(--text)] text-[var(--text)]">Manual Review</h4>
-                      <p className="text-[12px] font-medium text-[var(--muted-2)] dark:text-[var(--muted)] mt-1 leading-relaxed">Our team verifies your details and organization.</p>
-                    </div>
-                  </div>
-
-                  {/* Step 3 */}
-                  <div className="relative flex items-start gap-4">
-                    <div className="w-10 h-10 rounded-full bg-emerald-50 border border-emerald-100 dark:bg-emerald-500/10 dark:border-emerald-500/20 flex items-center justify-center text-emerald-500 dark:text-emerald-400 shrink-0 relative z-10 shadow-sm">
-                      <Check className="w-4 h-4" />
-                    </div>
-                    <div className="pt-1.5">
-                      <h4 className="text-[13px] font-bold text-[var(--text)] text-[var(--text)]">Access Granted</h4>
-                      <p className="text-[12px] font-medium text-[var(--muted-2)] dark:text-[var(--muted)] mt-1 leading-relaxed">You'll get notified once access is approved.</p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </MotionDiv>
-            
-            {/* Need Help Card */}
-            <MotionDiv initial={{ opacity: 0, x: 10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.4 }} className="bg-[var(--surface-2)] border border-[var(--border)] rounded-2xl p-6 shrink-0">
-              <h3 className="text-sm font-bold text-[var(--text)] mb-1.5">Need help?</h3>
-              <p className="text-[13px] text-[var(--muted-2)] dark:text-[var(--muted)] font-medium mb-5 leading-relaxed">
-                Have questions or facing issues? We're here to help.
-              </p>
-              <button className="bg-[var(--surface)] border border-[var(--border)] text-[var(--text-2)] text-[var(--muted)] h-10 px-4 rounded-xl text-[13px] font-bold shadow-sm hover:bg-[var(--surface-2)] transition-colors flex items-center gap-2">
-                Visit Help Center <ExternalLink className="w-3.5 h-3.5" />
-              </button>
-            </MotionDiv>
-          </div>
+        <div>
+          <label htmlFor="ha-email" className="label">Work email</label>
+          <input id="ha-email" name="workEmail" type="email" className="field" required maxLength={200} autoComplete="email" placeholder="you@company.com" defaultValue={request?.workEmail} />
         </div>
-
+        <div>
+          <label htmlFor="ha-website" className="label">Company website (optional)</label>
+          <input id="ha-website" name="companyWebsite" className="field" inputMode="url" autoCapitalize="none" maxLength={290} placeholder="company.com" defaultValue={request?.companyWebsite ?? ""} />
+        </div>
+        <div>
+          <label htmlFor="ha-linkedin" className="label">LinkedIn page (optional)</label>
+          <input id="ha-linkedin" name="linkedinUrl" className="field" inputMode="url" autoCapitalize="none" maxLength={290} placeholder="linkedin.com/company/name" defaultValue={request?.linkedinUrl ?? ""} />
+        </div>
       </div>
-    </div>
+      <div>
+        <label htmlFor="ha-reason" className="label">What are you hiring for?</label>
+        <textarea id="ha-reason" name="reason" className="field-area" rows={6} required maxLength={3000} aria-describedby="ha-reason-hint" value={reason} onChange={(e) => setReason(e.target.value)} />
+        <p id="ha-reason-hint" className="hint">The roles, how many people, and your part in hiring. At least {MIN_REASON} characters.</p>
+      </div>
+      {request?.status === "pending" && <p className="text-sm text-[var(--muted)]">Sending again replaces the request you already have.</p>}
+      {error && <p role="alert" className="form-error">{error}</p>}
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit" loading={sending}>{request ? "Send again" : "Send request"}</Button>
+        {onCancel && <Button type="button" variant="ghost" disabled={sending} onClick={onCancel}>Cancel</Button>}
+      </div>
+    </form>
   );
 }

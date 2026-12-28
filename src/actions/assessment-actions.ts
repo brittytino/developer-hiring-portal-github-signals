@@ -116,7 +116,7 @@ export async function deleteAssessment(id: string) {
   if (!existing) return { error: "Assessment not found." };
   if (!(await canEdit(user, existing.jobId))) return { error: "You can't delete this assessment." };
   if (existing._count.tasks > 0) {
-    return { error: "This assessment has already been assigned — deactivate it instead so past candidates keep their brief." };
+    return { error: "This assessment has already been assigned. Deactivate it instead so past candidates keep their brief." };
   }
   await prisma.assessment.delete({ where: { id } });
   revalidatePath("/hr/assessments");

@@ -144,7 +144,7 @@ async function fetchPinned(login: string, token?: string): Promise<PinnedRepo[] 
       data?: { user?: { pinnedItems?: { nodes?: (PinnedRepo & { isPrivate?: boolean })[] } } };
     };
     const nodes = json.data?.user?.pinnedItems?.nodes;
-    if (!nodes) return null;
+    if (!nodes?.length) return null; // nothing pinned: the caller shows the most starred repos
     // Only public repos are showcased on the profile.
     return nodes
       .filter((n) => n && !n.isPrivate)
@@ -167,7 +167,7 @@ export async function syncCandidateGitHub(userId: string): Promise<GitHubSyncRes
     select: {
       id: true,
       profile: {
-        select: { id: true, githubUsername: true, githubToken: true, mergedPRs: true, contributionData: true },
+        select: { id: true, githubUsername: true, githubToken: true, mergedPRs: true, contributionData: true, bio: true, company: true, twitterUrl: true },
       },
       accounts: {
         where: { provider: "github" },
@@ -295,6 +295,7 @@ export async function syncCandidateGitHub(userId: string): Promise<GitHubSyncRes
       activeRepos90d,
       languageCount: Object.keys(languageMap).length,
       followers: ghUser.followers ?? 0,
+      daysSincePush: lastPushedAt ? (Date.now() - Date.parse(lastPushedAt)) / 86_400_000 : null,
     });
 
     const data = {
@@ -310,10 +311,11 @@ export async function syncCandidateGitHub(userId: string): Promise<GitHubSyncRes
       topRepoStars: topRepo?.stargazers_count ?? 0,
       pinnedRepos: pinned as object[],
       githubCreatedAt: ghUser.created_at ?? undefined,
-      bio: ghUser.bio ?? undefined,
-      company: ghUser.company ?? undefined,
+      // Only fill blanks: the candidate's own edits must survive the next sync.
+      bio: user.profile?.bio ? undefined : ghUser.bio ?? undefined,
+      company: user.profile?.company ? undefined : ghUser.company ?? undefined,
       githubBlog: ghUser.blog || undefined,
-      twitterUrl: ghUser.twitter_username ? `https://twitter.com/${ghUser.twitter_username}` : undefined,
+      twitterUrl: ghUser.twitter_username && !user.profile?.twitterUrl ? `https://twitter.com/${ghUser.twitter_username}` : undefined,
       reputationScore,
       ...(mergedPRs !== null ? { mergedPRs } : {}),
       contributionData: {

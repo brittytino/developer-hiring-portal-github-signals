@@ -2,7 +2,10 @@ import { auth } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { LandingHero } from "@/components/landing/LandingHero";
+import { LandingSections } from "@/components/landing/landing-sections";
+import type { JobCardJob } from "@/components/job/job-card";
 import { prisma } from "@/lib/db";
+import { liveJobsWhere } from "@/lib/jobs";
 
 export const metadata: Metadata = {
   title: "Crew — Code-First Developer Hiring",
@@ -45,16 +48,27 @@ export default async function LandingPage() {
   let jobsCount = 0;
   let devsCount = 0;
   let recentAvatars: { image: string | null }[] = [];
+  let latestJobs: JobCardJob[] = [];
+  const live = liveJobsWhere();
 
   try {
-    [jobsCount, devsCount, recentAvatars] = await Promise.all([
-      prisma.job.count({ where: { status: "live" } }),
+    [jobsCount, devsCount, recentAvatars, latestJobs] = await Promise.all([
+      prisma.job.count({ where: live }),
       prisma.user.count({ where: { role: "candidate" } }),
       prisma.user.findMany({
         where: { role: "candidate", image: { not: null } },
         select: { image: true },
         take: 4,
         orderBy: { createdAt: "desc" },
+      }),
+      prisma.job.findMany({
+        where: live,
+        orderBy: { createdAt: "desc" },
+        take: 5,
+        select: {
+          id: true, slug: true, title: true, company: true, logoUrl: true, location: true, salary: true,
+          difficulty: true, workType: true, isRemote: true, skills: true, createdAt: true,
+        },
       }),
     ]);
   } catch (error) {
@@ -71,6 +85,7 @@ export default async function LandingPage() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
       <LandingHero jobsCount={jobsCount} devsCount={devsCount} avatars={avatars} />
+      <LandingSections jobs={latestJobs} totalJobs={jobsCount} />
     </>
   );
 }

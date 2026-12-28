@@ -1,48 +1,42 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { usePathname, useRouter } from "next/navigation";
 import { Bookmark } from "lucide-react";
+import { toast } from "sonner";
 import { toggleSavedJob } from "@/actions/saved-jobs-actions";
 import { cn } from "@/lib/utils";
-import { toast } from "sonner"; // Assuming sonner is used for toasts, or maybe just console.log if none.
 
-export function BookmarkButton({ jobId, initialSaved }: { jobId: string, initialSaved: boolean }) {
-  const [isPending, startTransition] = useTransition();
+export function BookmarkButton({ jobId, initialSaved, isLoggedIn = true, className }: { jobId: string; initialSaved: boolean; isLoggedIn?: boolean; className?: string }) {
+  const [pending, startTransition] = useTransition();
   const [saved, setSaved] = useState(initialSaved);
+  const router = useRouter();
+  const pathname = usePathname();
 
-  const handleToggle = (e: React.MouseEvent) => {
-    e.preventDefault(); // Prevent navigating if wrapped in a Link
-    
-    // Optimistic update
-    const newSavedState = !saved;
-    setSaved(newSavedState);
-
+  const toggle = () => {
+    if (!isLoggedIn) return router.push(`/login?next=${encodeURIComponent(pathname)}`);
+    const next = !saved;
+    setSaved(next);
     startTransition(async () => {
       try {
-        const result = await toggleSavedJob(jobId);
-        if (result !== newSavedState) {
-          setSaved(result); // Sync with server state if different
-        }
-      } catch (err) {
-        // Revert on error
-        setSaved(!newSavedState);
-        toast.error("You must be logged in to save jobs.");
+        setSaved(await toggleSavedJob(jobId));
+      } catch {
+        setSaved(!next);
+        toast.error("Could not update your saved jobs. Please try again.");
       }
     });
   };
 
   return (
-    <button 
-      onClick={handleToggle}
-      disabled={isPending}
-      className={cn(
-        "p-2 rounded-lg border transition-colors z-20 relative",
-        saved 
-          ? "border-blue-500 bg-blue-50 text-blue-500" 
-          : "border-[var(--border)] text-[var(--muted)] hover:text-[var(--text-2)] hover:bg-[var(--surface-2)]"
-      )}
+    <button
+      type="button"
+      onClick={toggle}
+      disabled={pending}
+      aria-pressed={saved}
+      aria-label={saved ? "Remove from saved jobs" : "Save this job"}
+      className={cn("icon-btn relative z-10", saved && "text-[var(--text)]", className)}
     >
-      <Bookmark className={cn("w-4 h-4", saved && "fill-blue-500")} />
+      <Bookmark className={cn("h-5 w-5", saved && "fill-current")} strokeWidth={1.8} />
     </button>
   );
 }

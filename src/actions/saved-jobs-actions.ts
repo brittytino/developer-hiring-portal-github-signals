@@ -12,34 +12,15 @@ export async function toggleSavedJob(jobId: string) {
 
   const userId = session.user.id;
 
-  const existing = await prisma.savedJob.findUnique({
-    where: {
-      userId_jobId: {
-        userId,
-        jobId,
-      },
-    },
-  });
-
-  let isSaved = false;
-
-  if (existing) {
-    // Unsave
-    await prisma.savedJob.delete({
-      where: {
-        id: existing.id,
-      },
+  // Delete first; if nothing was there, create. Safe when two taps arrive together.
+  const removed = await prisma.savedJob.deleteMany({ where: { userId, jobId } });
+  const isSaved = removed.count === 0;
+  if (isSaved) {
+    await prisma.savedJob.upsert({
+      where: { userId_jobId: { userId, jobId } },
+      create: { userId, jobId },
+      update: {},
     });
-    isSaved = false;
-  } else {
-    // Save
-    await prisma.savedJob.create({
-      data: {
-        userId,
-        jobId,
-      },
-    });
-    isSaved = true;
   }
 
   revalidatePath("/jobs");

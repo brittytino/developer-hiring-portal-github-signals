@@ -171,7 +171,6 @@ export function LandingHero({ jobsCount = 0, devsCount = 0, avatars = [] }: Land
         {/* Heading in Instrument Serif */}
         <h1
           className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl text-white mb-6 sm:mb-8 tracking-tight whitespace-normal sm:whitespace-nowrap leading-tight font-serif"
-          style={{ fontFamily: "'Instrument Serif', serif" }}
         >
           Get Hired for <span className="italic font-normal">What You Build.</span>
         </h1>

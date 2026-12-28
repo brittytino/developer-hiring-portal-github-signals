@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/db";
+import type { Prisma } from "@prisma/client";
 
 export async function expireJobsIfNeeded() {
   const now = new Date();
@@ -6,7 +7,7 @@ export async function expireJobsIfNeeded() {
   await prisma.job.updateMany({
     where: {
       expiresAt: { lt: now },
-      status: { not: "expired" },
+      status: { notIn: ["expired", "closed"] },
     },
     data: {
       status: "expired",
@@ -14,4 +15,9 @@ export async function expireJobsIfNeeded() {
       closedAt: now,
     },
   });
+}
+
+/** Jobs anyone can see and apply to right now. */
+export function liveJobsWhere(now: Date = new Date()): Prisma.JobWhereInput {
+  return { isActive: true, status: "live", AND: [{ OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] }] };
 }

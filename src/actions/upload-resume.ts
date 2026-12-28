@@ -69,8 +69,11 @@ export async function uploadResumeAction(
     revalidatePath("/profile");
     return { success: true, url };
   } catch (err) {
-    const message = err instanceof Error ? err.message : "Upload failed.";
-    return { success: false, error: message };
+    const message = err instanceof Error ? err.message : "";
+    // Only our own file checks are written for people; anything else is a storage or network failure.
+    if (/^(Invalid file type|File too large)/.test(message)) return { success: false, error: message };
+    console.error("[uploadResumeAction]", err);
+    return { success: false, error: "The upload didn't go through. Please try again in a minute." };
   }
 }
 

@@ -49,7 +49,7 @@ export function formatNumber(n: number): string {
 export function experienceLevelLabel(level: string): string {
   const map: Record<string, string> = {
     junior: "Junior",
-    mid: "Mid-Level",
+    mid: "Mid level",
     senior: "Senior",
     staff: "Staff",
     principal: "Principal",
@@ -57,32 +57,27 @@ export function experienceLevelLabel(level: string): string {
   return map[level] ?? level;
 }
 
-export function difficultyColor(level: string): string {
-  const map: Record<string, string> = {
-    entry: "text-green-400 border-green-400/30 bg-green-400/10",
-    mid: "text-blue-400 border-blue-400/30 bg-blue-400/10",
-    senior: "text-orange-400 border-orange-400/30 bg-orange-400/10",
-    staff: "text-red-400 border-red-400/30 bg-red-400/10",
-  };
-  return map[level] ?? "text-gray-400 border-gray-400/30 bg-gray-400/10";
+export function difficultyLabel(level: string): string {
+  const map: Record<string, string> = { entry: "Entry level", mid: "Mid level", senior: "Senior", staff: "Staff" };
+  return map[level] ?? level;
 }
 
+export function workTypeLabel(type: string): string {
+  const map: Record<string, string> = { full_time: "Full-time", contract: "Contract", freelance: "Freelance", open_source: "Open source" };
+  return map[type] ?? type;
+}
+
+/** Text colour for an application stage. Only final outcomes are coloured. */
 export function statusColor(status: string): string {
-  const map: Record<string, string> = {
-    applied: "text-blue-400 bg-blue-400/10",
-    reviewing: "text-yellow-400 bg-yellow-400/10",
-    assessment: "text-sky-400 bg-sky-400/10",
-    interview: "text-purple-400 bg-purple-400/10",
-    offer: "text-green-400 bg-green-400/10",
-    rejected: "text-red-400 bg-red-400/10",
-  };
-  return map[status] ?? "text-gray-400 bg-gray-400/10";
+  if (status === "offer") return "text-[var(--success)]";
+  if (status === "rejected") return "text-[var(--muted)]";
+  return "text-[var(--text)]";
 }
 
 export function jobStatusLabel(status: string): string {
   const map: Record<string, string> = {
     draft: "Draft",
-    review: "In Review",
+    review: "In review",
     live: "Live",
     closed: "Closed",
     expired: "Expired",
@@ -90,13 +85,16 @@ export function jobStatusLabel(status: string): string {
   return map[status] ?? status;
 }
 
+/** Text colour for a job's status. Live reads as normal text; anything not public is quieter. */
 export function jobStatusColor(status: string): string {
-  const map: Record<string, string> = {
-    draft: "text-gray-300 bg-gray-500/15 border-gray-500/30",
-    review: "text-amber-300 bg-amber-500/15 border-amber-500/30",
-    live: "text-green-300 bg-green-500/15 border-green-500/30",
-    closed: "text-red-300 bg-red-500/15 border-red-500/30",
-    expired: "text-slate-300 bg-slate-500/15 border-slate-500/30",
-  };
-  return map[status] ?? "text-gray-300 bg-gray-500/15 border-gray-500/30";
+  return status === "live" ? "text-[var(--success)]" : status === "review" ? "text-[var(--text)]" : "text-[var(--muted)]";
+}
+
+/** "Today", "Yesterday", "5 days ago", then a date. */
+export function timeAgo(value: Date | string | number, now: number = Date.now()): string {
+  const days = Math.floor((now - new Date(value).getTime()) / 86_400_000);
+  if (days <= 0) return "Today";
+  if (days === 1) return "Yesterday";
+  if (days < 30) return `${days} days ago`;
+  return formatDate(value);
 }

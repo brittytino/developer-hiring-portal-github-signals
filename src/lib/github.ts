@@ -201,50 +201,62 @@ export async function getGitHubStats(username: string, force = false): Promise<G
   };
 }
 
-export async function fetchGitHubActivity(username: string): Promise<{ date: string; count: number }[]> {
-  if (!env.GITHUB_TOKEN) return [];
-  try {
-    const query = `{
-      user(login: "${username}") {
-        contributionsCollection {
-          contributionCalendar {
-            weeks {
-              contributionDays {
-                date
-                contributionCount
-              }
-            }
-          }
+export type ContributionDay = { date: string; count: number };
+
+/**
+ * The last year of public contributions, oldest first. Uses GitHub's API when a server token
+ * is set; otherwise reads the public ghchart mirror, whose values are 0–4 levels, not counts.
+ */
+export async function fetchContributionYear(
+  username: string
+): Promise<{ days: ContributionDay[]; exact: boolean }> {
+  if (env.GITHUB_TOKEN) {
+    try {
+      const res = await fetch(`${GITHUB_API}/graphql`, {
+        method: "POST",
+        headers: { ...authHeaders(), "Content-Type": "application/json" },
+        body: JSON.stringify({
+          query: `query($login: String!) { user(login: $login) { contributionsCollection { contributionCalendar { weeks { contributionDays { date contributionCount } } } } } }`,
+          variables: { login: username },
+        }),
+        next: { revalidate: 3600 },
+        signal: AbortSignal.timeout(6000),
+      });
+      if (res.ok) {
+        const json = (await res.json()) as {
+          data?: { user?: { contributionsCollection?: { contributionCalendar?: { weeks?: { contributionDays: { date: string; contributionCount: number }[] }[] } } } };
+        };
+        const weeks = json.data?.user?.contributionsCollection?.contributionCalendar?.weeks;
+        if (weeks) {
+          return { exact: true, days: weeks.flatMap((w) => w.contributionDays.map((d) => ({ date: d.date, count: d.contributionCount }))) };
         }
       }
-    }`;
-    const res = await fetch("https://api.github.com/graphql", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${env.GITHUB_TOKEN}`,
-        "Content-Type": "application/json",
-        "User-Agent": "Crew-App/1.0 (https://crew.tinobritty.in)",
-      },
-      body: JSON.stringify({ query }),
-      next: { revalidate: 3600 },
-    });
-    if (!res.ok) return [];
-    
-    const json = await res.json() as any;
-    const weeks = json.data?.user?.contributionsCollection?.contributionCalendar?.weeks;
-    if (!weeks) return [];
-
-    const days: { date: string; count: number }[] = [];
-    for (const week of weeks) {
-      for (const day of week.contributionDays) {
-        days.push({ date: day.date, count: day.contributionCount });
-      }
+    } catch {
+      // fall through to the public mirror
     }
-    
-    // Return last 30 days
-    return days.slice(-30);
+  }
+  try {
+    const res = await fetch(`https://ghchart.rshah.org/${encodeURIComponent(username)}`, {
+      next: { revalidate: 3600 },
+      signal: AbortSignal.timeout(4000),
+    });
+    if (!res.ok) return { days: [], exact: false };
+    const svg = await res.text();
+    const days = [...svg.matchAll(/data-score="(\d+)"\s+data-date="(\d{4}-\d{2}-\d{2})"/g)]
+      .map((m) => ({ date: m[2], count: Number(m[1]) }))
+      .sort((a, b) => a.date.localeCompare(b.date));
+    return { days, exact: false };
   } catch {
-    return [];
+    return { days: [], exact: false };
   }
 }
 
+/** Days in a row with a contribution, up to today. A quiet today doesn't break it yet. */
+export function contributionStreak(days: ContributionDay[]): number {
+  let streak = 0;
+  for (let i = days.length - 1; i >= 0; i--) {
+    if (days[i].count > 0) streak++;
+    else if (i !== days.length - 1) break;
+  }
+  return streak;
+}

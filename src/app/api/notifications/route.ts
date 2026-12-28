@@ -9,7 +9,7 @@ export async function GET(req: NextRequest) {
   }
 
   try {
-    const limit = parseInt(req.nextUrl.searchParams.get("limit") || "10");
+    const limit = Math.min(Math.max(Number(req.nextUrl.searchParams.get("limit")) || 10, 1), 50);
     const notifications = await prisma.notification.findMany({
       where: { userId: session.user.id },
       orderBy: { createdAt: "desc" },
@@ -68,7 +68,15 @@ export async function PATCH(req: NextRequest) {
 
   try {
     const body = await req.json();
-    const { notificationId, isRead } = body;
+    const { notificationId, isRead, all } = body;
+
+    if (all === true) {
+      await prisma.notification.updateMany({
+        where: { userId: session.user.id, isRead: false },
+        data: { isRead: true },
+      });
+      return NextResponse.json({ success: true });
+    }
 
     if (!notificationId) {
       return NextResponse.json({ error: "Missing notificationId" }, { status: 400 });

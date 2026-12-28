@@ -11,21 +11,21 @@ const emailSchema = z.object({
   email: z.string().email().max(320),
 });
 
-export async function updateAccountEmail(formData: FormData) {
+export async function updateAccountEmail(formData: FormData): Promise<{ ok: true } | { error: string }> {
   const session = await auth();
   if (!session?.user?.id) redirect("/login");
 
   const { success } = await apiRatelimit.limit(session.user.id);
-  if (!success) throw new Error("Too many requests. Please try again later.");
+  if (!success) return { error: "Too many requests. Please try again later." };
 
   const parsed = emailSchema.safeParse({ email: formData.get("email") });
   if (!parsed.success) {
-    throw new Error(parsed.error.issues[0]?.message || "Validation error");
+    return { error: parsed.error.issues[0]?.message || "Validation error" };
   }
 
   const email = parsed.data.email.toLowerCase();
   const taken = await prisma.user.findFirst({ where: { email, NOT: { id: session.user.id } }, select: { id: true } });
-  if (taken) throw new Error("That email is already used by another account.");
+  if (taken) return { error: "That email is already used by another account." };
 
   await prisma.user.update({
     where: { id: session.user.id },
@@ -33,6 +33,8 @@ export async function updateAccountEmail(formData: FormData) {
   });
 
   revalidatePath("/profile");
+  revalidatePath("/settings");
+  return { ok: true };
 }
 
 export async function deleteAccount(): Promise<{ error: string } | void> {

@@ -25,7 +25,7 @@ export const STAGE_DESCRIPTION: Record<ApplicationStatus, string> = {
   applied: "Application received.",
   reviewing: "The hiring team is reviewing the profile.",
   assessment: "A task has been assigned and must be passed before the interview.",
-  interview: "Passed the assessment — moving to interviews.",
+  interview: "Passed the assessment, moving to interviews.",
   offer: "An offer has been extended.",
   rejected: "Not moving forward.",
 };
@@ -83,7 +83,7 @@ export function taskBadge(task: TaskState, now: number = Date.now()): { label: s
   if (!task) return null;
   if (task.reviewStatus === "passed") return { label: "Task passed", tone: "success" };
   if (task.reviewStatus === "failed") return { label: "Task not passed", tone: "danger" };
-  if (task.submittedAt) return { label: "Submitted — needs review", tone: "info" };
+  if (task.submittedAt) return { label: "Submitted, needs review", tone: "info" };
   if (new Date(task.dueAt).getTime() < now) return { label: "Task overdue", tone: "danger" };
   return { label: "Task pending", tone: "warn" };
 }

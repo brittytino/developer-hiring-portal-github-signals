@@ -1,150 +1,92 @@
-import { auth } from "@/lib/auth";
-import { redirect } from "next/navigation";
-import Link from "next/link";
-import { Badge } from "@/components/ui/badge";
-import { getHiringAccessRequests, reviewHiringAccessRequest } from "@/actions/hiring-access-actions";
-import { Building2, Mail, Globe, UserRound, CheckCircle2, XCircle } from "lucide-react";
 import type { Metadata } from "next";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import type { HiringAccessStatus } from "@prisma/client";
+import { auth } from "@/lib/auth";
+import { prisma } from "@/lib/db";
+import { formatDate } from "@/lib/utils";
+import { RequestReviewForm } from "@/components/admin/request-review-form";
+import { webUrl } from "@/components/hr/links";
+import { EmptyState } from "@/components/ui/empty-state";
+import { PageHeader } from "@/components/ui/page-header";
+import { Pagination } from "@/components/ui/pagination";
 
-export const metadata: Metadata = {
-  title: "Hiring Access Requests",
-  robots: { index: false, follow: false },
-};
+export const metadata: Metadata = { title: "Hiring requests", robots: { index: false, follow: false } };
 
-function statusVariant(status: "pending" | "approved" | "rejected"): "warning" | "success" | "danger" {
-  if (status === "pending") return "warning";
-  if (status === "approved") return "success";
-  return "danger";
-}
+const PER_PAGE = 20;
+const STATUSES: [HiringAccessStatus, string][] = [["pending", "Waiting"], ["approved", "Approved"], ["rejected", "Declined"]];
 
-export default async function AdminHiringAccessPage() {
-  const session = await auth();
+export default async function AdminHiringAccessPage({ searchParams }: { searchParams: Promise<{ status?: string; page?: string }> }) {
+  const [session, params] = await Promise.all([auth(), searchParams]);
   if (!session?.user?.id || session.user.role !== "admin") redirect("/");
 
-  let requests: Awaited<ReturnType<typeof getHiringAccessRequests>> = null;
-  try {
-    requests = await getHiringAccessRequests();
-  } catch (err) {
-    console.error("[admin] hiring access load failed", err);
-  }
-  if (!requests) {
-    return (
-      <div className="panel p-6">
-        <h1 className="text-xl font-bold" style={{ color: "var(--text)" }}>
-          Hiring access is still initializing
-        </h1>
-        <p className="mt-2 text-sm" style={{ color: "var(--muted-2)" }}>
-          If you just deployed, apply the latest Prisma migration and reload this page.
-        </p>
-      </div>
-    );
-  }
+  const byStatus = await prisma.hiringAccessRequest.groupBy({ by: ["status"], _count: { _all: true } });
+  const count = (s: HiringAccessStatus) => byStatus.find((r) => r.status === s)?._count._all ?? 0;
+  const status = STATUSES.find(([s]) => s === params.status)?.[0] ?? "pending";
+  const totalPages = Math.max(1, Math.ceil(count(status) / PER_PAGE));
+  const page = Math.min(Math.max(1, Number.parseInt(params.page ?? "1", 10) || 1), totalPages);
 
-  const pendingCount = requests.filter((r: { status: string }) => r.status === "pending").length;
+  const requests = await prisma.hiringAccessRequest.findMany({
+    where: { status },
+    // The longest wait first; decided ones newest first.
+    orderBy: status === "pending" ? { updatedAt: "asc" } : { reviewedAt: "desc" },
+    skip: (page - 1) * PER_PAGE,
+    take: PER_PAGE,
+    include: {
+      user: { select: { name: true, email: true, slug: true, profile: { select: { githubUsername: true, location: true } } } },
+      reviewedBy: { select: { name: true } },
+    },
+  });
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
-        <div>
-          <h1 className="page-title">Hiring Access Requests</h1>
-          <p className="page-sub">
-            Manual verification queue for company hiring access.
-          </p>
-        </div>
-        <div className="panel px-4 py-3">
-          <p className="text-xs uppercase tracking-wider" style={{ color: "var(--muted)" }}>Pending</p>
-          <p className="text-2xl font-bold" style={{ color: "var(--text)" }}>{pendingCount}</p>
-        </div>
-      </div>
+    <div className="page max-w-[52rem]">
+      <PageHeader title="Hiring requests" sub="People asking to post roles on Crew." how="adminRequests" />
+      <nav aria-label="Filter by decision" className="scroller -mx-4 mb-5 px-4 lg:mx-0 lg:px-0">
+        {STATUSES.map(([s, label]) => (
+          <Link key={s} href={s === "pending" ? "/admin/hiring-access" : `/admin/hiring-access?status=${s}`} className="chip" aria-current={status === s ? "page" : undefined}>{label} {count(s)}</Link>
+        ))}
+      </nav>
 
       {requests.length === 0 ? (
-        <div className="panel p-8 text-center">
-          <h3 className="text-lg font-semibold" style={{ color: "var(--text)" }}>No requests yet</h3>
-          <p className="mt-1 text-sm" style={{ color: "var(--muted)" }}>
-            New hiring-access submissions will appear here for review.
-          </p>
-        </div>
+        <EmptyState title={status === "pending" ? "Nothing to review" : "None yet"}>
+          {status === "pending" ? "New requests appear here as soon as they're sent." : `Requests you ${status === "approved" ? "approve" : "decline"} are kept here.`}
+        </EmptyState>
       ) : (
-        <div className="space-y-4">
-          {requests.map((req) => (
-            <div key={req.id} className="panel p-5 space-y-4">
-              <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <Building2 className="h-4 w-4" style={{ color: "var(--blue)" }} />
-                    <h2 className="text-lg font-bold" style={{ color: "var(--text)" }}>{req.companyName}</h2>
-                    <Badge variant={statusVariant(req.status)}>{req.status}</Badge>
+        <ul className="space-y-4">
+          {requests.map((r) => {
+            const github = r.user.profile?.githubUsername;
+            const website = webUrl(r.companyWebsite);
+            const linkedin = webUrl(r.linkedinUrl);
+            return (
+              <li key={r.id} className="panel p-5 sm:p-6">
+                <h2 className="text-lg font-semibold">{r.companyName}</h2>
+                <p className="text-[var(--muted)]">
+                  {r.user.name ?? "Unnamed"}{r.user.profile?.location ? `, ${r.user.profile.location}` : ""}. Asked {formatDate(r.createdAt)}
+                </p>
+                <p className="mt-3 max-w-[65ch] whitespace-pre-wrap text-[var(--text-2)]">{r.reason}</p>
+                <dl className="facts mt-3">
+                  <div><dt>Work email</dt><dd><a href={`mailto:${r.workEmail}`} className="link">{r.workEmail}</a></dd></div>
+                  <div><dt>Website</dt><dd>{website ? <a href={website} target="_blank" rel="noopener noreferrer" className="link">{r.companyWebsite}</a> : r.companyWebsite || "Not given"}</dd></div>
+                  <div><dt>LinkedIn</dt><dd>{linkedin ? <a href={linkedin} target="_blank" rel="noopener noreferrer" className="link">{r.linkedinUrl}</a> : r.linkedinUrl || "Not given"}</dd></div>
+                  {github && <div><dt>GitHub</dt><dd><a href={`https://github.com/${encodeURIComponent(github)}`} target="_blank" rel="noopener noreferrer" className="link">@{github}</a></dd></div>}
+                  {r.user.email && r.user.email !== r.workEmail && <div><dt>Account email</dt><dd>{r.user.email}</dd></div>}
+                </dl>
+                {r.status === "pending" ? (
+                  <RequestReviewForm requestId={r.id} name={r.user.name ?? "They"} />
+                ) : (
+                  <div className="mt-4 border-t border-[var(--border)] pt-4">
+                    <p className="font-medium">
+                      {r.status === "approved" ? "Approved" : "Declined"}{r.reviewedAt && ` ${formatDate(r.reviewedAt)}`}{r.reviewedBy?.name && ` by ${r.reviewedBy.name}`}
+                    </p>
+                    {r.adminNotes && <p className="mt-1 whitespace-pre-wrap text-[var(--muted)]">{r.adminNotes}</p>}
                   </div>
-                  <p className="text-sm mt-1" style={{ color: "var(--muted-2)" }}>
-                    Submitted {new Date(req.createdAt).toLocaleDateString()} by {req.user.name ?? "Unknown"}
-                  </p>
-                </div>
-                <Link href={`/admin/users`} className="btn btn-ghost btn-sm">Open User Directory</Link>
-              </div>
-
-              <div className="grid sm:grid-cols-2 gap-3 text-sm">
-                <p className="flex items-center gap-2" style={{ color: "var(--muted-2)" }}>
-                  <Mail className="h-4 w-4" /> {req.workEmail}
-                </p>
-                <p className="flex items-center gap-2" style={{ color: "var(--muted-2)" }}>
-                  <UserRound className="h-4 w-4" /> @{req.user.profile?.githubUsername ?? req.user.slug ?? "unknown"}
-                </p>
-                <p className="flex items-center gap-2" style={{ color: "var(--muted-2)" }}>
-                  <Globe className="h-4 w-4" /> {req.companyWebsite ?? "No website provided"}
-                </p>
-                <p className="flex items-center gap-2" style={{ color: "var(--muted-2)" }}>
-                  LinkedIn: {req.linkedinUrl ?? "Not provided"}
-                </p>
-              </div>
-
-              <div className="rounded-xl border px-4 py-3" style={{ borderColor: "var(--border)", background: "var(--surface-2)" }}>
-                <p className="text-xs uppercase tracking-wider mb-1" style={{ color: "var(--muted)" }}>Request Reason</p>
-                <p className="text-sm whitespace-pre-wrap" style={{ color: "var(--text-2)" }}>{req.reason}</p>
-              </div>
-
-              {req.status === "pending" ? (
-                <div className="grid lg:grid-cols-2 gap-3">
-                  <form action={reviewHiringAccessRequest} className="rounded-xl border p-4 space-y-3" style={{ borderColor: "rgba(34,197,94,0.25)", background: "rgba(34,197,94,0.06)" }}>
-                    <input type="hidden" name="requestId" value={req.id} />
-                    <input type="hidden" name="decision" value="approved" />
-                    <p className="text-sm font-semibold" style={{ color: "var(--text)" }}>Approve and grant HR access</p>
-                    <textarea
-                      name="adminNotes"
-                      rows={3}
-                      className="field-area"
-                      placeholder="Optional internal note"
-                    />
-                    <button type="submit" className="btn btn-primary w-full">
-                      <CheckCircle2 className="h-4 w-4" /> Approve Request
-                    </button>
-                  </form>
-
-                  <form action={reviewHiringAccessRequest} className="rounded-xl border p-4 space-y-3" style={{ borderColor: "rgba(239,68,68,0.25)", background: "rgba(239,68,68,0.06)" }}>
-                    <input type="hidden" name="requestId" value={req.id} />
-                    <input type="hidden" name="decision" value="rejected" />
-                    <p className="text-sm font-semibold" style={{ color: "var(--text)" }}>Reject request and keep candidate role</p>
-                    <textarea
-                      name="adminNotes"
-                      rows={3}
-                      className="field-area"
-                      placeholder="Reason for rejection"
-                    />
-                    <button type="submit" className="btn btn-danger w-full">
-                      <XCircle className="h-4 w-4" /> Reject Request
-                    </button>
-                  </form>
-                </div>
-              ) : (
-                <div className="rounded-xl border px-4 py-3 text-sm" style={{ borderColor: "var(--border)", color: "var(--muted-2)" }}>
-                  Reviewed {req.reviewedAt ? new Date(req.reviewedAt).toLocaleDateString() : "-"}
-                  {req.reviewedBy?.name ? ` by ${req.reviewedBy.name}` : ""}.
-                  {req.adminNotes ? ` Note: ${req.adminNotes}` : ""}
-                </div>
-              )}
-            </div>
-          ))}
-        </div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
       )}
+      <Pagination page={page} totalPages={totalPages} path="/admin/hiring-access" params={params} />
     </div>
   );
 }

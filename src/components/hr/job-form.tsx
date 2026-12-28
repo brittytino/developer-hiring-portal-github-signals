@@ -1,775 +1,284 @@
 "use client";
 
-import { createJob, updateJob, deleteJob, updateJobStatus, updateJobWorkflow } from "@/actions/hr-actions";
+import { useEffect, useRef, useState, useTransition, type FormEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
-import { useRef, useState, useTransition } from "react";
-import { Plus, X, Briefcase, ArrowLeft, Trash2, Eye, CheckCircle } from "lucide-react";
+import { toast } from "sonner";
+import { Plus, X } from "lucide-react";
+import { createJob, updateJob } from "@/actions/hr-actions";
+import { Avatar } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
 import { MarkdownEditor } from "@/components/ui/markdown-editor";
-import { Badge } from "@/components/ui/badge";
-import { cn, formatDate, jobStatusColor, jobStatusLabel } from "@/lib/utils";
-import { HelpTip } from "@/components/ui/help-tip";
+import { normalizeSkill } from "@/lib/scoring";
 
-// ── Enums must match Prisma schema exactly ──────────────────
-const WORK_TYPES = [
-  { value: "full_time", label: "Full Time" },
-  { value: "contract", label: "Contract" },
-  { value: "freelance", label: "Freelance" },
-  { value: "open_source", label: "Open Source" },
-] as const;
-
-const DIFFICULTY = [
-  { value: "entry", label: "Entry" },
-  { value: "mid", label: "Mid" },
-  { value: "senior", label: "Senior" },
-  { value: "staff", label: "Staff" },
-] as const;
-
-const EXP_LEVELS = [
-  { value: "junior", label: "Junior" },
-  { value: "mid", label: "Mid-Level" },
-  { value: "senior", label: "Senior" },
-  { value: "staff", label: "Staff" },
-  { value: "principal", label: "Principal" },
-] as const;
-
-const REMOTE = [
-  { value: "remote", label: "Remote" },
-  { value: "hybrid", label: "Hybrid" },
-  { value: "onsite", label: "On-site" },
-] as const;
-
-type WorkType = (typeof WORK_TYPES)[number]["value"];
-
-type JobFormMode = "create" | "edit";
-
-type ViewerRole = "hr" | "admin";
+// Values must match the Prisma enums.
+const WORK_TYPES = [["full_time", "Full-time"], ["contract", "Contract"], ["freelance", "Freelance"], ["open_source", "Open source"]] as const;
+const LEVELS = [["entry", "Entry level"], ["mid", "Mid level"], ["senior", "Senior"], ["staff", "Staff"]] as const;
+type WorkType = (typeof WORK_TYPES)[number][0];
 
 type JobFormData = {
   id: string;
   title: string;
   company: string;
+  logoUrl: string | null;
   description: string;
-  location?: string | null;
-  salary?: string | null;
+  location: string | null;
+  salary: string | null;
   difficulty: string;
   workType: WorkType;
   isRemote: boolean;
-  isActive: boolean;
-  status: "draft" | "review" | "live" | "closed" | "expired";
-  expiresAt?: string | null;
-  publishedAt?: string | null;
-  closedAt?: string | null;
-  slug: string;
+  expiresAt: string | null;
   skills: string[];
   requirements: string[];
 };
 
-function isFreelance(wt: WorkType) { return wt === "freelance"; }
-function isOpenSource(wt: WorkType) { return wt === "open_source"; }
-
-function parseSalaryRange(salary?: string | null) {
-  if (!salary) return { min: "", max: "" };
-  const digits = (value: string) => value.replace(/[^0-9]/g, "");
-  if (salary.includes("-")) {
-    const [min, max] = salary.split("-");
-    return { min: digits(min), max: digits(max) };
-  }
-  if (salary.toLowerCase().startsWith("from")) {
-    return { min: digits(salary), max: "" };
-  }
-  if (salary.toLowerCase().startsWith("up to")) {
-    return { min: "", max: digits(salary) };
-  }
-  return { min: digits(salary), max: "" };
+/** Reads back what the server writes ("₹8,00,000 - ₹12,00,000"). Anything else is left for the person to re-enter. */
+function parseSalary(salary?: string | null) {
+  const s = salary?.trim() ?? "";
+  const digits = (v?: string) => v?.replace(/\D/g, "") ?? "";
+  const range = s.match(/^₹([\d,]+) - ₹([\d,]+)$/);
+  if (range) return { min: digits(range[1]), max: digits(range[2]), unread: null };
+  const from = s.match(/^From ₹([\d,]+)$/);
+  if (from) return { min: digits(from[1]), max: "", unread: null };
+  const upTo = s.match(/^Up to ₹([\d,]+)$/);
+  if (upTo) return { min: "", max: digits(upTo[1]), unread: null };
+  return { min: "", max: "", unread: s || null };
 }
 
-function formatDateInput(value?: string | null) {
-  if (!value) return "";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "";
-  return date.toISOString().slice(0, 10);
-}
-
-export function JobForm({ mode, job, viewerRole }: { mode: JobFormMode; job?: JobFormData; viewerRole?: ViewerRole }) {
+export function JobForm({ job, isAdmin }: { /** Omit to post a new role. */ job?: JobFormData; isAdmin: boolean }) {
   const router = useRouter();
-  const [isPending, startTransition] = useTransition();
-  const [error, setError] = useState<string | null>(null);
-  const [logoPreview, setLogoPreview] = useState<string | null>(job?.company ? null : null);
-  const [isUploadingLogo, setIsUploadingLogo] = useState(false);
-
+  const [pending, startTransition] = useTransition();
+  const [error, setError] = useState("");
+  const errorRef = useRef<HTMLParagraphElement>(null);
   const [workType, setWorkType] = useState<WorkType>(job?.workType ?? "full_time");
-  const [skills, setSkills] = useState<string[]>(job?.skills ?? []);
-  const [requirements, setRequirements] = useState<string[]>(job?.requirements?.length ? job.requirements : [""]);
-  const skillInput = useRef<HTMLInputElement>(null);
+  const [publish, setPublish] = useState(true);
+  const [skills, setSkills] = useState(job?.skills ?? []);
+  const [skill, setSkill] = useState("");
+  const [requirements, setRequirements] = useState(job?.requirements.length ? job.requirements : [""]);
+  const [logo, setLogo] = useState<{ file: File; preview: string } | null>(null);
+  const logoInput = useRef<HTMLInputElement>(null);
+  useEffect(() => () => { if (logo) URL.revokeObjectURL(logo.preview); }, [logo]);
 
-  const salaryDefaults = parseSalaryRange(job?.salary);
-  const status = job?.status ?? "draft";
-  const expiresDefault = formatDateInput(job?.expiresAt);
+  const openSource = workType === "open_source";
+  const salary = parseSalary(job?.salary);
 
-  const canSubmitReview = mode === "edit" && viewerRole === "hr" && status === "draft";
-  const canPublish = mode === "edit" && viewerRole === "admin" && (status === "review" || status === "draft");
-  const canClose = mode === "edit" && status === "live";
-  const canReopen = mode === "edit" && status === "closed";
+  const fail = (message: string) => {
+    setError(message);
+    requestAnimationFrame(() => errorRef.current?.scrollIntoView({ block: "center", behavior: "smooth" }));
+  };
 
-  function addSkill() {
-    const val = skillInput.current?.value.trim();
-    if (val && !skills.includes(val)) setSkills((p) => [...p, val]);
-    if (skillInput.current) skillInput.current.value = "";
-  }
-
-  function updateReq(idx: number, val: string) {
-    setRequirements((p) => p.map((r, i) => (i === idx ? val : r)));
-  }
-
-  function addReq() { setRequirements((p) => [...p, ""]); }
-
-  function removeReq(idx: number) {
-    setRequirements((p) => p.filter((_, i) => i !== idx));
-  }
-
-  function removeSkill(s: string) {
-    setSkills((p) => p.filter((k) => k !== s));
-  }
-
-  async function handleSubmit(formData: FormData) {
-    // Upload logo if present
-    let logoUrl = null;
-    const logoFile = formData.get("logo") as File | null;
-    
-    if (logoFile && logoFile.size > 0) {
-      setIsUploadingLogo(true);
-      try {
-        const uploadFormData = new FormData();
-        uploadFormData.append("logo", logoFile);
-        
-        const uploadResponse = await fetch("/api/upload-logo", {
-          method: "POST",
-          body: uploadFormData,
-        });
-        
-        if (uploadResponse.ok) {
-          const uploadData = await uploadResponse.json();
-          logoUrl = uploadData.logoUrl;
-        } else {
-          setError("Failed to upload logo. Please try again.");
-          setIsUploadingLogo(false);
-          return;
-        }
-      } catch (err) {
-        setError(err instanceof Error ? err.message : "Failed to upload logo");
-        setIsUploadingLogo(false);
-        return;
-      }
-      setIsUploadingLogo(false);
+  const addSkills = (value: string) => {
+    const next = [...skills];
+    for (const s of value.split(",").map((v) => v.trim()).filter(Boolean)) {
+      if (!next.some((k) => normalizeSkill(k) === normalizeSkill(s))) next.push(s);
     }
-    
-    formData.set("skills", JSON.stringify(skills));
-    formData.set("requirements", JSON.stringify(requirements.filter((r) => r.trim())));
-    
-    // Remove the binary file from formData to avoid Next.js Server Action 1MB body limit errors
-    formData.delete("logo");
-    
-    if (logoUrl) {
-      formData.set("logoUrl", logoUrl);
-    }
-    
-    setError(null);
-    startTransition(async () => {
-      const result = mode === "edit" ? await updateJob(formData) : await createJob(formData);
-      if ((result as { error?: string })?.error) {
-        setError((result as { error: string }).error);
-      } else {
-        router.push("/hr/jobs");
-      }
-    });
-  }
+    setSkills(next);
+    setSkill("");
+    return next;
+  };
 
-  async function handleDelete() {
-    if (!job?.id) return;
-    const confirmDelete = window.confirm("Delete this job posting? This cannot be undone.");
-    if (!confirmDelete) return;
-
-    startTransition(async () => {
-      const formData = new FormData();
-      formData.set("jobId", job.id);
-      const result = await deleteJob(formData);
-      if ((result as { error?: string })?.error) {
-        setError((result as { error: string }).error);
-      } else {
-        router.push("/hr/jobs");
-      }
-    });
-  }
-
-  async function handleWorkflowChange(nextStatus: "draft" | "review" | "live" | "closed") {
-    if (!job?.id) return;
-    setError(null);
-    startTransition(async () => {
-      const formData = new FormData();
-      formData.set("jobId", job.id);
-      formData.set("status", nextStatus);
-      const result = await updateJobWorkflow(formData);
-      if ((result as { error?: string })?.error) {
-        setError((result as { error: string }).error);
-      } else {
-        router.refresh();
-      }
-    });
-  }
-
-  function handleLogoChange(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
+  const chooseLogo = (file?: File) => {
     if (!file) return;
+    if (!file.type.startsWith("image/")) return fail("The logo needs to be an image.");
+    if (file.size > 2 * 1024 * 1024) return fail("The logo needs to be under 2 MB.");
+    setError("");
+    setLogo({ file, preview: URL.createObjectURL(file) });
+  };
 
-    // Validate file type
-    if (!file.type.startsWith("image/")) {
-      setError("Please upload an image file");
-      return;
-    }
+  // onSubmit rather than a form action: an action clears every field when it returns, even
+  // when what it returns is an error.
+  const submit = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const form = new FormData(e.currentTarget);
+    const [min, max] = [Number(form.get("salaryMin")) || 0, Number(form.get("salaryMax")) || 0];
+    if (!openSource && !min && !max) return fail("Paid roles need a pay range. Fill in at least one of the two amounts.");
+    if (min && max && min > max) return fail("The lower amount is more than the upper one.");
 
-    // Validate file size (max 2MB)
-    if (file.size > 2 * 1024 * 1024) {
-      setError("Logo must be smaller than 2MB");
-      return;
-    }
+    // Include a skill that was typed but not added yet.
+    form.set("skills", JSON.stringify(skill.trim() ? addSkills(skill) : skills));
+    form.set("requirements", JSON.stringify(requirements.map((r) => r.trim()).filter(Boolean)));
+    if (!form.get("expiresAt")) form.delete("expiresAt");
 
-    // Show preview
-    const reader = new FileReader();
-    reader.onload = (evt) => {
-      setLogoPreview(evt.target?.result as string);
-    };
-    reader.readAsDataURL(file);
-  }
-
-  async function handleToggleActive(nextActive: boolean) {
-    if (!job?.id) return;
-    setError(null);
     startTransition(async () => {
-      const formData = new FormData();
-      formData.set("jobId", job.id);
-      formData.set("isActive", String(nextActive));
-      const result = await updateJobStatus(formData);
-      if ((result as { error?: string })?.error) {
-        setError((result as { error: string }).error);
-      } else {
+      setError("");
+      if (logo) {
+        const upload = new FormData();
+        upload.set("logo", logo.file);
+        const url = await fetch("/api/upload-logo", { method: "POST", body: upload })
+          .then(async (r) => (r.ok ? ((await r.json()) as { logoUrl?: string }).logoUrl : undefined))
+          .catch(() => undefined);
+        if (!url) return fail("The logo didn't upload. Try again, or remove it and add it later.");
+        form.set("logoUrl", url);
+      }
+      if (job) {
+        const res = await updateJob(form);
+        if (res && "error" in res && res.error) return fail(res.error);
+        toast.success("Saved.");
         router.refresh();
+      } else {
+        // Goes to Postings by itself when it works.
+        const res = await createJob(form);
+        if (res?.error) fail(res.error);
       }
     });
-  }
-
-  const salaryLabel = isFreelance(workType)
-    ? { min: "Min Rate ($/hr)", max: "Max Rate ($/hr)" }
-    : isOpenSource(workType)
-    ? null
-    : { min: "Min Salary (₹)", max: "Max Salary (₹)" };
-
-  const descriptionPlaceholder = isOpenSource(workType)
-    ? "Describe the project, contribution guidelines, what kind of help you need, and the tech stack involved..."
-    : isFreelance(workType)
-    ? "Describe the project scope, deliverables, tech stack, and what you expect from the freelancer..."
-    : "Describe the role, team culture, tech stack, and what you'll be working on...";
+  };
 
   return (
-    <div className="max-w-2xl space-y-6">
-      {/* Header */}
-      <div>
-        <button
-          type="button"
-          onClick={() => router.back()}
-          className="flex items-center gap-1.5 text-sm mb-4 transition-colors"
-          style={{ color: "var(--muted-2)" }}
-        >
-          <ArrowLeft className="h-3.5 w-3.5" />
-          Back
-        </button>
-        <h1 className="page-title">{mode === "edit" ? "Edit Job" : "Post a Job"}</h1>
-        <p className="page-sub">
-          {mode === "edit"
-            ? "Update your listing. Candidates will see changes immediately."
-            : "Fill in the details below. Candidates are matched using real GitHub signals."}
-        </p>
+    <form onSubmit={submit} className="space-y-10">
+      {job && <input type="hidden" name="jobId" value={job.id} />}
 
-        {mode === "edit" && job?.id && (
-          <div className="flex flex-wrap items-center gap-3 mt-3">
-            <Badge className={cn("text-[10px] border", jobStatusColor(status))}>
-              {jobStatusLabel(status)}
-            </Badge>
-            {job?.publishedAt && (
-              <span className="text-xs" style={{ color: "var(--muted)" }}>
-                Published {formatDate(job.publishedAt)}
-              </span>
-            )}
-            {job?.expiresAt && (
-              <span className="text-xs" style={{ color: "var(--muted)" }}>
-                Expires {formatDate(job.expiresAt)}
-              </span>
-            )}
-          </div>
-        )}
-
-        {mode === "edit" && job?.id && (
-          <div className="flex flex-wrap gap-2 mt-4">
-            <Link href={`/jobs/${job.slug}`} className="btn btn-ghost btn-sm">
-              <Eye className="h-3.5 w-3.5" />
-              Preview
-            </Link>
-            <a href={`/hr/jobs/${job.id}/export`} className="btn btn-ghost btn-sm">
-              Export CSV
-            </a>
-            {canSubmitReview && (
-              <button
-                type="button"
-                className="btn btn-primary btn-sm"
-                disabled={isPending}
-                onClick={() => handleWorkflowChange("review")}
-              >
-                <CheckCircle className="h-3.5 w-3.5" />
-                Submit for review
-              </button>
-            )}
-            {canPublish && (
-              <button
-                type="button"
-                className="btn btn-primary btn-sm"
-                disabled={isPending}
-                onClick={() => handleWorkflowChange("live")}
-              >
-                <CheckCircle className="h-3.5 w-3.5" />
-                Publish
-              </button>
-            )}
-            {canClose && (
-              <button
-                type="button"
-                className="btn btn-ghost btn-sm"
-                disabled={isPending}
-                onClick={() => handleToggleActive(false)}
-              >
-                Close job
-              </button>
-            )}
-            {canReopen && (
-              <button
-                type="button"
-                className="btn btn-ghost btn-sm"
-                disabled={isPending}
-                onClick={() => handleToggleActive(true)}
-              >
-                {viewerRole === "admin" ? "Reopen job" : "Reopen for review"}
-              </button>
-            )}
-          </div>
-        )}
-      </div>
-
-      <form action={handleSubmit} className="space-y-4">
-        {mode === "edit" && job?.id && (
-          <input type="hidden" name="jobId" value={job.id} />
-        )}
-
-        {/* ── Work Type (first — drives conditional fields) */}
-        <Section title="Role Type">
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-            {WORK_TYPES.map(({ value, label }) => (
-              <label
-                key={value}
-                className="relative cursor-pointer select-none"
-              >
-                <input
-                  type="radio"
-                  name="workType"
-                  value={value}
-                  checked={workType === value}
-                  onChange={() => setWorkType(value)}
-                  className="sr-only"
-                />
-                <span
-                  className="flex items-center justify-center rounded-md px-3 py-2 text-[13px] font-medium border transition-all"
-                  style={{
-                    background: workType === value ? "rgba(37,99,235,0.12)" : "var(--surface-2)",
-                    borderColor: workType === value ? "rgba(37,99,235,0.4)" : "var(--border)",
-                    color: workType === value ? "var(--blue-light)" : "var(--muted-2)",
-                  }}
-                >
-                  {label}
-                </span>
+      <Section title="The role">
+        <fieldset>
+          <legend className="label">Type</legend>
+          <div className="flex flex-wrap gap-2">
+            {WORK_TYPES.map(([value, label]) => (
+              <label key={value} className="chip has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--blue)]" data-active={workType === value}>
+                <input type="radio" name="workType" value={value} checked={workType === value} onChange={() => setWorkType(value)} className="sr-only" />
+                {label}
               </label>
             ))}
           </div>
-          {isOpenSource(workType) && (
-            <p
-              className="text-[12px] mt-1"
-              style={{ color: "var(--muted)" }}
-            >
-              Open source listings are free. No salary required — contributors volunteer or are compensated via grants.
-            </p>
-          )}
-          {isFreelance(workType) && (
-            <p
-              className="text-[12px] mt-1"
-              style={{ color: "var(--muted)" }}
-            >
-              Freelance listings show hourly or project rates. Set a range to attract the right talent.
-            </p>
-          )}
-        </Section>
-
-        {/* ── Basic Info */}
-        <Section title="Basic Info">
-          <div className="grid gap-4">
-            <Field label="Job Title" required>
-              <input
-                name="title"
-                required
-                defaultValue={job?.title ?? ""}
-                placeholder={
-                  isOpenSource(workType)
-                    ? "e.g. React Contributor Needed — Auth Module"
-                    : isFreelance(workType)
-                    ? "e.g. Backend API Developer (Freelance)"
-                    : "e.g. Senior Backend Engineer"
-                }
-                className="field"
-              />
-            </Field>
-
-            <Field
-              label={isOpenSource(workType) ? "Organization / Project Name" : "Company"}
-              required
-            >
-              <input
-                name="company"
-                required
-                defaultValue={job?.company ?? ""}
-                placeholder={isOpenSource(workType) ? "e.g. My Open Source Org" : "e.g. Acme Corp"}
-                className="field"
-              />
-            </Field>
-
-            {!isOpenSource(workType) && (
-              <Field label="Company Logo" hint="Upload a PNG, JPG, or WebP image (max 2MB)">
-                <div className="space-y-3">
-                  <input
-                    type="file"
-                    name="logo"
-                    accept="image/*"
-                    onChange={handleLogoChange}
-                    disabled={isUploadingLogo}
-                    className="field file:mr-2 file:px-3 file:py-2 file:border file:border-[var(--border)] file:rounded-md file:text-sm file:font-medium file:bg-[var(--surface-2)] file:text-[var(--text)] hover:file:bg-[var(--surface-3)] cursor-pointer"
-                  />
-                  {logoPreview && (
-                    <div className="relative">
-                      <img
-                        src={logoPreview}
-                        alt="Logo preview"
-                        className="h-20 w-20 object-cover rounded-lg border border-[var(--border)]"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setLogoPreview(null)}
-                        className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-1 hover:bg-red-600"
-                      >
-                        <X className="w-4 h-4" />
-                      </button>
-                    </div>
-                  )}
-                </div>
-              </Field>
-            )}
-
-            {!isOpenSource(workType) && (
-              <Field label="Location">
-                <input
-                  name="location"
-                  defaultValue={job?.location ?? ""}
-                  placeholder={isFreelance(workType) ? "Worldwide (optional)" : "e.g. San Francisco, CA"}
-                  className="field"
-                />
-              </Field>
-            )}
-
-            {/* Salary / Rate */}
-            {salaryLabel && (
-              <div className="grid grid-cols-2 gap-4">
-                <Field label={salaryLabel.min}>
-                  <input
-                    name="salaryMin"
-                    type="number"
-                    min={0}
-                    defaultValue={salaryDefaults.min}
-                    placeholder={isFreelance(workType) ? "50" : "80000"}
-                    className="field"
-                  />
-                </Field>
-                <Field label={salaryLabel.max}>
-                  <input
-                    name="salaryMax"
-                    type="number"
-                    min={0}
-                    defaultValue={salaryDefaults.max}
-                    placeholder={isFreelance(workType) ? "150" : "150000"}
-                    className="field"
-                  />
-                </Field>
-              </div>
-            )}
-          </div>
-        </Section>
-
-        {/* ── Role Config */}
-        <Section title="Role Config">
-          <div className="grid grid-cols-2 gap-4">
-            <Field label="Remote Preference">
-              <select
-                name="remotePreference"
-                defaultValue={job?.isRemote ? "remote" : ""}
-                className="field"
-              >
-                <option value="">Any</option>
-                {REMOTE.map(({ value, label }) => (
-                  <option key={value} value={value}>{label}</option>
-                ))}
-              </select>
-            </Field>
-
-            <Field label="Difficulty / Seniority" required>
-              <select name="difficulty" required defaultValue={job?.difficulty ?? "mid"} className="field">
-                {DIFFICULTY.map(({ value, label }) => (
-                  <option key={value} value={value}>{label}</option>
-                ))}
-              </select>
-            </Field>
-
-            <Field label="Experience Level">
-              <select name="experienceLevel" className="field">
-                <option value="">Any</option>
-                {EXP_LEVELS.map(({ value, label }) => (
-                  <option key={value} value={value}>{label}</option>
-                ))}
-              </select>
-            </Field>
-          </div>
-        </Section>
-
-        {/* ── Posting Schedule */}
-        <Section title="Posting Schedule">
-          <div className="grid gap-4">
-            <Field label="Auto-close date">
-              <input
-                name="expiresAt"
-                type="date"
-                defaultValue={expiresDefault}
-                className="field"
-              />
-            </Field>
-            {mode === "create" && (
-              <label className="flex items-center gap-2 text-sm" style={{ color: "var(--muted-2)" }}>
-                <input
-                  type="checkbox"
-                  name="readyToPublish"
-                  value="true"
-                  defaultChecked
-                  className="accent-[#2563EB]"
-                />
-                Ready to publish
-                <HelpTip title="Publishing a job">
-                  <p><b>Checked:</b> recruiter jobs go to <b>Review</b> — an admin approves them before they go live. Admin jobs go live immediately.</p>
-                  <p><b>Unchecked:</b> saved as a <b>Draft</b> only you can see. Publish it later from My Jobs.</p>
-                </HelpTip>
-              </label>
-            )}
-            {mode === "edit" && viewerRole === "hr" && status === "review" && (
-              <p className="text-xs" style={{ color: "var(--muted)" }}>
-                This job is in review. Admin approval is required to go live.
-              </p>
-            )}
-          </div>
-        </Section>
-
-        {/* ── Description */}
-        <Section title="Description">
-          <Field label="Description" required>
-            <MarkdownEditor
-              name="description"
-              required
-              rows={6}
-              defaultValue={job?.description ?? ""}
-              placeholder={descriptionPlaceholder}
-              className="field-area bg-transparent border-0 p-0"
-            />
-          </Field>
-
-          {isOpenSource(workType) && (
-            <Field label="Repository URL (optional)">
-              <input
-                name="location"
-                type="url"
-                placeholder="https://github.com/org/repo"
-                className="field"
-              />
-            </Field>
-          )}
-        </Section>
-
-        {/* ── Requirements */}
-        <Section title="Requirements">
-          <div className="space-y-2">
-            {requirements.map((req, idx) => (
-              <div key={idx} className="flex gap-2">
-                <input
-                  value={req}
-                  onChange={(e) => updateReq(idx, e.target.value)}
-                  placeholder={
-                    isOpenSource(workType)
-                      ? `e.g. Familiarity with React`
-                      : `Requirement ${idx + 1}`
-                  }
-                  className="field flex-1"
-                />
-                {requirements.length > 1 && (
-                  <button
-                    type="button"
-                    onClick={() => removeReq(idx)}
-                    className="p-2 rounded-md transition-colors"
-                    style={{ color: "var(--muted)" }}
-                  >
-                    <X className="h-4 w-4" />
-                  </button>
-                )}
-              </div>
-            ))}
-            <button
-              type="button"
-              onClick={addReq}
-              className="flex items-center gap-1.5 text-[13px] transition-colors"
-              style={{ color: "var(--blue-light)" }}
-            >
-              <Plus className="h-3.5 w-3.5" />
-              Add requirement
-            </button>
-          </div>
-        </Section>
-
-        {/* ── Skills */}
-        <Section title="Required Skills">
-          <div className="flex gap-2 mb-3">
-            <input
-              ref={skillInput}
-              placeholder="e.g. TypeScript, React, Go…"
-              onKeyDown={(e) => {
-                if (e.key === "Enter") { e.preventDefault(); addSkill(); }
-              }}
-              className="field flex-1"
-            />
-            <button
-              type="button"
-              onClick={addSkill}
-              className="btn btn-ghost"
-            >
-              Add
-            </button>
-          </div>
-          {skills.length > 0 && (
-            <div className="flex flex-wrap gap-2">
-              {skills.map((s) => (
-                <span
-                  key={s}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[12px] font-medium"
-                  style={{
-                    background: "rgba(37,99,235,0.1)",
-                    color: "var(--blue-light)",
-                    border: "1px solid rgba(37,99,235,0.2)",
-                  }}
-                >
-                  {s}
-                  <button
-                    type="button"
-                    onClick={() => removeSkill(s)}
-                    style={{ color: "var(--muted)" }}
-                  >
-                    <X className="h-3 w-3" />
-                  </button>
-                </span>
-              ))}
+          {openSource && <p className="hint">Open source roles don&apos;t need a pay range.</p>}
+        </fieldset>
+        <Field label="Title" id="job-title">
+          <input id="job-title" name="title" required minLength={3} maxLength={120} defaultValue={job?.title} placeholder={openSource ? "React contributor, auth module" : "Senior backend engineer"} className="field" />
+        </Field>
+        <Field label={openSource ? "Project or organisation" : "Company"} id="job-company">
+          <input id="job-company" name="company" required maxLength={100} defaultValue={job?.company} className="field" />
+        </Field>
+        <Field label="Level" id="job-level" hint="Compared with each candidate's level when they're ranked.">
+          <select id="job-level" name="difficulty" required defaultValue={job?.difficulty ?? "mid"} className="field">
+            {LEVELS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          </select>
+        </Field>
+        {!openSource && (
+          <div>
+            <p className="label">Logo (optional)</p>
+            <div className="flex items-center gap-3">
+              {(logo || job) && <Avatar square src={logo?.preview ?? job?.logoUrl} name={job?.company} size={56} />}
+              <Button type="button" variant="ghost" size="sm" onClick={() => logoInput.current?.click()}>{logo || job?.logoUrl ? "Replace" : "Choose image"}</Button>
+              {logo && <button type="button" className="btn btn-plain btn-sm" onClick={() => setLogo(null)}>Undo</button>}
             </div>
-          )}
-        </Section>
-
-        {error && (
-          <div
-            className="rounded-md px-4 py-3 text-sm"
-            style={{
-              background: "rgba(239,68,68,0.08)",
-              border: "1px solid rgba(239,68,68,0.2)",
-              color: "#fca5a5",
-            }}
-          >
-            {error}
+            {/* No name: the file is uploaded on its own, not sent with the form. */}
+            <input ref={logoInput} type="file" accept="image/*" aria-label="Logo" className="sr-only" tabIndex={-1} onChange={(e) => { chooseLogo(e.target.files?.[0]); e.target.value = ""; }} />
+            <p className="hint">Square works best, up to 2 MB.</p>
           </div>
         )}
+      </Section>
 
-        <div className="flex flex-wrap gap-3 pt-2">
-          <button
-            type="submit"
-            disabled={isPending}
-            className="btn btn-primary btn-lg"
-          >
-            <Briefcase className="h-4 w-4" />
-            {isPending ? (mode === "edit" ? "Saving…" : "Posting…") : (mode === "edit" ? "Save Changes" : "Post Job")}
-          </button>
-          <button
-            type="button"
-            className="btn btn-ghost btn-lg"
-            onClick={() => router.back()}
-          >
-            Cancel
-          </button>
-          {mode === "edit" && (
-            <button
-              type="button"
-              className="btn btn-danger btn-lg"
-              onClick={handleDelete}
-              disabled={isPending}
-            >
-              <Trash2 className="h-4 w-4" />
-              Delete Job
-            </button>
+      <Section title={openSource ? "Where" : "Where and pay"}>
+        <Field label={openSource ? "Repository link (optional)" : "Location"} id="job-location">
+          <input
+            key={openSource ? "repo" : "place"} id="job-location" name="location" maxLength={100} type={openSource ? "url" : "text"}
+            defaultValue={openSource === (job?.workType === "open_source") ? job?.location ?? "" : ""}
+            placeholder={openSource ? "https://github.com/org/repo" : "Bengaluru"} className="field"
+          />
+        </Field>
+        <Field label="Working from" id="job-remote">
+          <select id="job-remote" name="remotePreference" defaultValue={job ? (job.isRemote ? "remote" : "onsite") : openSource ? "remote" : "onsite"} className="field">
+            <option value="onsite">On site</option>
+            <option value="remote">Remote, or a mix of both</option>
+          </select>
+        </Field>
+        {!openSource && (
+          <div>
+            <div className="grid grid-cols-2 gap-4">
+              <Field label="Pay from (₹)" id="job-min"><input id="job-min" name="salaryMin" type="number" inputMode="numeric" min={0} defaultValue={salary.min} className="field tabular" /></Field>
+              <Field label="Up to (₹)" id="job-max"><input id="job-max" name="salaryMax" type="number" inputMode="numeric" min={0} defaultValue={salary.max} className="field tabular" /></Field>
+            </div>
+            <p className="hint">
+              {salary.unread ? `The posting says "${salary.unread}". Enter it as full amounts to save changes. ` : "Fill in one or both, as full amounts. "}
+              {workType === "full_time" ? "Candidates read this as yearly pay." : "Say in the description whether it's per hour, per month or for the project."}
+            </p>
+          </div>
+        )}
+      </Section>
+
+      <Section title="What you need">
+        <div>
+          <label className="label" htmlFor="job-skill">Skills</label>
+          <div className="flex gap-2">
+            <input
+              id="job-skill" value={skill} onChange={(e) => setSkill(e.target.value)} placeholder="TypeScript" className="field" autoComplete="off"
+              onKeyDown={(e) => { if (e.key === "Enter" || e.key === ",") { e.preventDefault(); addSkills(skill); } }}
+            />
+            <Button type="button" variant="ghost" onClick={() => addSkills(skill)} disabled={!skill.trim()}>Add</Button>
+          </div>
+          <p className="hint">Candidates are ranked by these first. List the ones you&apos;d actually test for.</p>
+          {skills.length > 0 && (
+            <ul className="mt-3 flex flex-wrap gap-2">
+              {skills.map((s) => (
+                <li key={s} className="tag gap-1 py-0 pr-0">
+                  {s}
+                  <button type="button" aria-label={`Remove ${s}`} className="inline-flex h-8 w-8 items-center justify-center text-[var(--muted)] hover:text-[var(--text)]" onClick={() => setSkills(skills.filter((k) => k !== s))}><X className="h-3.5 w-3.5" /></button>
+                </li>
+              ))}
+            </ul>
           )}
         </div>
-      </form>
-    </div>
+        <fieldset>
+          <legend className="label">Requirements (optional)</legend>
+          <div className="space-y-2">
+            {requirements.map((r, i) => (
+              <div key={i} className="flex gap-1">
+                <input aria-label={`Requirement ${i + 1}`} value={r} onChange={(e) => setRequirements(requirements.map((x, j) => (j === i ? e.target.value : x)))} placeholder={i === 0 ? "Has run a service in production" : ""} className="field" />
+                {requirements.length > 1 && <button type="button" aria-label={`Remove requirement ${i + 1}`} className="icon-btn" onClick={() => setRequirements(requirements.filter((_, j) => j !== i))}><X className="h-4 w-4" /></button>}
+              </div>
+            ))}
+          </div>
+          <button type="button" className="btn btn-plain btn-sm mt-2" onClick={() => setRequirements([...requirements, ""])}><Plus className="h-4 w-4" /> Add another</button>
+        </fieldset>
+      </Section>
+
+      <Section title="Description">
+        <MarkdownEditor
+          name="description" required rows={12} defaultValue={job?.description ?? ""} className="rounded-xl border-[var(--border-2)] bg-[var(--surface)] [&>div]:border-[var(--border)] [&>div]:bg-[var(--surface-2)]"
+          placeholder={openSource ? "What the project does, what you need help with, and how to contribute." : "What they'll work on, who with, and what a good first few months looks like."}
+        />
+      </Section>
+
+      <Section title="Timing">
+        <Field label="End date (optional)" id="job-expires" hint="The role comes off the job board by itself on this date.">
+          <input id="job-expires" name="expiresAt" type="date" defaultValue={job?.expiresAt?.slice(0, 10) ?? ""} className="field sm:max-w-xs" />
+        </Field>
+        {!job && (
+          <label className="flex items-start gap-3">
+            <input type="checkbox" name="readyToPublish" value="true" checked={publish} onChange={(e) => setPublish(e.target.checked)} className="mt-1 h-[18px] w-[18px] shrink-0" />
+            <span>
+              <span className="font-medium">{isAdmin ? "Publish now" : "Send for review now"}</span>
+              <span className="block text-sm text-[var(--muted)]">
+                {isAdmin ? "It goes on the job board straight away." : "An admin checks it, then it goes on the job board."} Untick to keep it as a draft.
+              </span>
+            </span>
+          </label>
+        )}
+      </Section>
+
+      <div className="space-y-4 border-t border-[var(--border)] pt-6">
+        {error && <p ref={errorRef} role="alert" className="form-error">{error}</p>}
+        <div className="flex flex-wrap gap-2">
+          <Button type="submit" loading={pending}>{job ? "Save changes" : !publish ? "Save draft" : isAdmin ? "Publish role" : "Send for review"}</Button>
+          <Button type="button" variant="ghost" onClick={() => router.push(job ? `/hr/jobs/${job.id}` : "/hr/jobs")} disabled={pending}>{job ? "Back to applicants" : "Cancel"}</Button>
+        </div>
+      </div>
+    </form>
   );
 }
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className="panel p-5 space-y-4">
-      <h3 className="section-title">{title}</h3>
+    <section className="space-y-5">
+      <h2 className="section-title">{title}</h2>
       {children}
-    </div>
+    </section>
   );
 }
 
-function Field({
-  label,
-  required,
-  hint,
-  children,
-}: {
-  label: string;
-  required?: boolean;
-  hint?: string;
-  children: React.ReactNode;
-}) {
+function Field({ label, id, hint, children }: { label: string; id: string; hint?: string; children: ReactNode }) {
   return (
-    <label className="block space-y-1.5">
-      <span className="label">
-        {label}
-        {required && <span style={{ color: "#f87171", marginLeft: "0.2rem" }}>*</span>}
-      </span>
-      {hint && <p className="text-[12px] text-[var(--muted)]">{hint}</p>}
+    <div>
+      <label className="label" htmlFor={id}>{label}</label>
       {children}
-    </label>
+      {hint && <p className="hint">{hint}</p>}
+    </div>
   );
 }

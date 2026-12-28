@@ -47,6 +47,7 @@ function resolveExpiresAt(value?: string) {
 }
 
 function validateCompensation(workType: WorkType, salaryMin?: number, salaryMax?: number) {
+  if (salaryMin && salaryMax && salaryMin > salaryMax) return "The lowest pay is above the highest. Swap them.";
   if (workType === "open_source") return null;
   if (salaryMin || salaryMax) return null;
   return "Salary or rate range is required for paid roles.";
@@ -113,11 +114,11 @@ export async function createJob(formData: FormData) {
   // Build salary string from min/max if provided
   const salary =
     salaryMin && salaryMax
-      ? `₹${salaryMin.toLocaleString()} - ₹${salaryMax.toLocaleString()}`
+      ? `₹${salaryMin.toLocaleString("en-IN")} - ₹${salaryMax.toLocaleString("en-IN")}`
       : salaryMin
-      ? `From ₹${salaryMin.toLocaleString()}`
+      ? `From ₹${salaryMin.toLocaleString("en-IN")}`
       : salaryMax
-      ? `Up to ₹${salaryMax.toLocaleString()}`
+      ? `Up to ₹${salaryMax.toLocaleString("en-IN")}`
       : undefined;
 
   const isRemote = remotePreference === "remote" || remotePreference === "hybrid";
@@ -217,11 +218,11 @@ export async function updateJob(formData: FormData) {
 
   const salary =
     salaryMin && salaryMax
-      ? `₹${salaryMin.toLocaleString()} - ₹${salaryMax.toLocaleString()}`
+      ? `₹${salaryMin.toLocaleString("en-IN")} - ₹${salaryMax.toLocaleString("en-IN")}`
       : salaryMin
-      ? `From ₹${salaryMin.toLocaleString()}`
+      ? `From ₹${salaryMin.toLocaleString("en-IN")}`
       : salaryMax
-      ? `Up to ₹${salaryMax.toLocaleString()}`
+      ? `Up to ₹${salaryMax.toLocaleString("en-IN")}`
       : undefined;
 
   const isRemote = remotePreference === "remote" || remotePreference === "hybrid";
@@ -418,18 +419,18 @@ export async function updateJobWorkflow(formData: FormData) {
   return { success: true };
 }
 
-export async function updateApplicationStatus(formData: FormData) {
+export async function updateApplicationStatus(formData: FormData): Promise<{ ok: true } | { error: string }> {
   const session = await auth();
   if (!session?.user?.id) redirect("/login");
   if (session.user.role !== "hr" && session.user.role !== "admin") {
-    throw new Error("Unauthorized");
+    return { error: "Unauthorized" };
   }
 
   const applicationId = formData.get("applicationId") as string;
   const status = formData.get("status") as ApplicationStatus;
   const jobId = formData.get("jobId") as string;
 
-  if (!applicationId || !status) throw new Error("Missing fields");
+  if (!applicationId || !status) return { error: "Missing fields" };
 
   // Verify the application belongs to a job this HR owns or manages (admins can update all)
   const app = await prisma.application.findUnique({
@@ -438,21 +439,21 @@ export async function updateApplicationStatus(formData: FormData) {
   });
 
   if (!app) {
-    throw new Error("Application not found.");
+    return { error: "Application not found." };
   }
 
   const access = await getJobAccess(app.jobId, session.user);
   if (!access.canManageApplicants) {
-    throw new Error("Not authorized to update this application.");
+    return { error: "Not authorized to update this application." };
   }
 
-  if (!APPLICATION_STATUSES.includes(status)) throw new Error("Invalid status.");
+  if (!APPLICATION_STATUSES.includes(status)) return { error: "Invalid status." };
   // No-op if nothing changed, so the candidate never gets a duplicate email.
-  if (app.status === status) return;
+  if (app.status === status) return { ok: true };
 
   // Enforce the hiring pipeline (e.g. interview requires a passed assessment task).
   const check = canTransition(app.status, status, app.task);
-  if (!check.allowed) throw new Error(check.reason);
+  if (!check.allowed) return { error: check.reason };
 
   await prisma.application.update({
     where: { id: applicationId },
@@ -464,7 +465,9 @@ export async function updateApplicationStatus(formData: FormData) {
 
   revalidatePath("/hr/dashboard");
   revalidatePath("/applications");
-  if (jobId) revalidatePath(`/hr/candidates`);
+  if (jobId) revalidatePath(`/hr/jobs/${jobId}`);
+  revalidatePath("/hr/candidates");
+  return { ok: true };
 }
 
 
@@ -518,13 +521,13 @@ async function assignTaskToApplication(
   if (!access.canManageApplicants) return { ok: false, reason: "Not authorized for this application." };
 
   if (!["applied", "reviewing", "assessment"].includes(app.status)) {
-    return { ok: false, reason: `Already at ${app.status} — tasks are only assigned before the interview.` };
+    return { ok: false, reason: `Already at ${app.status}. Tasks are only assigned before the interview.` };
   }
   // While in assessment, a task can be edited until the candidate submits. If the applicant
   // was moved back to applied/reviewing (e.g. given another chance), a new task replaces the old one.
   const replacing = app.status !== "assessment" && !!app.task;
   if (!replacing && app.task?.submittedAt) {
-    return { ok: false, reason: "Already submitted their task — review it instead." };
+    return { ok: false, reason: "Already submitted their task. Review it instead." };
   }
 
   const { title, instructions, resourceUrl, dueAt, assessmentId } = fields;
@@ -743,7 +746,7 @@ export async function reviewTask(input: z.input<typeof reviewTaskSchema>) {
     scored = [];
     for (const item of rubric) {
       const score = given.get(item.criterion);
-      if (score === undefined) return { error: `Score every criterion — "${item.criterion}" is missing.` };
+      if (score === undefined) return { error: `Score every criterion. "${item.criterion}" is missing.` };
       if (score < 0 || score > item.weight) return { error: `"${item.criterion}" must be between 0 and ${item.weight}.` };
       scored.push({ ...item, score: Math.round(score * 10) / 10 });
     }
